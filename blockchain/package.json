@@ -1,0 +1,13 @@
+{
+  "name": "polimarket-blockchain",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "node": "hardhat node --hostname 0.0.0.0",
+    "compile": "hardhat compile"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.26.3"
+  }
+}

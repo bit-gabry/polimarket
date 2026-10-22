@@ -1,0 +1,24 @@
+{
+  "name": "polimarket-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run build && tailwindcss -i ./src/index.css -o ./dist/styles.css --watch",
+    "build": "npm run build:js && npm run build:css && npm run build:html",
+    "build:js": "esbuild src/main.jsx --bundle --minify --outfile=dist/main.js",
+    "build:css": "tailwindcss -i ./src/index.css -o ./dist/styles.css --minify",
+    "build:html": "cp index.html dist/index.html"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.2",
+    "tailwindcss": "^3.4.17"
+  }
+}
