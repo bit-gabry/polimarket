@@ -1,14 +1,17 @@
-FROM node:20-alpine
+FROM node:20-slim
 
 WORKDIR /app
-RUN chown -R node:node /app
 
-COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci && npm cache clean --force
+COPY package*.json ./
 
-COPY --chown=node:node hardhat.config.js ./
+RUN npm install
 
-USER node
+COPY hardhat.config.* ./
+
+COPY contracts ./contracts
+
+COPY scripts ./scripts
+
 EXPOSE 8545
 
-CMD ["npm", "run", "node"]
+CMD ["npx", "hardhat", "node", "--hostname", "0.0.0.0"]

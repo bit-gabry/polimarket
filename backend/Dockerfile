@@ -1,15 +1,15 @@
 FROM node:20-alpine
 
-ENV NODE_ENV=production
 WORKDIR /app
-RUN chown -R node:node /app
 
-COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+COPY package*.json ./
 
-COPY --chown=node:node src ./src
+RUN npm ci --omit=dev
 
-USER node
+COPY . .
+
+ENV NODE_ENV=production
+
 EXPOSE 5000
 
 CMD ["node", "src/server.js"]
