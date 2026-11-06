@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="128" height="128" fill="none">
+  <!-- Base dark-slate -->
+  <rect width="44" height="44" rx="11" fill="#0F172A"/>
+
+  <!-- Pilastri / Barre del grafico predittivo in crescita -->
+  <rect x="11.5" y="25" width="4.5" height="9" rx="2.25" fill="#94A3B8"/>
+  <rect x="19.75" y="19.5" width="4.5" height="14.5" rx="2.25" fill="#E2E8F0"/>
+  <rect x="28" y="14" width="4.5" height="20" rx="2.25" fill="#3B82F6"/>
+
+  <!-- Punto di esito certificato -->
+  <circle cx="30.25" cy="9.5" r="2.5" fill="#10B981"/>
+</svg>
