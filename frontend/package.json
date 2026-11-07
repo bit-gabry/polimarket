@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "npm run build && tailwindcss -i ./src/index.css -o ./dist/styles.css --watch",
-    "build": "npm run build:js && npm run build:css && npm run build:html",
+    "build": "mkdir -p dist && npm run build:js && npm run build:css && npm run build:html",
     "build:js": "esbuild src/main.jsx --bundle --minify --outfile=dist/main.js",
     "build:css": "tailwindcss -i ./src/index.css -o ./dist/styles.css --minify",
     "build:html": "cp index.html dist/index.html"
