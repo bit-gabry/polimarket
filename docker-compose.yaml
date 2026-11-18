@@ -13,8 +13,6 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    # AOF persistence (fsync every second) keeps BullMQ Keeper jobs across restarts;
-    # BullMQ requires the noeviction policy so queued jobs are never evicted
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
     ports:
       - "6379:6379"
@@ -46,6 +44,24 @@ services:
       - "${FRONTEND_PORT:-80}:80"
     depends_on:
       - backend
+
+  adminer:
+    image: adminer:latest
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    depends_on:
+      - postgres
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    restart: unless-stopped
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "${REDIS_COMMANDER_PORT:-8081}:8081"
+    depends_on:
+      - redis
 
 volumes:
   pgdata:
