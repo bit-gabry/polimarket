@@ -1,39 +1,51 @@
 # PostgreSQL schema
 
 Off-chain read model of PoliMarket (CQRS query side). The Ethereum contracts stay
-the source of truth: these tables store user profiles, proposal metadata and the
+the source of truth: these tables store user profiles, proposal drafts and the
 projection of the `MarketFactory` / `CampusMarket` events.
 
-## Files
+## Migrations
 
-The scripts in `init/` run in alphabetical order:
+The schema is managed with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/).
+Each file in `migrations/` is plain SQL with an `-- Up Migration` and a
+`-- Down Migration` section; files run in name order, each in its own
+transaction, and the applied ones are recorded in the `pgmigrations` table.
 
-| File | Content |
+| Migration | Content |
 | --- | --- |
-| `001_types.sql` | domains (`eth_address`, `bytes32_hex`, `wei_amount`), enums, `updated_at` trigger |
-| `002_users.sql` | `users` |
-| `003_markets.sql` | `markets`, `market_oracles` |
-| `004_chain_events.sql` | `stakes`, `claims`, `oracle_logs`, view `market_pool_totals` |
-| `005_sync_state.sql` | `sync_state` (block checkpoint) |
+| `…_create-types` | domains (`eth_address`, `bytes32_hex`, `wei_amount`), enums, `updated_at` trigger |
+| `…_create-users` | `users` |
+| `…_create-drafts` | `drafts` |
+| `…_create-markets` | `markets`, `market_oracles` |
+| `…_create-chain-events` | `stakes`, `claims`, `oracle_logs`, view `market_pool_totals` |
+| `…_create-sync-state` | `sync_state` (block checkpoint) |
 
-## Running
+### Running
 
-`docker-compose.yaml` mounts `backend/db/init` into `/docker-entrypoint-initdb.d`,
-so Postgres executes the scripts **only when the data volume is empty**
-(first start). To recreate the database after changing the schema:
-
-```bash
-docker compose down -v          # deletes the pgdata volume and all its data
-docker compose up -d postgres
-```
-
-To apply the scripts to an already running database:
+With Docker, the one-shot `migrate` service waits for Postgres, applies the
+pending migrations and exits; `backend` starts only after it succeeded:
 
 ```bash
-for f in backend/db/init/*.sql; do
-  docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U user -d polimarket < "$f"
-done
+docker compose up -d migrate      # only database + migrations
+docker compose logs migrate       # "Migrations complete!"
 ```
+
+From the host (Postgres exposed on `localhost:5432`):
+
+```bash
+cd backend
+npm install
+export DATABASE_URL=postgres://user:password@localhost:5432/polimarket
+npm run migrate up                # apply pending migrations
+npm run migrate down              # roll back the last one
+npm run migrate:create add-foo    # new SQL migration file
+```
+
+Rules:
+
+- Never edit a migration that is already on `dev`: add a new one.
+- A database created by the old `db/init` scripts is not tracked by
+  `pgmigrations`: recreate it once with `docker compose down -v`.
 
 ## Conventions for the backend
 
@@ -58,12 +70,16 @@ done
 
 ## Market lifecycle
 
-1. `POST /markets` inserts a row with `current_state = 'DRAFT'` and the
-   Keccak-256 `metadata_hash` of the proposal.
-2. When `MarketCreated` is ingested, the draft is found by `metadata_hash` and
-   updated with `contract_address`, `creator_address`, `deploy_tx_hash`,
-   `deploy_block_number` and `current_state = 'OPEN'`; the 3 oracles of the event
-   go into `market_oracles`.
+1. `POST /markets` inserts a row in `drafts` with the Keccak-256
+   `metadata_hash` of the proposal; the representative then calls
+   `MarketFactory.createMarket` with that hash.
+2. When `MarketCreated` is ingested, the draft is found by `metadata_hash` and a
+   row is inserted in `markets` with `draft_id`, contract address, creator,
+   strategy, timeline and deployment block; the 3 oracles of the event go into
+   `market_oracles`. The foreign key `(draft_id, metadata_hash)` guarantees that
+   the on-chain hash matches the draft, and a draft can be deployed only once.
+   Markets created on-chain without a draft are not indexed (they have no
+   off-chain metadata).
 3. `MarketClosed` → `PENDING`; `MarketResolved` → `RESOLVED` + `winning_outcome`;
    `MarketCancelled` → `CANCELLED` + `cancel_reason`.
 
@@ -75,3 +91,5 @@ done
 
 The CHECK constraints mirror the contract rules (timeline order, one attestation
 per committee member, one claim per user, winning outcome only when `RESOLVED`).
+
+Redis keys, channels and queues are documented in [`REDIS.md`](./REDIS.md).

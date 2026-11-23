@@ -1,10 +1,7 @@
--- =============================================================================
--- 004 - On-chain event read models
--- Rows projected from CampusMarket events. Every row is identified by
+-- Up Migration
+-- Read models projected from CampusMarket events. Every row is identified by
 -- (tx_hash, log_index), so the block catch-up can re-ingest the same logs with
 -- INSERT ... ON CONFLICT (tx_hash, log_index) DO NOTHING.
--- =============================================================================
-BEGIN;
 
 -- StakePlaced(address indexed user, Outcome position, uint256 amount)
 CREATE TABLE stakes (
@@ -80,4 +77,8 @@ FROM markets m
 LEFT JOIN stakes s ON s.market_id = m.id
 GROUP BY m.id;
 
-COMMIT;
+-- Down Migration
+DROP VIEW market_pool_totals;
+DROP TABLE oracle_logs;
+DROP TABLE claims;
+DROP TABLE stakes;
