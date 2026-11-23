@@ -9,7 +9,11 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7.4-alpine
@@ -24,6 +28,15 @@ services:
     ports:
       - "8545:8545"
 
+  migrate:
+    build: ./backend
+    command: ["npm", "run", "migrate", "up"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-polimarket}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   backend:
     build: ./backend
     ports:
@@ -34,9 +47,12 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       RPC_URL: ${RPC_URL:-http://blockchain:8545}
     depends_on:
-      - postgres
-      - redis
-      - blockchain
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      blockchain:
+        condition: service_started
 
   frontend:
     build: ./frontend
