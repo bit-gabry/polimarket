@@ -8,6 +8,9 @@ BEGIN;
 
 CREATE TABLE users (
   id               BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  first_name       TEXT        NOT NULL,
+  last_name        TEXT        NOT NULL,
+  student_id       TEXT        NOT NULL,
   email            TEXT        NOT NULL,
   password_hash    TEXT        NOT NULL,
   role             user_role   NOT NULL DEFAULT 'STUDENT',
@@ -24,6 +27,9 @@ CREATE TABLE users (
 
 -- Case-insensitive unique e-mail
 CREATE UNIQUE INDEX users_email_key ON users (lower(email));
+
+-- Unique institutional student ID (matricola)
+CREATE UNIQUE INDEX users_student_id_key ON users (student_id);
 
 -- A wallet can be paired with at most one profile
 CREATE UNIQUE INDEX users_wallet_address_key ON users (wallet_address);
