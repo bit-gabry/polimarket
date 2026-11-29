@@ -8,11 +8,15 @@
 //   CONFIRMATIONS     0 = 'finalized' tag (Sepolia), N > 0 = tip - N (Hardhat)
 //   RANGE_SIZE        blocks per SQL transaction (default 2000)
 //   POLL_INTERVAL_MS  pause between passes (default 12000, one Sepolia slot)
+//   REDIS_URL         Redis for the Keeper job queue (default redis://localhost:6379)
 import 'dotenv/config';
+import { Queue } from 'bullmq';
+import IORedis from 'ioredis';
 import * as repo from '../repositories/index.js';
 import { EthersChainAdapter } from './adapter/EthersChainAdapter.js';
 import { CAMPUS_MARKET_ABI, MARKET_FACTORY_ABI } from './adapter/abis.js';
 import { startIngestion } from './catchUp.js';
+import { QUEUE_NAME, scheduleCreatedMarkets } from '../keeper/jobs.js';
 
 const env = (name, fallback) => {
   const value = process.env[name] ?? fallback;
@@ -21,6 +25,9 @@ const env = (name, fallback) => {
 };
 
 const rangeSize = Number(env('RANGE_SIZE', 2000));
+
+const redis = new IORedis(env('REDIS_URL', 'redis://localhost:6379'), { maxRetriesPerRequest: null });
+const keeperQueue = new Queue(QUEUE_NAME, { connection: redis });
 
 const adapter = new EthersChainAdapter({
   rpcUrl: env('RPC_URL', 'http://localhost:8545'),
@@ -37,16 +44,19 @@ const ingestion = startIngestion({
   startBlock: Number(env('START_BLOCK', 0)),
   rangeSize,
   pollIntervalMs: Number(env('POLL_INTERVAL_MS', 12_000)),
-  // Post-commit pipeline (Redis odds, Pub/Sub, BullMQ jobs): next task.
+  // Post-commit pipeline. Done: Keeper jobs. Next task: Redis odds and Pub/Sub.
   async onCommitted(applied) {
     const changed = applied.filter((a) => a.applied);
     if (changed.length > 0) console.info(`[ingestion] ${changed.length} new events stored`);
+    await scheduleCreatedMarkets(keeperQueue, applied);
   },
 });
 
 async function shutdown(signal) {
   console.info(`[ingestion] ${signal} received, stopping`);
   await ingestion.stop();
+  await keeperQueue.close();
+  await redis.quit();
   await repo.closePool();
   process.exit(0);
 }
