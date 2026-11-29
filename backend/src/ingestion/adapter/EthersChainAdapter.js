@@ -61,12 +61,10 @@ export class EthersChainAdapter {
 
   async getMarketEvents(addresses, fromBlock, toBlock) {
     assertRange(fromBlock, toBlock);
-    if (addresses.length === 0) return [];
-    const logs = await this.#getLogsBatched(
-      { address: addresses.map((a) => a.toLowerCase()), topics: [this.marketTopics] },
-      fromBlock,
-      toBlock,
-    );
+    if (addresses !== null && addresses.length === 0) return [];
+    const filter = { topics: [this.marketTopics] };
+    if (addresses !== null) filter.address = addresses.map((a) => a.toLowerCase());
+    const logs = await this.#getLogsBatched(filter, fromBlock, toBlock);
     return this.#decode(logs, this.marketIface);
   }
 
@@ -97,8 +95,15 @@ export class EthersChainAdapter {
     const times = await this.#blockTimes(logs);
     const events = [];
     for (const log of logs) {
-      const parsed = iface.parseLog({ topics: log.topics, data: log.data });
-      if (!parsed) continue; // log with an unknown signature: ignore it
+      // Without an address filter, other contracts with the same event
+      // signature can match: logs that cannot be decoded are skipped.
+      let parsed = null;
+      try {
+        parsed = iface.parseLog({ topics: log.topics, data: log.data });
+      } catch {
+        parsed = null;
+      }
+      if (!parsed) continue;
       events.push({
         name: parsed.name,
         contractAddress: log.address.toLowerCase(),

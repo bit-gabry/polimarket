@@ -61,10 +61,13 @@ export class InMemoryChainAdapter {
   async getMarketEvents(addresses, fromBlock, toBlock) {
     assertRange(fromBlock, toBlock);
     this.#maybeFail();
-    this.calls.push({ method: 'getMarketEvents', addresses: [...addresses], fromBlock, toBlock });
-    const wanted = new Set(addresses.map((a) => a.toLowerCase()));
+    this.calls.push({ method: 'getMarketEvents', fromBlock, toBlock });
+    this.calls[this.calls.length - 1].addresses = addresses && [...addresses];
+    const wanted = addresses && new Set(addresses.map((a) => a.toLowerCase()));
     return this.#select(
-      (e) => wanted.has(e.contractAddress) && MARKET_EVENTS.includes(e.name),
+      (e) =>
+        (wanted ? wanted.has(e.contractAddress) : e.contractAddress !== this.factoryAddress) &&
+        MARKET_EVENTS.includes(e.name),
       fromBlock,
       toBlock,
     );

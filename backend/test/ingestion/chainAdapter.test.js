@@ -201,3 +201,19 @@ test('in-memory adapter can simulate one RPC failure', async () => {
   await assert.rejects(chain.getSafeBlockNumber(), /node down/);
   assert.equal(await chain.getSafeBlockNumber(), 0);
 });
+
+test('without an address filter, any emitter is read and undecodable logs are skipped', async () => {
+  const provider = new FakeProvider();
+  provider.addLog(marketIface, 'MarketClosed', [], { address: MARKET_A, blockNumber: 1, index: 0 });
+  provider.addLog(marketIface, 'MarketClosed', [], { address: MARKET_B, blockNumber: 2, index: 0 });
+  // same topic, malformed data (e.g. another contract with a different layout)
+  const bad = new Interface(['event StakePlaced(address indexed user, uint8 position, uint256 amount)']);
+  const { topics } = bad.encodeEventLog('StakePlaced', [USER, 0, 1n]);
+  provider.logs.push({ address: MARKET_B, topics, data: '0x', blockNumber: 3, index: 0, transactionHash: '0x' + '9'.repeat(64) });
+  provider.getLogs = async function ({ address, topics: t, fromBlock, toBlock }) {
+    assert.equal(address, undefined);
+    return this.logs.filter((l) => t[0].includes(l.topics[0]) && l.blockNumber >= fromBlock && l.blockNumber <= toBlock);
+  };
+  const events = await makeAdapter(provider).getMarketEvents(null, 0, 10);
+  assert.deepEqual(events.map((e) => e.contractAddress), [MARKET_A.toLowerCase(), MARKET_B.toLowerCase()]);
+});

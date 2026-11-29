@@ -26,10 +26,11 @@
  *   tip - N confirmations on networks without finality (local Hardhat).
  * @property {(fromBlock: number, toBlock: number) => Promise<ChainEvent[]>} getFactoryEvents
  *   MarketCreated events of the MarketFactory in [fromBlock, toBlock].
- * @property {(addresses: string[], fromBlock: number, toBlock: number) => Promise<ChainEvent[]>} getMarketEvents
+ * @property {(addresses: string[] | null, fromBlock: number, toBlock: number) => Promise<ChainEvent[]>} getMarketEvents
  *   CampusMarket events (StakePlaced, MarketClosed, AttestSubmitted,
- *   MarketResolved, MarketCancelled, PayoutClaimed) emitted by the given
- *   market contracts in [fromBlock, toBlock].
+ *   MarketResolved, MarketCancelled, PayoutClaimed) in [fromBlock, toBlock],
+ *   emitted by the given market contracts, or by any contract when addresses
+ *   is null (the repositories then ignore contracts that are not indexed).
  */
 
 /** CampusMarket events read by the ingestion engine. */
