@@ -1,57 +1,40 @@
--- =============================================================================
--- 003 - Markets and oracle committees
--- A market is created as DRAFT by POST /markets (proposal text + Keccak-256
--- metadata hash). When the MarketCreated event is ingested, the draft is matched
--- by metadata_hash and linked to its CampusMarket contract.
--- =============================================================================
-BEGIN;
-
+-- Up Migration
+-- Deployed CampusMarket contracts. A row is created when the MarketCreated event
+-- is ingested: the draft is found by metadata_hash, and the on-chain values of
+-- the event (timeline, strategy, creator) are stored as the authoritative ones.
 CREATE TABLE markets (
   id                  BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  creator_id          BIGINT       NOT NULL REFERENCES users (id),
-
-  -- proposal metadata (off-chain, bound on-chain through metadata_hash)
-  title               TEXT         NOT NULL,
-  description         TEXT         NOT NULL,
-  target_threshold    INTEGER      NOT NULL,   -- integer-scaled, e.g. basis points (70% = 7000)
+  draft_id            BIGINT       NOT NULL,
   metadata_hash       bytes32_hex  NOT NULL,
-  strategy_address    eth_address  NOT NULL,   -- allow-listed IPayoutStrategy
+  contract_address    eth_address  NOT NULL,
+  creator_address     eth_address  NOT NULL,
+  strategy_address    eth_address  NOT NULL,
 
-  -- timeline (mirrors the CampusMarket constructor parameters)
+  -- timeline (from MarketCreated)
   deadline            TIMESTAMPTZ  NOT NULL,
   trial_start         TIMESTAMPTZ  NOT NULL,
   trial_end           TIMESTAMPTZ  NOT NULL,
   resolution_deadline TIMESTAMPTZ  NOT NULL,
 
   -- lifecycle (projected from MarketClosed / MarketResolved / MarketCancelled)
-  current_state       market_state NOT NULL DEFAULT 'DRAFT',
+  current_state       market_state NOT NULL DEFAULT 'OPEN',
   winning_outcome     market_outcome,
   cancel_reason       TEXT,
 
-  -- deployment data (from MarketCreated; NULL while DRAFT)
-  contract_address    eth_address,
-  creator_address     eth_address,
-  deploy_tx_hash      bytes32_hex,
-  deploy_block_number BIGINT,
-
+  deploy_tx_hash      bytes32_hex  NOT NULL,
+  deploy_block_number BIGINT       NOT NULL,
   created_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
   updated_at          TIMESTAMPTZ  NOT NULL DEFAULT now(),
 
-  CONSTRAINT markets_metadata_hash_key   UNIQUE (metadata_hash),
+  -- one market per draft, and the on-chain hash must match the draft
+  CONSTRAINT markets_draft_key UNIQUE (draft_id),
+  CONSTRAINT markets_draft_fk
+    FOREIGN KEY (draft_id, metadata_hash) REFERENCES drafts (id, metadata_hash),
   CONSTRAINT markets_contract_address_key UNIQUE (contract_address),
-  CONSTRAINT markets_title_length
-    CHECK (length(btrim(title)) BETWEEN 1 AND 200),
-  CONSTRAINT markets_target_threshold
-    CHECK (target_threshold >= 0),
-  -- same rule enforced by MarketFactory.createMarket
   CONSTRAINT markets_timeline
     CHECK (deadline <= trial_start
        AND trial_start < trial_end
        AND trial_end < resolution_deadline),
-  CONSTRAINT markets_deployed
-    CHECK ((current_state = 'DRAFT') = (contract_address IS NULL)),
-  CONSTRAINT markets_deploy_data
-    CHECK (num_nulls(contract_address, creator_address, deploy_tx_hash, deploy_block_number) IN (0, 4)),
   CONSTRAINT markets_deploy_block
     CHECK (deploy_block_number >= 0),
   CONSTRAINT markets_winning_outcome
@@ -60,8 +43,7 @@ CREATE TABLE markets (
     CHECK (cancel_reason IS NULL OR current_state = 'CANCELLED')
 );
 
-CREATE INDEX markets_state_idx   ON markets (current_state, deadline);
-CREATE INDEX markets_creator_idx ON markets (creator_id);
+CREATE INDEX markets_state_idx ON markets (current_state, deadline);
 
 CREATE TRIGGER markets_set_updated_at
   BEFORE UPDATE ON markets
@@ -82,4 +64,6 @@ CREATE TABLE market_oracles (
 -- /oracle portal: markets assigned to a given administrator
 CREATE INDEX market_oracles_address_idx ON market_oracles (oracle_address);
 
-COMMIT;
+-- Down Migration
+DROP TABLE market_oracles;
+DROP TABLE markets;

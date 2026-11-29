@@ -9,9 +9,12 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "migrate": "node-pg-migrate --migrations-dir db/migrations",
+    "migrate:create": "node-pg-migrate create --migrations-dir db/migrations --migration-file-language sql --migration-filename-format utc",
     "test": "node --test",
     "ingestion": "node src/ingestion/index.js",
-    "keeper": "node src/keeper/index.js"
+    "keeper": "node src/keeper/index.js",
+    "e2e": "node scripts/e2e-local.js"
   },
   "dependencies": {
     "bullmq": "^6.7.10",
@@ -20,6 +23,7 @@
     "ethers": "^6.17.0",
     "express": "^5.1.0",
     "ioredis": "^6.1.0",
+    "node-pg-migrate": "^9.0.0",
     "pg": "^8.16.3"
   }
 }

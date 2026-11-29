@@ -1,11 +1,7 @@
--- =============================================================================
--- 001 - Shared types
--- Domains, enums and helpers used by the PoliMarket off-chain read model.
---
+-- Up Migration
+-- Shared domains, enums and helpers of the PoliMarket off-chain read model.
 -- Ethereum values are stored as lowercase, 0x-prefixed hex strings: the backend
 -- must normalise them (e.g. address.toLowerCase()) before writing.
--- =============================================================================
-BEGIN;
 
 -- 20-byte Ethereum address
 CREATE DOMAIN eth_address AS TEXT
@@ -21,8 +17,8 @@ CREATE DOMAIN wei_amount AS NUMERIC(78, 0)
 
 CREATE TYPE user_role AS ENUM ('STUDENT', 'REPRESENTATIVE', 'ORACLE_ADMIN');
 
--- DRAFT exists only off-chain; the other values mirror CampusMarket.State
-CREATE TYPE market_state AS ENUM ('DRAFT', 'OPEN', 'PENDING', 'RESOLVED', 'CANCELLED');
+-- Mirrors CampusMarket.State
+CREATE TYPE market_state AS ENUM ('OPEN', 'PENDING', 'RESOLVED', 'CANCELLED');
 
 -- Mirrors CampusMarket.Outcome
 CREATE TYPE market_outcome AS ENUM ('IN_FAVOR', 'AGAINST');
@@ -36,4 +32,11 @@ BEGIN
 END;
 $$;
 
-COMMIT;
+-- Down Migration
+DROP FUNCTION set_updated_at();
+DROP TYPE market_outcome;
+DROP TYPE market_state;
+DROP TYPE user_role;
+DROP DOMAIN wei_amount;
+DROP DOMAIN bytes32_hex;
+DROP DOMAIN eth_address;
