@@ -16,7 +16,14 @@ import * as repo from '../repositories/index.js';
 import { EthersChainAdapter } from './adapter/EthersChainAdapter.js';
 import { CAMPUS_MARKET_ABI, MARKET_FACTORY_ABI } from './adapter/abis.js';
 import { startIngestion } from './catchUp.js';
-import { QUEUE_NAME, scheduleCreatedMarkets } from '../keeper/jobs.js';
+import { QUEUE_NAME } from '../keeper/jobs.js';
+import { IngestionEvents } from './observer.js';
+import {
+  createKeeperListener,
+  createOddsListener,
+  createPubSubListener,
+  rebuildOddsCache,
+} from './postCommit.js';
 
 const env = (name, fallback) => {
   const value = process.env[name] ?? fallback;
@@ -28,6 +35,16 @@ const rangeSize = Number(env('RANGE_SIZE', 2000));
 
 const redis = new IORedis(env('REDIS_URL', 'redis://localhost:6379'), { maxRetriesPerRequest: null });
 const keeperQueue = new Queue(QUEUE_NAME, { connection: redis });
+
+// Observer: the catch-up loop notifies, the listeners react (in this order)
+const events = new IngestionEvents();
+events.onCommitted(createPubSubListener({ repo, redis }));
+events.onCommitted(createOddsListener({ repo, redis }));
+events.onCommitted(createKeeperListener({ queue: keeperQueue }));
+
+// Redis is only a cache: rebuild it from PostgreSQL before ingesting
+const rebuilt = await rebuildOddsCache({ repo, redis });
+console.info(`[ingestion] odds cache rebuilt for ${rebuilt} markets`);
 
 const adapter = new EthersChainAdapter({
   rpcUrl: env('RPC_URL', 'http://localhost:8545'),
@@ -44,12 +61,7 @@ const ingestion = startIngestion({
   startBlock: Number(env('START_BLOCK', 0)),
   rangeSize,
   pollIntervalMs: Number(env('POLL_INTERVAL_MS', 12_000)),
-  // Post-commit pipeline. Done: Keeper jobs. Next task: Redis odds and Pub/Sub.
-  async onCommitted(applied) {
-    const changed = applied.filter((a) => a.applied);
-    if (changed.length > 0) console.info(`[ingestion] ${changed.length} new events stored`);
-    await scheduleCreatedMarkets(keeperQueue, applied);
-  },
+  onCommitted: (applied, range) => events.notify(applied, range),
 });
 
 async function shutdown(signal) {
