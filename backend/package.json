@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "ingestion": "node src/ingestion/index.js"
+    "ingestion": "node src/ingestion/index.js",
+    "keeper": "node src/keeper/index.js"
   },
   "dependencies": {
     "bullmq": "^6.7.10",
