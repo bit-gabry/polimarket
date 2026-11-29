@@ -57,8 +57,9 @@ const redis = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379');
 
 try {
   step('Draft in PostgreSQL');
+  await provider.send("evm_mine", []); // fresh block: its timestamp is "now"
   const { timestamp: chainNow } = await provider.getBlock('latest');
-  const deadline = chainNow + 45;
+  const deadline = chainNow + 90;
   const trialStart = deadline;
   const trialEnd = trialStart + 30;
   const resolutionDeadline = trialEnd + 120;
@@ -96,6 +97,8 @@ try {
   const created = receipt.logs.map((l) => factory.interface.parseLog(l)).find((e) => e?.name === 'MarketCreated');
   const marketAddress = created.args.marketAddress;
   ok(`CampusMarket at ${marketAddress}`);
+  await provider.send("evm_mine", []); // let the creation block pass the confirmation depth
+  await provider.send("evm_mine", []); // let the creation block pass the confirmation depth
 
   const market = await waitFor('MarketCreated ingested', () => repo.findMarketByContractAddress(marketAddress));
   ok(`ingested as market ${market.id}, state ${market.state}, ${market.oracles.length} oracles`);
