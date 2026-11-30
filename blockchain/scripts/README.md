@@ -30,3 +30,27 @@ Abilita il Signer #4 (`0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65`) direttamente
 npx hardhat run scripts/addRepresentative.js --network localhost
 ```
 Lo script recupera l'indirizzo della Factory deployata dal file generato in `deployments/` e invia la transazione firmata dall'Admin.
+
+---
+
+## Deploy su Sepolia
+
+Chiavi e indirizzi si salvano con `hardhat vars`, fuori dalla repo (mai nel `.env`):
+
+```bash
+npx hardhat vars set SEPOLIA_RPC_URL        # es. endpoint Infura/Alchemy
+npx hardhat vars set SEPOLIA_PRIVATE_KEY    # wallet admin con ETH di Sepolia
+npx hardhat vars set ORACLE_ADDRESSES       # 3 indirizzi separati da virgola
+npx hardhat run scripts/deploy.js --network sepolia
+```
+
+Senza `ORACLE_ADDRESSES` il deploy su Sepolia si ferma: sulle reti locali gli oracoli restano i Signer #1-#3.
+`deploy.js` salva anche `chainId` e `deployBlock` (blocco del deploy della Factory, da cui parte l'ingestion).
+
+## Esportazione verso shared/
+
+```bash
+npm run export:shared
+```
+
+Compila i contratti e scrive in `../shared/` gli ABI, gli indirizzi presenti in `deployments/` e i test vector dei payout.
