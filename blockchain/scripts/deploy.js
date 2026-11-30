@@ -1,6 +1,33 @@
 const hre = require("hardhat");
+const { vars } = require("hardhat/config");
 const fs = require("fs");
 const path = require("path");
+
+const LOCAL_NETWORKS = ["hardhat", "localhost"];
+
+// Oracle committee: ORACLE_ADDRESSES (3 comma-separated addresses) when set,
+// otherwise signers #1-#3 on local networks. On public networks the variable is
+// mandatory: a committee made only of the deployer could never reach quorum.
+async function resolveOracles(deployer) {
+  const configured = vars
+    .get("ORACLE_ADDRESSES", "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  if (configured.length > 0) {
+    if (configured.length !== 3 || !configured.every((address) => hre.ethers.isAddress(address))) {
+      throw new Error("ORACLE_ADDRESSES must contain exactly 3 comma-separated addresses");
+    }
+    return configured.map((address) => hre.ethers.getAddress(address));
+  }
+  if (!LOCAL_NETWORKS.includes(hre.network.name)) {
+    throw new Error(
+      `Set the oracle committee before deploying on ${hre.network.name}: npx hardhat vars set ORACLE_ADDRESSES`
+    );
+  }
+  const signers = await hre.ethers.getSigners();
+  return [1, 2, 3].map((i) => signers[i]?.address || deployer.address);
+}
 
 async function main() {
   const [deployer] = await hre.ethers.getSigners();
@@ -12,17 +39,13 @@ async function main() {
   const strategyAddress = await strategy.getAddress();
   console.log("ParimutuelStrategy deployed at:", strategyAddress);
 
-  // Configure first 3 signers as default oracles for local testing
-  const signers = await hre.ethers.getSigners();
-  const oracles = [
-    signers[1]?.address || deployer.address,
-    signers[2]?.address || deployer.address,
-    signers[3]?.address || deployer.address,
-  ];
+  const oracles = await resolveOracles(deployer);
 
   const Factory = await hre.ethers.getContractFactory("MarketFactory");
   const factory = await Factory.deploy(oracles);
   await factory.waitForDeployment();
+  // Block of the factory deployment: the ingestion engine starts reading logs here
+  const factoryReceipt = await factory.deploymentTransaction().wait();
   const factoryAddress = await factory.getAddress();
   console.log("MarketFactory deployed at:", factoryAddress);
 
@@ -39,6 +62,8 @@ async function main() {
 
   const deploymentData = {
     network: hre.network.name,
+    chainId: Number((await hre.ethers.provider.getNetwork()).chainId),
+    deployBlock: factoryReceipt.blockNumber,
     admin: deployer.address,
     parimutuelStrategy: strategyAddress,
     marketFactory: factoryAddress,
