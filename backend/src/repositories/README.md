@@ -32,7 +32,7 @@ import * as repo from './repositories/index.js';
 
 | Module | Functions | Used by |
 | --- | --- | --- |
-| users | `createUser`, `findUserById`, `findUserByEmail`, `findUserByWallet`, `pairWallet`, `unpairWallet`, `setUserRole`, `toPublicUser` | auth, SIWE, admin |
+| users | `createUser`, `findUserById`, `findUserByEmail`, `findUserByStudentId`, `findUserByWallet`, `pairWallet`, `unpairWallet`, `setUserRole`, `toPublicUser` | auth, SIWE, admin |
 | drafts | `createDraft`, `findDraftById`, `findDraftByMetadataHash`, `listDraftsByCreator`, `updateDraft`, `deleteDraft` | `POST /markets`, `/create-market` |
 | markets | `findMarketById`, `findMarketByContractAddress`, `listMarkets`, `listMarketsForOracle`, `listActiveMarkets`, `listPoolTotals` | `/markets`, `/oracle`, Keeper recovery, Redis rebuild |
 | events | `listStakesByMarket`, `listAttestations`, `getPortfolio` | `/markets/:id`, `/profile` |

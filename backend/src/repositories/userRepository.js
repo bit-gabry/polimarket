@@ -5,6 +5,9 @@ import { toAddress } from '../db/convert.js';
  * @typedef {'STUDENT' | 'REPRESENTATIVE' | 'ORACLE_ADMIN'} UserRole
  * @typedef {object} User
  * @property {number} id
+ * @property {string} firstName
+ * @property {string} lastName
+ * @property {string} studentId   institutional student ID (matricola), unique
  * @property {string} email
  * @property {string} passwordHash
  * @property {UserRole} role
@@ -14,13 +17,16 @@ import { toAddress } from '../db/convert.js';
  * @property {Date} updatedAt
  */
 
-const COLUMNS = `id, email, password_hash, role, wallet_address, wallet_paired_at, created_at, updated_at`;
+const COLUMNS = `id, first_name, last_name, student_id, email, password_hash, role, wallet_address, wallet_paired_at, created_at, updated_at`;
 
 /** @returns {User | null} */
 function mapUser(row) {
   if (!row) return null;
   return {
     id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    studentId: row.student_id,
     email: row.email,
     passwordHash: row.password_hash,
     role: row.role,
@@ -39,14 +45,20 @@ export function toPublicUser(user) {
 }
 
 /**
- * Creates a user. Throws a unique violation (23505) if the e-mail exists.
- * @param {{ email: string, passwordHash: string, role?: UserRole }} input
+ * Creates a user. Throws a unique violation (23505) if the e-mail or the
+ * student ID already exists.
+ * @param {{ firstName: string, lastName: string, studentId: string,
+ *           email: string, passwordHash: string, role?: UserRole }} input
  * @returns {Promise<User>}
  */
-export async function createUser({ email, passwordHash, role = 'STUDENT' }, db = pool) {
+export async function createUser(
+  { firstName, lastName, studentId, email, passwordHash, role = 'STUDENT' },
+  db = pool,
+) {
   const { rows } = await db.query(
-    `INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING ${COLUMNS}`,
-    [email, passwordHash, role],
+    `INSERT INTO users (first_name, last_name, student_id, email, password_hash, role)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
+    [firstName, lastName, studentId, email, passwordHash, role],
   );
   return mapUser(rows[0]);
 }
@@ -60,6 +72,12 @@ export async function findUserById(id, db = pool) {
 /** Case-insensitive lookup, used by POST /auth/login. @returns {Promise<User | null>} */
 export async function findUserByEmail(email, db = pool) {
   const { rows } = await db.query(`SELECT ${COLUMNS} FROM users WHERE lower(email) = lower($1)`, [email]);
+  return mapUser(rows[0]);
+}
+
+/** @returns {Promise<User | null>} */
+export async function findUserByStudentId(studentId, db = pool) {
+  const { rows } = await db.query(`SELECT ${COLUMNS} FROM users WHERE student_id = $1`, [studentId]);
   return mapUser(rows[0]);
 }
 

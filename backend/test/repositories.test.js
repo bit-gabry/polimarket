@@ -33,8 +33,18 @@ if (!url) {
   };
   const secs = (d) => BigInt(d.getTime() / 1000);
 
+  let studentSeq = 0;
+  const createUser = (fields) =>
+    repo.createUser({
+      firstName: 'Mario',
+      lastName: 'Rossi',
+      studentId: `S${++studentSeq}`,
+      passwordHash: 'h',
+      ...fields,
+    });
+
   async function createRepAndDraft(metadataHash = hash(0xab)) {
-    const rep = await repo.createUser({ email: 'rep@poliba.it', passwordHash: 'h', role: 'REPRESENTATIVE' });
+    const rep = await createUser({ email: 'rep@poliba.it', role: 'REPRESENTATIVE' });
     await repo.pairWallet(rep.id, REP_WALLET);
     const draft = await repo.createDraft({
       creatorId: rep.id,
@@ -100,16 +110,31 @@ if (!url) {
 
   describe('users', () => {
     test('create, find case-insensitively, reject duplicate e-mail', async () => {
-      const user = await repo.createUser({ email: 'Davide@Poliba.it', passwordHash: 'hash' });
+      const user = await repo.createUser({
+        firstName: 'Davide',
+        lastName: 'Scarabaggio',
+        studentId: '123456',
+        email: 'Davide@Poliba.it',
+        passwordHash: 'hash',
+      });
       assert.equal(user.role, 'STUDENT');
+      assert.equal(user.firstName, 'Davide');
+      assert.equal(user.lastName, 'Scarabaggio');
       assert.equal((await repo.findUserByEmail('davide@poliba.it')).id, user.id);
-      await assert.rejects(repo.createUser({ email: 'DAVIDE@poliba.it', passwordHash: 'x' }), repo.isUniqueViolation);
+      await assert.rejects(createUser({ email: 'DAVIDE@poliba.it' }), repo.isUniqueViolation);
       assert.equal(repo.toPublicUser(user).passwordHash, undefined);
     });
 
+    test('find by student ID, reject duplicate student ID', async () => {
+      const user = await createUser({ email: 's@poliba.it', studentId: '654321' });
+      assert.equal((await repo.findUserByStudentId('654321')).id, user.id);
+      assert.equal(await repo.findUserByStudentId('000000'), null);
+      await assert.rejects(createUser({ email: 'other@poliba.it', studentId: '654321' }), repo.isUniqueViolation);
+    });
+
     test('pair a checksummed wallet, stored lowercase and unique', async () => {
-      const a = await repo.createUser({ email: 'a@poliba.it', passwordHash: 'h' });
-      const b = await repo.createUser({ email: 'b@poliba.it', passwordHash: 'h' });
+      const a = await createUser({ email: 'a@poliba.it' });
+      const b = await createUser({ email: 'b@poliba.it' });
       const checksummed = '0xAbCdEf0000000000000000000000000000000001';
       const paired = await repo.pairWallet(a.id, checksummed);
       assert.equal(paired.walletAddress, checksummed.toLowerCase());
@@ -134,7 +159,7 @@ if (!url) {
     });
 
     test('reject an invalid timeline', async () => {
-      const rep = await repo.createUser({ email: 'r@poliba.it', passwordHash: 'h' });
+      const rep = await createUser({ email: 'r@poliba.it' });
       await assert.rejects(
         repo.createDraft({
           creatorId: rep.id,
