@@ -7,6 +7,9 @@ can be rebuilt from PostgreSQL and the chain.
 `docker-compose.yaml` runs Redis with AOF persistence (`appendfsync everysec`)
 and `maxmemory-policy noeviction`, as required by BullMQ.
 
+Typed helpers for the odds cache and the Pub/Sub channel are in
+[`backend/src/redis/`](../src/redis/README.md): use them instead of raw keys.
+
 ## Conventions
 
 - Key segments are separated by `:`; `{id}` is `markets.id` from PostgreSQL.
