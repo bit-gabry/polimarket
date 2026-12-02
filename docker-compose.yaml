@@ -1,3 +1,9 @@
+# Connection settings shared by the Node.js services built from ./backend
+x-backend-env: &backend-env
+  DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-polimarket}}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  RPC_URL: ${RPC_URL:-http://blockchain:8545}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -22,11 +28,46 @@ services:
       - "6379:6379"
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
+  # Local Hardhat node (chainId 31337). Its chain lives in memory: if the
+  # container restarts, reset the whole stack (docker compose down -v).
   blockchain:
     build: ./blockchain
+    environment:
+      # also mine a block every second without transactions, like a real chain
+      HARDHAT_MINING_INTERVAL: ${HARDHAT_MINING_INTERVAL:-1000}
     ports:
       - "8545:8545"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:8545', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }) })
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: deploys the contracts on the local node once per stack and
+  # writes deployments/localhost.json into the "deployments" volume
+  contracts:
+    build: ./blockchain
+    command: ["npx", "hardhat", "run", "scripts/deploy-local.js", "--network", "localhost"]
+    environment:
+      LOCALHOST_RPC_URL: http://blockchain:8545
+    volumes:
+      - deployments:/app/deployments
+    depends_on:
+      blockchain:
+        condition: service_healthy
 
   migrate:
     build: ./backend
@@ -37,25 +78,70 @@ services:
       postgres:
         condition: service_healthy
 
-  backend:
+  # Ingestion engine: chain -> PostgreSQL, then Redis odds, market-events and Keeper jobs
+  ingestion:
     build: ./backend
-    ports:
-      - "${PORT:-5000}:5000"
+    command: ["node", "src/ingestion/index.js"]
+    restart: unless-stopped
     environment:
-      PORT: ${PORT:-5000}
-      DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-polimarket}}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      RPC_URL: ${RPC_URL:-http://blockchain:8545}
+      <<: *backend-env
+      DEPLOYMENT_FILE: /deployments/localhost.json
+      CONFIRMATIONS: ${CONFIRMATIONS:-1}
+      POLL_INTERVAL_MS: ${POLL_INTERVAL_MS:-1000}
+    volumes:
+      - deployments:/deployments:ro
+      - ./shared:/shared:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
-        condition: service_started
-      blockchain:
-        condition: service_started
+        condition: service_healthy
+      contracts:
+        condition: service_completed_successfully
+
+  # Keeper worker: closeMarket() after the deadline, cancelMarketDueToTimeout()
+  # after the resolution deadline
+  keeper:
+    build: ./backend
+    command: ["node", "src/keeper/index.js"]
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      # Hardhat test account #19: its key is public, use it only on the local node
+      KEEPER_PRIVATE_KEY: ${KEEPER_PRIVATE_KEY:-0xdf57089febbacf7ba0bc227dafbffa9fc08a93fdc68e1e42411a14efcf23656e}
+    volumes:
+      - ./shared:/shared:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      contracts:
+        condition: service_completed_successfully
+
+  # API gateway and frontend: off until the API entry point (src/server.js) is
+  # merged. Start them with: docker compose --profile api up -d
+  backend:
+    build: ./backend
+    profiles: ["api"]
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      <<: *backend-env
+      PORT: ${PORT:-5000}
+    volumes:
+      - ./shared:/shared:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      contracts:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend
+    profiles: ["api"]
     ports:
       - "${FRONTEND_PORT:-80}:80"
     depends_on:
@@ -82,3 +168,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  deployments:
