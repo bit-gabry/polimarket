@@ -1,0 +1,57 @@
+// Web3 Ethers.js v6 service layer for direct on-chain contract interactions
+
+import { Contract, parseEther } from 'ethers';
+import { MARKET_FACTORY_ABI, CAMPUS_MARKET_ABI, STRATEGY_ABI } from '../config/abis';
+
+export const web3Service = {
+  // Returns a MarketFactory contract instance
+  getFactoryContract(address, runner) {
+    return new Contract(address, MARKET_FACTORY_ABI, runner);
+  },
+
+  // Returns a CampusMarket contract instance
+  getCampusMarketContract(address, runner) {
+    return new Contract(address, CAMPUS_MARKET_ABI, runner);
+  },
+
+  // Returns a Strategy contract instance
+  getStrategyContract(address, runner) {
+    return new Contract(address, STRATEGY_ABI, runner);
+  },
+
+  // Places an In Favor (0) or Against (1) stake on a CampusMarket contract
+  async stake(marketAddress, signer, position, etherAmount) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const value = parseEther(etherAmount.toString());
+    const tx = await contract.stake(position, { value });
+    return tx.wait();
+  },
+
+  // Submits an oracle attestation (authorized committee member only)
+  async attest(marketAddress, signer, isAboveThreshold) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const tx = await contract.attest(isAboveThreshold);
+    return tx.wait();
+  },
+
+  // Pull payment claim: withdraws user's payout share or cancellation refund
+  async claim(marketAddress, signer) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const tx = await contract.claim();
+    return tx.wait();
+  },
+
+  // Closes market if deadline passed (permissionless keeper or student)
+  async closeMarket(marketAddress, signer) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const tx = await contract.closeMarket();
+    return tx.wait();
+  },
+
+  // Cancels market if resolution deadline passed without 2-of-3 quorum
+  async cancelMarketDueToTimeout(marketAddress, signer) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const tx = await contract.cancelMarketDueToTimeout();
+    return tx.wait();
+  },
+};
