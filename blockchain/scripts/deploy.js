@@ -76,7 +76,12 @@ async function main() {
   console.log("Deployment info saved to:", deploymentFile);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+// Run directly (npx hardhat run scripts/deploy.js) or reused by deploy-local.js
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { main };
