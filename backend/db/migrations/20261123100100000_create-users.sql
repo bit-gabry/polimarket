@@ -1,11 +1,7 @@
--- =============================================================================
--- 002 - Users
+-- Up Migration
 -- Off-chain identity profiles: institutional login (simulated with e-mail and
 -- password) paired with a Web3 wallet through SIWE (ERC-4361).
 -- On-chain authorisation never relies on this table.
--- =============================================================================
-BEGIN;
-
 CREATE TABLE users (
   id               BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   first_name       TEXT        NOT NULL,
@@ -38,4 +34,5 @@ CREATE TRIGGER users_set_updated_at
   BEFORE UPDATE ON users
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-COMMIT;
+-- Down Migration
+DROP TABLE users;

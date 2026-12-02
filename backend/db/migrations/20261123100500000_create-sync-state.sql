@@ -1,9 +1,6 @@
--- =============================================================================
--- 005 - Synchronisation checkpoint
+-- Up Migration
 -- Last finalized block processed by the ingestion engine. It must be advanced
 -- in the same SQL transaction as the event upserts of that block range.
--- =============================================================================
-BEGIN;
 
 CREATE TABLE sync_state (
   stream               TEXT        PRIMARY KEY,   -- e.g. 'campus-markets'
@@ -17,4 +14,5 @@ CREATE TRIGGER sync_state_set_updated_at
   BEFORE UPDATE ON sync_state
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-COMMIT;
+-- Down Migration
+DROP TABLE sync_state;

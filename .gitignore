@@ -151,3 +151,7 @@ cache/
 typechain/
 typechain-types/
 
+.env
+
+# local deployments (the shared copy is in shared/deployments)
+blockchain/deployments/
