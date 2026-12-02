@@ -12,6 +12,7 @@
     "migrate": "node-pg-migrate --migrations-dir db/migrations",
     "migrate:create": "node-pg-migrate create --migrations-dir db/migrations --migration-file-language sql --migration-filename-format utc",
     "test": "node --test",
+    "test:e2e": "E2E=1 node --test test/e2e/*.test.js",
     "ingestion": "node src/ingestion/index.js",
     "keeper": "node src/keeper/index.js",
     "e2e": "node scripts/e2e-local.js"
