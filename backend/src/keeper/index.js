@@ -22,7 +22,9 @@ const required = (name) => {
   return value;
 };
 
-const provider = new JsonRpcProvider(process.env.RPC_URL ?? 'http://localhost:8545');
+// cacheTimeout -1: ethers caches identical calls for 250 ms, so two jobs due
+// together would read the same pending nonce and the second send would fail
+const provider = new JsonRpcProvider(process.env.RPC_URL ?? 'http://localhost:8545', undefined, { cacheTimeout: -1 });
 const wallet = new Wallet(required('KEEPER_PRIVATE_KEY'), provider);
 
 // BullMQ workers need maxRetriesPerRequest: null
