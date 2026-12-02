@@ -1,73 +1,76 @@
 import { Router } from 'express';
 import { ethers } from 'ethers';
-import { pool } from '../config/db.js';
-import { redis } from '../config/redis.js';
+import {
+  listMarkets,
+  findMarketById,
+  listAttestations,
+  listStakesByMarket,
+  createDraft,
+  getCheckpoint,
+  isUniqueViolation,
+  isCheckViolation,
+} from '../repositories/index.js';
+import { readOddsMany, readOddsOrLoad } from '../redis/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
-const VALID_STATES = new Set(['DRAFT', 'OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
-const ETH_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
+const VALID_STATES = new Set(['OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
+const ETH_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
-function computeMetadataHash({ title, description, target_threshold }) {
+function computeMetadataHash({ title, description, targetThreshold }) {
   const canonical = JSON.stringify({
     title: title.trim(),
     description: description.trim(),
-    target_threshold: Number(target_threshold),
+    target_threshold: Number(targetThreshold),
   });
   return ethers.keccak256(ethers.toUtf8Bytes(canonical));
 }
 
-// List markets with optional state filter and Redis-cached pool totals
+// List deployed markets with optional state/search filters and pipelined Redis odds
 router.get('/', async (req, res) => {
-  const { state } = req.query;
-  if (state && !VALID_STATES.has(state)) {
+  const { state, search, limit, offset } = req.query;
+  const states = state
+    ? String(state)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : undefined;
+
+  if (states?.some((s) => !VALID_STATES.has(s))) {
     return res.status(400).json({ error: 'Invalid state filter' });
   }
 
   try {
-    const params = [];
-    let whereClause = '';
-    if (state) {
-      params.push(state);
-      whereClause = 'WHERE m.current_state = $1';
-    }
+    const markets = await listMarkets({
+      states,
+      search: search ? String(search) : undefined,
+      limit: limit ? Number(limit) : 20,
+      offset: offset ? Number(offset) : 0,
+    });
 
-    const { rows } = await pool.query(
-      `SELECT m.*,
-              t.total_in_favor,
-              t.total_against,
-              t.total_pool,
-              t.participants
-       FROM markets m
-       JOIN market_pool_totals t ON t.market_id = m.id
-       ${whereClause}
-       ORDER BY m.created_at DESC`,
-      params
-    );
+    const oddsMap = await readOddsMany(markets.map((m) => m.id));
+    const enriched = markets.map((m) => {
+      const odds = oddsMap.get(String(m.id));
+      return odds
+        ? {
+            ...m,
+            totalInFavor: odds.totalInFavor,
+            totalAgainst: odds.totalAgainst,
+            totalPool: odds.totalPool,
+            participants: odds.participants,
+            multiplierInFavor: odds.multiplierInFavor,
+            multiplierAgainst: odds.multiplierAgainst,
+          }
+        : m;
+    });
 
-    const markets = await Promise.all(
-      rows.map(async (row) => {
-        const cached = await redis.hGetAll(`market:odds:${row.id}`).catch(() => ({}));
-        if (cached && cached.total_pool !== undefined) {
-          return {
-            ...row,
-            total_in_favor: cached.total_in_favor,
-            total_against: cached.total_against,
-            total_pool: cached.total_pool,
-            participants: Number(cached.participants ?? row.participants),
-          };
-        }
-        return row;
-      })
-    );
-
-    res.json({ markets });
+    res.json({ markets: enriched });
   } catch {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Get single market details, oracle committee, attestations, and recent stakes
+// Get single deployed market details with read-through Redis odds, attestations and stakes
 router.get('/:id', async (req, res) => {
   const marketId = Number(req.params.id);
   if (!Number.isInteger(marketId) || marketId <= 0) {
@@ -75,45 +78,44 @@ router.get('/:id', async (req, res) => {
   }
 
   try {
-    const [marketRes, oraclesRes, logsRes, stakesRes] = await Promise.all([
-      pool.query(
-        `SELECT m.*, t.total_in_favor, t.total_against, t.total_pool, t.participants
-         FROM markets m
-         JOIN market_pool_totals t ON t.market_id = m.id
-         WHERE m.id = $1`,
-        [marketId]
-      ),
-      pool.query(
-        `SELECT position, oracle_address
-         FROM market_oracles WHERE market_id = $1 ORDER BY position ASC`,
-        [marketId]
-      ),
-      pool.query(
-        `SELECT oracle_address, is_above_threshold, tx_hash, block_number, block_time
-         FROM oracle_logs WHERE market_id = $1 ORDER BY block_time ASC`,
-        [marketId]
-      ),
-      pool.query(
-        `SELECT id, user_address, outcome, amount_staked, tx_hash, block_time
-         FROM stakes WHERE market_id = $1 ORDER BY block_time DESC LIMIT 50`,
-        [marketId]
-      ),
+    const market = await findMarketById(marketId);
+    if (!market) return res.status(404).json({ error: 'Market not found' });
+
+    const [odds, attestations, stakes] = await Promise.all([
+      readOddsOrLoad(marketId, async () => {
+        const updatedBlock = (await getCheckpoint('campus-markets')) ?? 0;
+        return {
+          totalInFavor: market.totalInFavor,
+          totalAgainst: market.totalAgainst,
+          participants: market.participants,
+          updatedBlock,
+        };
+      }),
+      listAttestations(marketId),
+      listStakesByMarket(marketId),
     ]);
 
-    if (!marketRes.rows[0]) return res.status(404).json({ error: 'Market not found' });
-
     res.json({
-      market: marketRes.rows[0],
-      oracles: oraclesRes.rows,
-      attestations: logsRes.rows,
-      stakes: stakesRes.rows,
+      market: odds
+        ? {
+            ...market,
+            totalInFavor: odds.totalInFavor,
+            totalAgainst: odds.totalAgainst,
+            totalPool: odds.totalPool,
+            participants: odds.participants,
+            multiplierInFavor: odds.multiplierInFavor,
+            multiplierAgainst: odds.multiplierAgainst,
+          }
+        : market,
+      attestations,
+      stakes,
     });
   } catch {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Create off-chain DRAFT market with Keccak-256 metadata_hash
+// Create off-chain proposal draft with Keccak-256 metadata_hash
 router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), async (req, res) => {
   const {
     title,
@@ -139,8 +141,7 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
     return res.status(400).json({ error: 'Missing required market fields' });
   }
 
-  const normalizedStrategy = strategy_address.trim().toLowerCase();
-  if (!ETH_ADDRESS_RE.test(normalizedStrategy)) {
+  if (!ETH_ADDRESS_RE.test(strategy_address.trim())) {
     return res.status(400).json({ error: 'Invalid strategy_address' });
   }
 
@@ -149,47 +150,30 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
     return res.status(400).json({ error: 'target_threshold must be a non-negative integer' });
   }
 
-  const dDeadline = new Date(deadline);
-  const dTrialStart = new Date(trial_start);
-  const dTrialEnd = new Date(trial_end);
-  const dResolution = new Date(resolution_deadline);
-  if (
-    [dDeadline, dTrialStart, dTrialEnd, dResolution].some((d) => Number.isNaN(d.getTime())) ||
-    !(dDeadline <= dTrialStart && dTrialStart < dTrialEnd && dTrialEnd < dResolution)
-  ) {
-    return res.status(400).json({
-      error: 'Timeline must satisfy: deadline <= trial_start < trial_end < resolution_deadline',
-    });
-  }
-
-  const metadataHash = computeMetadataHash({ title, description, target_threshold: threshold });
+  const metadataHash = computeMetadataHash({ title, description, targetThreshold: threshold });
 
   try {
-    const { rows } = await pool.query(
-      `INSERT INTO markets (
-         creator_id, title, description, target_threshold, metadata_hash,
-         strategy_address, deadline, trial_start, trial_end, resolution_deadline
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING *`,
-      [
-        req.user.id,
-        title.trim(),
-        description.trim(),
-        threshold,
-        metadataHash,
-        normalizedStrategy,
-        dDeadline.toISOString(),
-        dTrialStart.toISOString(),
-        dTrialEnd.toISOString(),
-        dResolution.toISOString(),
-      ]
-    );
+    const draft = await createDraft({
+      creatorId: req.user.id,
+      title: title.trim(),
+      description: description.trim(),
+      targetThreshold: threshold,
+      metadataHash,
+      strategyAddress: strategy_address.trim(),
+      deadline,
+      trialStart: trial_start,
+      trialEnd: trial_end,
+      resolutionDeadline: resolution_deadline,
+    });
 
-    res.status(201).json({ market: rows[0] });
+    res.status(201).json({ draft });
   } catch (err) {
-    if (err.code === '23505') return res.status(409).json({ error: 'Duplicate market metadata_hash' });
-    if (err.code === '23514') return res.status(400).json({ error: 'Market constraint violation' });
+    if (isUniqueViolation(err)) return res.status(409).json({ error: 'Duplicate proposal metadata_hash' });
+    if (isCheckViolation(err)) {
+      return res.status(400).json({
+        error: 'Timeline must satisfy: deadline <= trial_start < trial_end < resolution_deadline',
+      });
+    }
     res.status(500).json({ error: 'Internal server error' });
   }
 });
