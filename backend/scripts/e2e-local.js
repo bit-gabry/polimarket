@@ -10,7 +10,7 @@
 // that PostgreSQL and Redis follow the chain. It refuses to run on any network
 // other than Hardhat (chainId 31337).
 import 'dotenv/config';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Contract, HDNodeWallet, JsonRpcProvider, NonceManager, keccak256, parseEther, toUtf8Bytes } from 'ethers';
 import IORedis from 'ioredis';
 import * as repo from '../src/repositories/index.js';
@@ -49,7 +49,12 @@ async function waitForChainTime(timestamp) {
 const { chainId } = await provider.getNetwork();
 if (chainId !== 31337n) throw new Error(`Refusing to run on chainId ${chainId}: Hardhat only`);
 
-const deployment = JSON.parse(readFileSync(new URL('../../blockchain/deployments/localhost.json', import.meta.url)));
+// written by `npm run deploy:local`; with docker-compose the deployment stays in
+// its volume, and the addresses on a new local chain are the ones in shared/
+const localDeployment = new URL('../../blockchain/deployments/localhost.json', import.meta.url);
+const deployment = JSON.parse(
+  readFileSync(existsSync(localDeployment) ? localDeployment : new URL('../../shared/deployments/localhost.json', import.meta.url)),
+);
 const [admin, representative, alice, bob] = [account(0), account(4), account(5), account(6)];
 const oracles = [account(1), account(2), account(3)];
 const factory = new Contract(deployment.marketFactory, MARKET_FACTORY_ABI, admin);

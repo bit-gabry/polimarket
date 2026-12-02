@@ -57,12 +57,17 @@ Run **one** ingestion process per database.
 | `RPC_URL` | `http://localhost:8545` | JSON-RPC endpoint |
 | `FACTORY_ADDRESS` | — | deployed `MarketFactory` |
 | `START_BLOCK` | `0` | factory deployment block |
+| `DEPLOYMENT_FILE` | — | instead of the two above: JSON written by `blockchain/scripts/deploy.js` (docker-compose) |
 | `CONFIRMATIONS` | `0` | `0` = `finalized` tag (Sepolia); `N` = tip − N (Hardhat: use `1`) |
 | `RANGE_SIZE` | `2000` | blocks per SQL transaction |
 | `POLL_INTERVAL_MS` | `12000` | pause between passes |
 | `KEEPER_PRIVATE_KEY` | — | Keeper gas wallet |
 
 ## Running locally
+
+With docker-compose everything starts together (see the root `README.md`):
+`docker compose up -d --build`, then `npm run test:e2e`. Without Docker for
+the Node.js processes:
 
 ```bash
 docker compose up -d migrate redis blockchain
@@ -86,7 +91,8 @@ TEST_REDIS_URL=redis://localhost:6379 npm test   # also BullMQ end-to-end
 
 ## Known limits
 
-- ABIs are copied in `abi/` until the shared export in `shared/` is ready.
+- ABIs are read from `shared/abis` (regenerate them with `npm run export:shared`
+  in `blockchain/`); in docker-compose `shared/` is mounted on `/shared`.
 - Market events are read without an address filter; the repositories ignore
   contracts that are not indexed markets.
 - Pub/Sub is at-most-once: clients reload the market through the REST API after

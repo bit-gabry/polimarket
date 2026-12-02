@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 
-// Temporary location of the ABIs, copied from blockchain/artifacts.
-// When Davide's shared/ export is ready, change only these two paths.
-function loadAbi(fileName) {
-  const url = new URL(`../abi/${fileName}`, import.meta.url);
+// ABIs exported from the contracts to shared/abis (cd blockchain && npm run export:shared).
+// The path is relative to this file: <repo>/shared on the host, /shared in
+// docker-compose, where the folder is mounted read-only.
+function loadAbi(name) {
+  const url = new URL(`../../../../shared/abis/${name}.json`, import.meta.url);
   return JSON.parse(readFileSync(url, 'utf8'));
 }
 
-export const CAMPUS_MARKET_ABI = loadAbi('CampusMarket.json');
-export const MARKET_FACTORY_ABI = loadAbi('MarketFactory.json');
+export const CAMPUS_MARKET_ABI = loadAbi('CampusMarket');
+export const MARKET_FACTORY_ABI = loadAbi('MarketFactory');
