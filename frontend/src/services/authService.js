@@ -9,8 +9,15 @@ export const authService = {
   },
 
   // Institutional registration simulation
-  async register(email, password, role = 'STUDENT') {
-    return apiClient.post('/auth/register', { email, password, role });
+  async register({ email, password, firstName, lastName, studentId, role = 'STUDENT' }) {
+    return apiClient.post('/auth/register', {
+      email,
+      password,
+      firstName,
+      lastName,
+      studentId,
+      role,
+    });
   },
 
   // Fetches an ERC-4361 SIWE challenge nonce from the backend
