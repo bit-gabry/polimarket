@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
+import { USER_ROLES } from '../../config/constants';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 import { formatEthAddress } from '../../utils/formatters';
@@ -9,20 +10,52 @@ import {
   WalletIcon,
   UserIcon,
   LogOutIcon,
-  PlusCircleIcon,
   AlertTriangleIcon,
+  SearchIcon,
 } from '../common/Icons';
 
 export function Navbar() {
   const { account, isConnected, isConnecting, isCorrectNetwork, connectWallet, disconnectWallet, switchNetwork } = useWeb3();
   const { user, isAuthenticated, role, logout } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchRef = useRef(null);
+  const location = useLocation();
   const navigate = useNavigate();
+
+  const isMarketsRoute = location.pathname === '/' || location.pathname === '/markets';
+  const searchVal = searchParams.get('q') || '';
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+        if (searchRef.current) {
+          e.preventDefault();
+          searchRef.current.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleSearchChange = (e) => {
+    const val = e.target.value;
+    if (!isMarketsRoute) {
+      navigate(`/markets?q=${encodeURIComponent(val)}`);
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    if (val) next.set('q', val);
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
 
   const handleLogout = () => {
     logout();
     setIsUserMenuOpen(false);
-    navigate('/');
+    navigate('/login');
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -32,11 +65,18 @@ export function Navbar() {
         : 'text-ink-2 hover:bg-surface-subtle hover:text-ink'
     }`;
 
+  const handleShort = user?.email ? user.email.split('@')[0] : 'Profilo';
+  const initials = (user?.first_name?.[0] || user?.email?.[0] || 'U').toUpperCase();
+
   return (
-    <header className="sticky top-0 z-50 bg-surface border-b border-line">
+    <header className="bg-surface border-b border-line">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-7 h-16 flex items-center gap-5">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-primary flex-none group">
-          <svg className="w-[30px] h-[30px] transition-transform duration-200 group-hover:scale-105" viewBox="0 0 28 28" aria-hidden="true">
+        <Link to="/markets" className="inline-flex items-center gap-2.5 text-primary flex-none group">
+          <svg
+            className="w-[30px] h-[30px] transition-transform duration-200 group-hover:scale-105"
+            viewBox="0 0 28 28"
+            aria-hidden="true"
+          >
             <rect width="28" height="28" rx="7" fill="#132544" />
             <rect x="6.5" y="13.5" width="5.5" height="8" rx="2" fill="#1D5BD6" />
             <rect x="15.5" y="6.5" width="6" height="15" rx="2.2" fill="#15803D" />
@@ -53,10 +93,14 @@ export function Navbar() {
           <NavLink to="/markets" className={navLinkClass}>
             Mercati
           </NavLink>
-          {role === 'REPRESENTATIVE' && (
+          {(!isAuthenticated || role === USER_ROLES.REPRESENTATIVE) && (
             <NavLink to="/create" className={navLinkClass}>
-              <PlusCircleIcon className="w-4 h-4" />
               Crea proposta
+            </NavLink>
+          )}
+          {(!isAuthenticated || role === USER_ROLES.ORACLE_ADMIN) && (
+            <NavLink to="/oracle" className={navLinkClass}>
+              Oracle
             </NavLink>
           )}
         </nav>
@@ -64,6 +108,26 @@ export function Navbar() {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2.5">
+          {isMarketsRoute && (
+            <label
+              className="hidden lg:flex items-center gap-2 w-[244px] focus-within:w-[288px] h-[39px] px-3 border border-line rounded-control bg-canvas text-ink-3 focus-within:border-brand-500 focus-within:bg-surface focus-within:text-ink transition-all duration-200 group"
+              title="Cerca mercato (premi /)"
+            >
+              <SearchIcon className="w-4 h-4 flex-none" />
+              <input
+                ref={searchRef}
+                type="text"
+                placeholder="Cerca mercato PoliBa…"
+                value={searchVal}
+                onChange={handleSearchChange}
+                className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
+              />
+              <span className="font-mono text-[11px] font-semibold text-ink-3 bg-surface border border-line rounded-[6px] px-1.5 leading-relaxed group-focus-within:opacity-0">
+                /
+              </span>
+            </label>
+          )}
+
           {isConnected && !isCorrectNetwork && (
             <button
               type="button"
@@ -71,7 +135,7 @@ export function Navbar() {
               className="hidden sm:inline-flex items-center gap-1.5 h-[39px] px-3 rounded-control text-xs font-bold bg-against-light text-against border border-against-border border-b-2 hover:bg-against hover:text-surface transition-colors"
             >
               <AlertTriangleIcon className="w-3.5 h-3.5" />
-              Passa a Hardhat
+              Cambia Rete
             </button>
           )}
 
@@ -108,14 +172,14 @@ export function Navbar() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                onClick={() => setIsUserMenuOpen((v) => !v)}
                 className="inline-flex items-center gap-2 h-[39px] pl-1.5 pr-3 border border-line border-b-2 rounded-control bg-surface hover:border-line-strong hover:bg-surface-subtle transition-colors"
               >
                 <span className="w-[27px] h-[27px] rounded-full bg-primary text-surface font-display font-bold text-[11px] flex items-center justify-center">
-                  {(user?.email?.[0] || 'U').toUpperCase()}
+                  {initials}
                 </span>
                 <span className="text-[13.5px] font-semibold text-ink hidden sm:inline max-w-[115px] truncate">
-                  {user?.email || 'Profilo'}
+                  {handleShort}
                 </span>
                 <Badge variant={role?.toLowerCase()} size="xs">
                   {role}
