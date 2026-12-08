@@ -1,251 +1,452 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useWeb3 } from '../../contexts/Web3Context';
-import { useAuth } from '../../contexts/AuthContext';
-import { marketService } from '../../services/marketService';
-import { web3Service } from '../../services/web3Service';
-import { CONTRACT_ADDRESSES } from '../../config/constants';
-import { Button } from '../../components/common/Button';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/common/Card';
-import { Alert } from '../../components/common/Alert';
 import { keccak256, toUtf8Bytes } from 'ethers';
+import { marketService } from '../services/marketService';
+import { useToast } from '../contexts/ToastContext';
+import { CONTRACT_ADDRESSES, MARKET_STATES } from '../config/constants';
+import { CATEGORIES, CAT_LABEL } from '../config/categories';
+import { MarketCard } from '../components/markets/MarketCard';
+import { Card } from '../components/common/Card';
+import { Button } from '../components/common/Button';
+import { Alert } from '../components/common/Alert';
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ShieldIcon } from '../components/common/Icons';
+
+const WIZARD_STEPS = [
+  [1, 'Fase 1', 'Proposta'],
+  [2, 'Fase 2', 'Metrica & Soglia'],
+  [3, 'Fase 3', 'Calendario'],
+  [4, 'Fase 4', 'Revisione & Firma'],
+];
+
+const toIsoDate = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 
 export function CreateMarketPage() {
-  const { account, signer, isConnected, isCorrectNetwork } = useWeb3();
-  const { role } = useAuth();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    category: 'Campus Facilities',
-    targetThreshold: 7000, // 70.0%
-    deadline: '',
-    trialStart: '',
-    trialEnd: '',
-    resolutionDeadline: '',
-    strategyAddress: CONTRACT_ADDRESSES.PARIMUTUEL_STRATEGY,
-  });
-
+  const [step, setStep] = useState(1);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('studio');
+  const [description, setDescription] = useState('');
+  const [metric, setMetric] = useState('');
+  const [thresholdPct, setThresholdPct] = useState('70');
+  const [distribution, setDistribution] = useState('Proporzionale al pool');
+  const [deadline, setDeadline] = useState(() => toIsoDate(7));
+  const [trialStart, setTrialStart] = useState(() => toIsoDate(9));
+  const [trialEnd, setTrialEnd] = useState(() => toIsoDate(23));
+  const [resolutionDeadline, setResolutionDeadline] = useState(() => toIsoDate(27));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Compute Keccak-256 metadata hash of (title + description)
-  const computedHash = formData.title && formData.description
-    ? keccak256(toUtf8Bytes(JSON.stringify({ title: formData.title, description: formData.description })))
-    : '0x0000000000000000000000000000000000000000000000000000000000000000';
+  const computedHash =
+    title && description
+      ? keccak256(toUtf8Bytes(JSON.stringify({ title, description })))
+      : '0x0000000000000000000000000000000000000000000000000000000000000000';
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const previewMarket = {
+    id: 'preview',
+    title: title.trim() || 'Nuova proposta di prova policy nel Campus Orabona',
+    category,
+    current_state: MARKET_STATES.OPEN,
+    metric: metric.trim() || 'Indicatore di utilizzo PoliBa',
+    thresholdLabel: `Soglia ≥ ${thresholdPct || 70}%`,
+    target_threshold: (Number(thresholdPct) || 70) * 100,
+    total_in_favor: '1000000000000000000',
+    total_against: '1000000000000000000',
+    total_pool: '2000000000000000000',
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handlePublish = async () => {
     setError(null);
+    const deadlineTs = new Date(deadline).getTime();
+    const startTs = new Date(trialStart).getTime();
+    const endTs = new Date(trialEnd).getTime();
+    const resTs = new Date(resolutionDeadline).getTime();
 
-    // Timeline validity check: deadline <= trialStart < trialEnd < resolutionDeadline
-    const deadlineTs = new Date(formData.deadline).getTime();
-    const trialStartTs = new Date(formData.trialStart).getTime();
-    const trialEndTs = new Date(formData.trialEnd).getTime();
-    const resolutionDeadlineTs = new Date(formData.resolutionDeadline).getTime();
-
-    if (deadlineTs > trialStartTs) {
-      setError('Staking deadline must precede or equal trial start.');
-      return;
-    }
-    if (trialStartTs >= trialEndTs) {
-      setError('Trial start must precede trial end.');
-      return;
-    }
-    if (trialEndTs >= resolutionDeadlineTs) {
-      setError('Trial end must precede resolution deadline.');
+    if (deadlineTs > startTs || startTs >= endTs || endTs >= resTs) {
+      setError('Verifica la sequenza temporale: chiusura ≤ inizio prova < fine prova < scadenza esito.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // 1. Submit off-chain proposal draft to backend
-      const draftPayload = {
-        title: formData.title,
-        description: formData.description,
-        target_threshold: Number(formData.targetThreshold),
+      await marketService.createMarketDraft({
+        title,
+        description,
+        category,
+        target_threshold: Math.round((Number(thresholdPct) || 70) * 100),
         metadata_hash: computedHash,
-        strategy_address: formData.strategyAddress,
+        strategy_address: CONTRACT_ADDRESSES.PARIMUTUEL_STRATEGY,
         deadline: new Date(deadlineTs).toISOString(),
-        trial_start: new Date(trialStartTs).toISOString(),
-        trial_end: new Date(trialEndTs).toISOString(),
-        resolution_deadline: new Date(resolutionDeadlineTs).toISOString(),
-      };
-
-      await marketService.createMarketDraft(draftPayload);
-
-      // 2. On-chain deployment step will invoke MarketFactory.createMarket()
-      // Placeholder notification for the skeleton phase
-      alert('Draft proposal created successfully! Next step will sign MarketFactory.createMarket transaction.');
+        trial_start: new Date(startTs).toISOString(),
+        trial_end: new Date(endTs).toISOString(),
+        resolution_deadline: new Date(resTs).toISOString(),
+      });
+      showToast('Bozza proposta salvata · pronta per firma on-chain');
       navigate('/markets');
     } catch (err) {
-      setError(err.message || 'Failed to create market draft');
+      setError(err.message || 'Impossibile salvare la proposta (backend non connesso).');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          Draft Campus Initiative Proposal
+    <div className="max-w-[1020px] mx-auto">
+      <div className="mb-5">
+        <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
+          Iniziativa Studenti &amp; Organi PoliBa
+        </div>
+        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
+          Nuova proposta
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Authorized Student Representatives deploy isolated CampusMarket contracts via the factory.
+        <p className="text-ink-2 text-[14.5px] mt-1">
+          Procedura guidata in 4 fasi per attivare un nuovo mercato policy nel campus
         </p>
       </div>
 
-      {error && <Alert variant="error" title="Submission Error">{error}</Alert>}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Proposal Metadata & Threshold Metric</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                Proposal Title *
-              </label>
-              <input
-                type="text"
-                name="title"
-                required
-                maxLength={200}
-                placeholder="e.g. Expand Library Weekend Hours"
-                value={formData.title}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                Proposal Description *
-              </label>
-              <textarea
-                name="description"
-                required
-                rows={4}
-                placeholder="Detail the campus initiative, measurable outcome, and success criteria..."
-                value={formData.description}
-                onChange={handleChange}
-                className="w-full px-3.5 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-brand-500"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                  Category
-                </label>
-                <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-brand-500"
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
+        {WIZARD_STEPS.map(([n, kicker, label]) => {
+          const active = step === n;
+          const done = step > n;
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => {
+                if (n > 1 && !title.trim()) {
+                  setError('Inserisci prima il titolo della proposta.');
+                  return;
+                }
+                setError(null);
+                setStep(n);
+              }}
+              className={`flex items-center gap-3 p-3.5 border border-b-2 rounded-control text-left transition-colors ${
+                active
+                  ? 'border-brand-500 bg-brand-50'
+                  : done
+                  ? 'border-favor-border bg-surface'
+                  : 'border-line bg-surface'
+              }`}
+            >
+              <span
+                className={`w-[26px] h-[26px] rounded-full font-mono text-xs font-bold flex items-center justify-center flex-none ${
+                  active
+                    ? 'bg-brand-500 text-surface'
+                    : done
+                    ? 'bg-favor text-surface'
+                    : 'bg-surface-subtle text-ink-2'
+                }`}
+              >
+                {done ? <CheckIcon className="w-3.5 h-3.5" /> : n}
+              </span>
+              <div className="min-w-0">
+                <div
+                  className={`font-mono text-[10.5px] font-bold uppercase tracking-wide ${
+                    active ? 'text-brand-500' : 'text-ink-3'
+                  }`}
                 >
-                  <option value="Campus Facilities">Campus Facilities</option>
-                  <option value="Academic Services">Academic Services</option>
-                  <option value="Sustainability">Sustainability</option>
-                  <option value="Student Welfare">Student Welfare</option>
+                  {kicker}
+                </div>
+                <div className="text-[13.5px] font-bold text-ink truncate">{label}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <Alert variant="error" title="Verifica proposta" className="mb-5">
+          {error}
+        </Alert>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-[22px] items-start">
+        <Card className="p-6 animate-[stepSlide_0.25s_var(--ease-out)]">
+          {step === 1 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-[19px] font-bold text-primary">
+                  1. Definisci la proposta policy
+                </h2>
+                <p className="text-[13.5px] text-ink-2 mt-1">
+                  Formula una domanda chiara verificabile al termine della sperimentazione al Politecnico di Bari.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Titolo proposta</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="es. Apertura aule disegno ArCoD nei weekend di sessione"
+                  className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                />
+              </div>
+
+              <div>
+                <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Categoria</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full h-[43px] px-3 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                >
+                  {CATEGORIES.filter((c) => c !== 'tutti').map((c) => (
+                    <option key={c} value={c}>{CAT_LABEL[c]}</option>
+                  ))}
                 </select>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                  Target Threshold (basis points: 7000 = 70%)
+                <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
+                  Descrizione e fonte dati ufficiale PoliBa
                 </label>
-                <input
-                  type="number"
-                  name="targetThreshold"
-                  required
-                  min={1}
-                  max={10000}
-                  value={formData.targetThreshold}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:border-brand-500"
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Specifica come verrà condotta la sperimentazione nel campus e quale fonte ufficiale certificherà il risultato."
+                  className="w-full p-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface resize-y"
                 />
               </div>
-            </div>
 
-            {/* Timeline Controls */}
-            <div className="pt-4 border-t border-slate-800">
-              <h4 className="text-sm font-semibold text-slate-200 mb-3">
-                Lifecycle Timeline Constraints (deadline ≤ trialStart &lt; trialEnd &lt; resolutionDeadline)
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between pt-4 border-t border-line">
+                <span className="text-xs text-ink-3">Passaggio 1 di 4</span>
+                <Button
+                  variant="accent"
+                  icon={ArrowRightIcon}
+                  onClick={() => {
+                    if (!title.trim()) {
+                      setError('Inserisci un titolo per la proposta.');
+                      return;
+                    }
+                    setError(null);
+                    setStep(2);
+                  }}
+                >
+                  Continua
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-[19px] font-bold text-primary">
+                  2. Metrica e soglia oggettiva
+                </h2>
+                <p className="text-[13.5px] text-ink-2 mt-1">
+                  Stabilisci il parametro misurabile che determinerà l&apos;esito Sì o No.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Indicatore misurato</label>
+                <input
+                  type="text"
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value)}
+                  placeholder="es. Occupazione media aule studio DEI"
+                  className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Staking Deadline *</label>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Soglia obiettivo (%)</label>
                   <input
-                    type="datetime-local"
-                    name="deadline"
-                    required
-                    value={formData.deadline}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={thresholdPct}
+                    onChange={(e) => setThresholdPct(e.target.value)}
+                    className="w-full h-[43px] px-3.5 text-[14.5px] font-mono bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Trial Start *</label>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Modalità distribuzione</label>
+                  <select
+                    value={distribution}
+                    onChange={(e) => setDistribution(e.target.value)}
+                    className="w-full h-[43px] px-3 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                  >
+                    <option>Proporzionale al pool</option>
+                    <option>Quote fisse 1:1</option>
+                  </select>
+                </div>
+              </div>
+
+              <p className="text-xs text-ink-3">
+                Il comitato Oracle PoliBa confronterà la misurazione finale con questa soglia.
+              </p>
+
+              <div className="flex items-center justify-between pt-4 border-t border-line">
+                <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(1)}>
+                  Indietro
+                </Button>
+                <Button
+                  variant="accent"
+                  icon={ArrowRightIcon}
+                  onClick={() => {
+                    if (!metric.trim()) {
+                      setError('Specifica l’indicatore misurato.');
+                      return;
+                    }
+                    setError(null);
+                    setStep(3);
+                  }}
+                >
+                  Continua
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-[19px] font-bold text-primary">
+                  3. Calendario della sperimentazione
+                </h2>
+                <p className="text-[13.5px] text-ink-2 mt-1">
+                  Imposta la chiusura delle puntate e la finestra di osservazione.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Chiusura puntate</label>
                   <input
-                    type="datetime-local"
-                    name="trialStart"
-                    required
-                    value={formData.trialStart}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200"
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Trial End *</label>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Scadenza verifica Oracle</label>
                   <input
-                    type="datetime-local"
-                    name="trialEnd"
-                    required
-                    value={formData.trialEnd}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">Resolution Deadline *</label>
-                  <input
-                    type="datetime-local"
-                    name="resolutionDeadline"
-                    required
-                    value={formData.resolutionDeadline}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-200"
+                    type="date"
+                    value={resolutionDeadline}
+                    onChange={(e) => setResolutionDeadline(e.target.value)}
+                    className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
                   />
                 </div>
               </div>
-            </div>
 
-            {/* Keccak-256 Preview */}
-            <div className="p-3 bg-slate-950/80 rounded-lg border border-slate-800 text-xs">
-              <span className="text-slate-400 block mb-1">Keccak-256 Metadata Hash Preview:</span>
-              <code className="text-[11px] font-mono text-brand-400 break-all">{computedHash}</code>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Inizio prova</label>
+                  <input
+                    type="date"
+                    value={trialStart}
+                    onChange={(e) => setTrialStart(e.target.value)}
+                    className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                  />
+                </div>
+                <div>
+                  <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Fine prova</label>
+                  <input
+                    type="date"
+                    value={trialEnd}
+                    onChange={(e) => setTrialEnd(e.target.value)}
+                    className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+                  />
+                </div>
+              </div>
 
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-full"
-              isLoading={isSubmitting}
-            >
-              Draft Proposal & Prepare Deployment
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+              <div className="flex items-center justify-between pt-4 border-t border-line">
+                <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
+                  Indietro
+                </Button>
+                <Button variant="accent" icon={ArrowRightIcon} onClick={() => setStep(4)}>
+                  Rivedi proposta
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-[19px] font-bold text-primary">
+                  4. Revisione e firma on-chain
+                </h2>
+                <p className="text-[13.5px] text-ink-2 mt-1">
+                  Controlla tutti i parametri prima di salvare e pubblicare il mercato.
+                </p>
+              </div>
+
+              <div className="border border-line rounded-control bg-canvas px-4 divide-y divide-line text-[13.5px]">
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Titolo</span>
+                  <b className="text-ink text-right max-w-[300px]">{title}</b>
+                </div>
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Categoria</span>
+                  <b className="text-ink">{CAT_LABEL[category]}</b>
+                </div>
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Metrica &amp; Soglia</span>
+                  <b className="text-ink text-right">{metric} (≥ {thresholdPct}%)</b>
+                </div>
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Chiusura puntate</span>
+                  <b className="font-mono text-ink">{deadline}</b>
+                </div>
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Finestra prova</span>
+                  <b className="font-mono text-ink">{trialStart} → {trialEnd}</b>
+                </div>
+                <div className="flex justify-between py-2.5 text-ink-2">
+                  <span>Hash metadati</span>
+                  <b className="font-mono text-ink text-xs">{computedHash.slice(0, 16)}…</b>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-4 border-t border-line">
+                <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(3)}>
+                  Indietro
+                </Button>
+                <Button variant="accent" icon={ShieldIcon} isLoading={isSubmitting} onClick={handlePublish}>
+                  Firma e pubblica proposta
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <div className="sticky top-[136px] space-y-4">
+          <div>
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-500 mb-2">
+              Anteprima Card Live
+            </div>
+            <MarketCard market={previewMarket} isPreview />
+          </div>
+
+          <Card className="p-[18px]">
+            <h3 className="font-display text-[16.5px] font-bold text-primary mb-2.5">
+              Parametri rete
+            </h3>
+            <div className="divide-y divide-line text-[13px]">
+              <div className="flex justify-between py-2 text-ink-2">
+                <span>Verifica esito</span>
+                <b className="text-ink">Comitato PoliBa</b>
+              </div>
+              <div className="flex justify-between py-2 text-ink-2">
+                <span>Quorum</span>
+                <b className="text-ink">2 su 3</b>
+              </div>
+              <div className="flex justify-between py-2 text-ink-2">
+                <span>Strategia</span>
+                <b className="text-ink">{distribution}</b>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
