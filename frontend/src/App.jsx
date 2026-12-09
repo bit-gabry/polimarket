@@ -1,17 +1,19 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Web3Provider } from './contexts/Web3Context';
 import { AuthProvider } from './contexts/AuthContext';
 import { SocketProvider } from './contexts/SocketContext';
+import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppLayout } from './components/layout/AppLayout';
+import { AuthLayout } from './components/layout/AuthLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { USER_ROLES } from './config/constants';
 
-// Pages
 import { MarketsPage } from './pages/MarketsPage';
 import { MarketDetailPage } from './pages/MarketDetailPage';
 import { CreateMarketPage } from './pages/CreateMarketPage';
+import { OraclePage } from './pages/OraclePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -22,46 +24,56 @@ export function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Web3Provider>
-          <AuthProvider>
-            <SocketProvider>
-              <Routes>
-                <Route element={<AppLayout />}>
-                  {/* Public routes */}
-                  <Route path="/" element={<MarketsPage />} />
-                  <Route path="/markets" element={<MarketsPage />} />
-                  <Route path="/markets/:id" element={<MarketDetailPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        <ToastProvider>
+          <Web3Provider>
+            <AuthProvider>
+              <SocketProvider>
+                <Routes>
+                  <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                  </Route>
 
-                  {/* Protected Student Representative Route */}
-                  <Route
-                    path="/create"
-                    element={
-                      <ProtectedRoute allowedRoles={[USER_ROLES.REPRESENTATIVE]}>
-                        <CreateMarketPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  <Route element={<AppLayout />}>
+                    <Route path="/" element={<MarketsPage />} />
+                    <Route path="/markets" element={<MarketsPage />} />
+                    <Route path="/markets/:id" element={<MarketDetailPage />} />
+                    <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-                  {/* Protected User Profile Route */}
-                  <Route
-                    path="/profile"
-                    element={
-                      <ProtectedRoute>
-                        <ProfilePage />
-                      </ProtectedRoute>
-                    }
-                  />
+                    <Route
+                      path="/create"
+                      element={
+                        <ProtectedRoute allowedRoles={[USER_ROLES.REPRESENTATIVE]}>
+                          <CreateMarketPage />
+                        </ProtectedRoute>
+                      }
+                    />
 
-                  {/* 404 Catch-All */}
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </SocketProvider>
-          </AuthProvider>
-        </Web3Provider>
+                    <Route
+                      path="/oracle"
+                      element={
+                        <ProtectedRoute allowedRoles={[USER_ROLES.ORACLE_ADMIN]}>
+                          <OraclePage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    <Route
+                      path="/profile"
+                      element={
+                        <ProtectedRoute>
+                          <ProfilePage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                </Routes>
+              </SocketProvider>
+            </AuthProvider>
+          </Web3Provider>
+        </ToastProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );
