@@ -288,7 +288,7 @@ export function RegisterPage() {
               className="mt-1 accent-brand-500"
             />
             <span>
-              Accetto il regolamento delle prove policy del Politecnico di Bari e la verifica trasparente su rete Sepolia.
+              Accetto il regolamento delle prove policy del Politecnico di Bari.
             </span>
           </label>
 

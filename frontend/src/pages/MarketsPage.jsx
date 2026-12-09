@@ -179,7 +179,7 @@ export function MarketsPage() {
               <span className="font-display text-[23px] font-bold tracking-tight text-primary">
                 {formatWeiToEth(totalVolumeWei.toString(), 2)} ETH
               </span>
-              <Badge variant="accent" size="xs">Sepolia</Badge>
+              <Badge variant="accent" size="xs">Hardhat</Badge>
             </div>
           </div>
           <div className="px-5 py-3.5 border-b sm:border-b-0 sm:border-r border-line flex flex-col gap-0.5">

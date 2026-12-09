@@ -220,7 +220,7 @@ export function ProfilePage() {
               {walletBalance} ETH
             </div>
           </div>
-          <Badge variant="cat">Sepolia / Hardhat</Badge>
+          <Badge variant="cat">Hardhat</Badge>
         </div>
         <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
       </Card>
