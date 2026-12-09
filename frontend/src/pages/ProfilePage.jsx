@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
-import { marketService } from '../services/marketService';
 import { web3Service } from '../services/web3Service';
 import { MARKET_STATES } from '../config/constants';
 import { PortfolioChart } from '../components/charts/PortfolioChart';
@@ -21,14 +20,25 @@ import {
   LogOutIcon,
 } from '../components/common/Icons';
 
+function positionSummary(position) {
+  const inFavor = BigInt(position.stakedInFavor || 0);
+  const against = BigInt(position.stakedAgainst || 0);
+  const side = inFavor > 0n && against > 0n ? 'both' : inFavor > 0n ? 'yes' : 'no';
+  return {
+    side,
+    amount: (inFavor + against).toString(),
+    label: side === 'both' ? 'Misto' : side === 'yes' ? 'Sì' : 'No',
+    variant: side === 'both' ? 'cat' : side === 'yes' ? 'open' : 'resolved-no',
+  };
+}
+
 export function ProfilePage() {
-  const { user, role, logout, refreshProfile } = useAuth();
+  const { user, role, portfolio, logout, refreshProfile } = useAuth();
   const { account, signer, provider } = useWeb3();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('active');
-  const [positions, setPositions] = useState([]);
   const [walletBalance, setWalletBalance] = useState('0.00');
   const [copied, setCopied] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
@@ -48,34 +58,24 @@ export function ProfilePage() {
     loadBalance();
   }, [provider, account]);
 
-  useEffect(() => {
-    async function loadUserMarkets() {
-      try {
-        const data = await marketService.getMarkets();
-        const list = Array.isArray(data) ? data : data?.markets || [];
-        setPositions(list.filter((m) => m.my_stake));
-      } catch {
-        setPositions([]);
-      }
-    }
-    loadUserMarkets();
-  }, []);
+  // GET /users/me returns the on-chain positions of the paired wallet.
+  const positions = portfolio;
 
-  const displayAddress = user?.wallet_address || account || '';
+  const displayAddress = user?.walletAddress || account || '';
   const fullName =
-    user?.first_name && user?.last_name
-      ? `${user.first_name} ${user.last_name}`
+    user?.firstName && user?.lastName
+      ? `${user.firstName} ${user.lastName}`
       : user?.email?.split('@')[0] || 'Utente PoliBa';
   const initials =
-    user?.first_name && user?.last_name
-      ? `${user.first_name[0]}${user.last_name[0]}`.toUpperCase()
+    user?.firstName && user?.lastName
+      ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
       : (user?.email?.[0] || 'U').toUpperCase();
 
   const activePositions = positions.filter(
-    (m) => m.current_state === MARKET_STATES.OPEN || m.current_state === MARKET_STATES.PENDING
+    (p) => p.state === MARKET_STATES.OPEN || p.state === MARKET_STATES.PENDING
   );
   const closedPositions = positions.filter(
-    (m) => m.current_state === MARKET_STATES.RESOLVED || m.current_state === MARKET_STATES.CANCELLED
+    (p) => p.state === MARKET_STATES.RESOLVED || p.state === MARKET_STATES.CANCELLED
   );
 
   const handleCopyAddress = async () => {
@@ -90,20 +90,16 @@ export function ProfilePage() {
     }
   };
 
-  const handleClaim = async (market) => {
+  const handleClaim = async (position) => {
     if (!signer) {
       showToast('Collega il wallet per riscuotere la vincita');
       return;
     }
-    setClaimingId(market.id);
+    setClaimingId(position.marketId);
     try {
-      await web3Service.claimReward(market.contract_address, signer);
+      await web3Service.claim(position.contractAddress, signer);
       showToast('Vincita riscossa con successo');
-      setPositions((prev) =>
-        prev.map((p) =>
-          p.id === market.id ? { ...p, my_stake: { ...p.my_stake, claimed: true } } : p
-        )
-      );
+      await refreshProfile();
     } catch (err) {
       showToast(err.reason || err.message || 'Errore durante la riscossione');
     } finally {
@@ -174,7 +170,7 @@ export function ProfilePage() {
             icon={WalletIcon}
             onClick={() => setIsWalletModalOpen(true)}
           >
-            {user?.wallet_address ? 'Cambia wallet' : 'Collega wallet'}
+            {user?.walletAddress ? 'Cambia wallet' : 'Collega wallet'}
           </Button>
           <Button variant="outline" size="sm" icon={LogOutIcon} onClick={handleLogout}>
             Esci
@@ -210,7 +206,7 @@ export function ProfilePage() {
         <Card className="p-[18px]">
           <div className="text-[13px] font-semibold text-ink-2">Stato SIWE</div>
           <div className="font-display text-xl font-bold text-primary mt-1">
-            {user?.wallet_address ? 'Associato' : 'Da associare'}
+            {user?.walletAddress ? 'Associato' : 'Da associare'}
           </div>
           <div className="text-xs text-ink-3 mt-1">ERC-4361 Ethereum</div>
         </Card>
@@ -226,10 +222,7 @@ export function ProfilePage() {
           </div>
           <Badge variant="cat">Sepolia / Hardhat</Badge>
         </div>
-        <PortfolioChart
-          history={user?.portfolio_history || []}
-          currentTotal={parseFloat(walletBalance) || 0}
-        />
+        <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
       </Card>
 
       <Card>
@@ -266,26 +259,27 @@ export function ProfilePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-[13.5px]">
-                  {activePositions.map((m) => (
-                    <tr key={m.id} className="hover:bg-canvas">
-                      <td className="py-3 px-[18px]">
-                        <Link to={`/markets/${m.id}`} className="font-bold text-ink hover:text-primary">
-                          {m.title}
-                        </Link>
-                      </td>
-                      <td className="py-3 px-[18px]">
-                        <MarketStateBadge state={m.current_state} />
-                      </td>
-                      <td className="py-3 px-[18px]">
-                        <Badge variant={m.my_stake?.position === 0 ? 'open' : 'resolved-no'}>
-                          {m.my_stake?.position === 0 ? 'Sì' : 'No'}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-[18px] text-right font-mono">
-                        {formatWeiToEth(m.my_stake?.amount || '0', 3)} ETH
-                      </td>
-                    </tr>
-                  ))}
+                  {activePositions.map((position) => {
+                    const summary = positionSummary(position);
+                    return (
+                      <tr key={position.marketId} className="hover:bg-canvas">
+                        <td className="py-3 px-[18px]">
+                          <Link to={`/markets/${position.marketId}`} className="font-bold text-ink hover:text-primary">
+                            {position.title}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-[18px]">
+                          <MarketStateBadge state={position.state} />
+                        </td>
+                        <td className="py-3 px-[18px]">
+                          <Badge variant={summary.variant}>{summary.label}</Badge>
+                        </td>
+                        <td className="py-3 px-[18px] text-right font-mono">
+                          {formatWeiToEth(summary.amount, 3)} ETH
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -312,22 +306,22 @@ export function ProfilePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-[13.5px]">
-                  {closedPositions.map((m) => (
-                    <tr key={m.id} className="hover:bg-canvas">
-                      <td className="py-3 px-[18px] font-bold text-ink">{m.title}</td>
+                  {closedPositions.map((position) => (
+                    <tr key={position.marketId} className="hover:bg-canvas">
+                      <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
                       <td className="py-3 px-[18px]">
-                        <MarketStateBadge state={m.current_state} />
+                        <MarketStateBadge state={position.state} />
                       </td>
-                      <td className="py-3 px-[18px] text-ink-3">{formatDate(m.resolution_deadline)}</td>
+                      <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
                       <td className="py-3 px-[18px] text-right">
-                        {m.my_stake?.claimed ? (
+                        {position.claim ? (
                           <Badge variant="cat">Riscossa</Badge>
                         ) : (
                           <Button
                             size="sm"
                             variant="favor"
-                            isLoading={claimingId === m.id}
-                            onClick={() => handleClaim(m)}
+                            isLoading={claimingId === position.marketId}
+                            onClick={() => handleClaim(position)}
                           >
                             Riscuoti
                           </Button>

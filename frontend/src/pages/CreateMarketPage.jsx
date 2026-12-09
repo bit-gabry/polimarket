@@ -38,22 +38,31 @@ export function CreateMarketPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
+  const targetThreshold = Math.round((Number(thresholdPct) || 70) * 100);
   const computedHash =
     title && description
-      ? keccak256(toUtf8Bytes(JSON.stringify({ title, description })))
+      ? keccak256(
+          toUtf8Bytes(
+            JSON.stringify({
+              title: title.trim(),
+              description: description.trim(),
+              target_threshold: targetThreshold,
+            })
+          )
+        )
       : '0x0000000000000000000000000000000000000000000000000000000000000000';
 
   const previewMarket = {
     id: 'preview',
     title: title.trim() || 'Nuova proposta di prova policy nel Campus Orabona',
     category,
-    current_state: MARKET_STATES.OPEN,
+    state: MARKET_STATES.OPEN,
     metric: metric.trim() || 'Indicatore di utilizzo PoliBa',
     thresholdLabel: `Soglia ≥ ${thresholdPct || 70}%`,
-    target_threshold: (Number(thresholdPct) || 70) * 100,
-    total_in_favor: '1000000000000000000',
-    total_against: '1000000000000000000',
-    total_pool: '2000000000000000000',
+    targetThreshold: (Number(thresholdPct) || 70) * 100,
+    totalInFavor: '1000000000000000000',
+    totalAgainst: '1000000000000000000',
+    totalPool: '2000000000000000000',
   };
 
   const handlePublish = async () => {
@@ -73,9 +82,7 @@ export function CreateMarketPage() {
       await marketService.createMarketDraft({
         title,
         description,
-        category,
-        target_threshold: Math.round((Number(thresholdPct) || 70) * 100),
-        metadata_hash: computedHash,
+        target_threshold: targetThreshold,
         strategy_address: CONTRACT_ADDRESSES.PARIMUTUEL_STRATEGY,
         deadline: new Date(deadlineTs).toISOString(),
         trial_start: new Date(startTs).toISOString(),
