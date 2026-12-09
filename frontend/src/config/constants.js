@@ -45,10 +45,12 @@ export const CONTRACT_ADDRESSES = {
   PARIMUTUEL_STRATEGY: '0x0000000000000000000000000000000000000000',
 };
 
-export const API_BASE_URL = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-  ? 'http://localhost:5000/api'
-  : '/api';
+// The backend mounts its routes at the origin root (/auth, /markets, ...) and
+// listens on port 5000, so the frontend has to target that origin directly.
+const BACKEND_HOST =
+  typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
+const BACKEND_ORIGIN = `http://${BACKEND_HOST}:5000`;
 
-export const SOCKET_URL = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-  ? 'http://localhost:5000'
-  : '/';
+export const API_BASE_URL = BACKEND_ORIGIN;
+
+export const SOCKET_URL = BACKEND_ORIGIN;

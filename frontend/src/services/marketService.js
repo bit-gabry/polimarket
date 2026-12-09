@@ -3,7 +3,7 @@
 import { apiClient } from './apiClient';
 
 export const marketService = {
-  // Fetches list of markets with optional filters (state, search, creator)
+  // Fetches list of markets with optional filters (state, search)
   async getMarkets(params = {}) {
     const query = new URLSearchParams(params).toString();
     const endpoint = query ? `/markets?${query}` : '/markets';
@@ -20,8 +20,10 @@ export const marketService = {
     return apiClient.post('/markets', draftData);
   },
 
-  // Fetches cached real-time odds from Redis
-  async getMarketOdds(id) {
-    return apiClient.get(`/markets/${id}/odds`);
+  // Lists the markets assigned to the authenticated oracle's wallet
+  async getOracleMarkets(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const endpoint = query ? `/oracle/markets?${query}` : '/oracle/markets';
+    return apiClient.get(endpoint);
   },
 };

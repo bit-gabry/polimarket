@@ -36,7 +36,8 @@ export const CAMPUS_MARKET_ABI = [
   'function oracleVotes(address) view returns (bool)',
   'function countInFavor() view returns (uint8)',
   'function countAgainst() view returns (uint8)',
-  'function stake(uint8 position) payable',
+  'function stakeInFavor() payable',
+  'function stakeAgainst() payable',
   'function closeMarket()',
   'function attest(bool isAboveThreshold)',
   'function cancelMarketDueToTimeout()',
@@ -50,5 +51,5 @@ export const CAMPUS_MARKET_ABI = [
 ];
 
 export const STRATEGY_ABI = [
-  'function calculatePayout(uint256 userStake, uint256 winningPool, uint256 totalPool) pure returns (uint256)'
+  'function payout(uint256 stake, uint256 winningPool, uint256 totalPool) view returns (uint256)'
 ];

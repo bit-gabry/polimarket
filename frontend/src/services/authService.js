@@ -8,15 +8,15 @@ export const authService = {
     return apiClient.post('/auth/login', { email, password });
   },
 
-  // Institutional registration simulation
-  async register({ email, password, firstName, lastName, studentId, role = 'STUDENT' }) {
+  // Institutional registration. The backend expects snake_case fields and
+  // always creates a STUDENT account (roles are assigned server-side).
+  async register({ email, password, firstName, lastName, studentId }) {
     return apiClient.post('/auth/register', {
       email,
       password,
-      firstName,
-      lastName,
-      studentId,
-      role,
+      first_name: firstName,
+      last_name: lastName,
+      student_id: studentId,
     });
   },
 
@@ -25,13 +25,17 @@ export const authService = {
     return apiClient.get('/auth/nonce');
   },
 
-  // Sends the SIWE signed message to the backend for cryptographic verification
+  // Verifies the SIWE signature. An authenticated session pairs the wallet
+  // (/auth/siwe/pair), while an anonymous session uses wallet login
+  // (/auth/siwe/login).
   async verifySiwe(message, signature) {
-    return apiClient.post('/auth/siwe/verify', { message, signature });
+    const isAuthenticated = !!localStorage.getItem('pm_auth_token');
+    const endpoint = isAuthenticated ? '/auth/siwe/pair' : '/auth/siwe/login';
+    return apiClient.post(endpoint, { message, signature });
   },
 
-  // Fetches authenticated user profile and paired wallet info
+  // Fetches the authenticated user with portfolio and drafts
   async getProfile() {
-    return apiClient.get('/profile');
+    return apiClient.get('/users/me');
   },
 };

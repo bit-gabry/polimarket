@@ -23,7 +23,10 @@ export const web3Service = {
   async stake(marketAddress, signer, position, etherAmount) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const value = parseEther(etherAmount.toString());
-    const tx = await contract.stake(position, { value });
+    // The contract exposes two payable entry points instead of a position arg.
+    const tx = position === 0
+      ? await contract.stakeInFavor({ value })
+      : await contract.stakeAgainst({ value });
     return tx.wait();
   },
 

@@ -42,7 +42,9 @@ class ApiClient {
       }
 
       if (!response.ok) {
-        const error = new Error(data?.message || `Request failed with status ${response.status}`);
+        const error = new Error(
+          (typeof data === 'string' && data) || data?.error || data?.message || `Request failed with status ${response.status}`
+        );
         error.status = response.status;
         error.data = data;
         throw error;
