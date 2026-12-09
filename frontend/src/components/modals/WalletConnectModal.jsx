@@ -4,6 +4,7 @@ import { Button } from '../common/Button';
 import { Alert } from '../common/Alert';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
+import { NETWORKS } from '../../config/constants';
 import { formatEthAddress } from '../../utils/formatters';
 import { ArrowRightIcon, CheckIcon, ShieldIcon } from '../common/Icons';
 
@@ -132,7 +133,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       {step === 2 && (
         <div className="space-y-4">
           <div className="bg-canvas border border-line rounded-control p-3 font-mono text-xs text-ink-2 whitespace-pre-wrap break-all leading-relaxed">
-            {`${window.location.host} richiede la firma:\n\naccount: ${user?.email || 'Studente PoliBa'}\nwallet: ${account || 'Non connesso'}\nchainId: ${chainId || 11155111}`}
+            {`${window.location.host} richiede la firma:\n\naccount: ${user?.email || 'Studente PoliBa'}\nwallet: ${account || 'Non connesso'}\nchainId: ${chainId || NETWORKS.HARDHAT.chainId}`}
           </div>
           <Button
             variant="accent"

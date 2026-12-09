@@ -135,7 +135,7 @@ export function Navbar() {
               className="hidden sm:inline-flex items-center gap-1.5 h-[39px] px-3 rounded-control text-xs font-bold bg-against-light text-against border border-against-border border-b-2 hover:bg-against hover:text-surface transition-colors"
             >
               <AlertTriangleIcon className="w-3.5 h-3.5" />
-              Cambia Rete
+              Passa a Hardhat
             </button>
           )}
 

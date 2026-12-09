@@ -34,7 +34,7 @@ export function AuthLayout() {
       </main>
 
       <footer className="text-center text-[12.5px] text-ink-3">
-        Governance partecipativa e verifica policy · Politecnico di Bari · Rete Sepolia
+        Governance partecipativa e verifica policy · Politecnico di Bari · Rete Hardhat
       </footer>
     </div>
   );

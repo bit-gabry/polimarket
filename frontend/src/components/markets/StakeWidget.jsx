@@ -276,7 +276,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
               </div>
               <div className="flex justify-between py-2.5 text-ink-2">
                 <span>Rete</span>
-                <b className="text-ink">Ethereum Sepolia / Hardhat</b>
+                <b className="text-ink">Hardhat Localhost</b>
               </div>
             </div>
 

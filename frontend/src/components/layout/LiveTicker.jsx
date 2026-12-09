@@ -75,7 +75,7 @@ export function LiveTicker() {
         ) : (
           <div className="px-5 text-xs text-surface-subtle/80 font-mono truncate">
             {isConnected
-              ? 'In ascolto degli eventi on-chain su Politecnico di Bari · Sepolia / Hardhat'
+              ? 'In ascolto degli eventi on-chain su Politecnico di Bari · Hardhat Localhost'
               : 'PoliMarket PoliBa · Prediction Market Governance Universitaria'}
           </div>
         )}

@@ -20,14 +20,6 @@ export const USER_ROLES = {
 };
 
 export const NETWORKS = {
-  SEPOLIA: {
-    chainId: 11155111,
-    hexChainId: '0xaa36a7',
-    name: 'Ethereum Sepolia Testnet',
-    currency: 'ETH',
-    rpcUrl: 'https://rpc.sepolia.org',
-    blockExplorerUrl: 'https://sepolia.etherscan.io',
-  },
   HARDHAT: {
     chainId: 31337,
     hexChainId: '0x7a69',
@@ -38,7 +30,7 @@ export const NETWORKS = {
   },
 };
 
-export const DEFAULT_CHAIN_ID = 31337;
+export const DEFAULT_CHAIN_ID = NETWORKS.HARDHAT.chainId;
 
 export const CONTRACT_ADDRESSES = {
   MARKET_FACTORY: '0x0000000000000000000000000000000000000000',
