@@ -6,7 +6,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { BrowserProvider, getAddress } from 'ethers';
-import { NETWORKS, DEFAULT_CHAIN_ID } from '../config/constants';
+import { NETWORKS } from '../config/constants';
 import { getInjectedProvider, WALLET_LABELS } from '../utils/walletProviders';
 
 const Web3Context = createContext(null);
@@ -22,9 +22,8 @@ export function Web3Provider({ children }) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState(null);
 
-  const isSepolia = chainId === NETWORKS.SEPOLIA.chainId;
   const isHardhat = chainId === NETWORKS.HARDHAT.chainId;
-  const isCorrectNetwork = isSepolia || isHardhat;
+  const isCorrectNetwork = isHardhat;
 
   const toChecksummed = (value) => {
     try {
@@ -112,12 +111,38 @@ export function Web3Provider({ children }) {
       }
       const activeSigner = await browserProvider.getSigner();
       const network = await browserProvider.getNetwork();
+      let currentChainId = Number(network.chainId);
+
+      if (currentChainId !== NETWORKS.HARDHAT.chainId) {
+        try {
+          await injected.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: NETWORKS.HARDHAT.hexChainId }],
+          });
+          currentChainId = NETWORKS.HARDHAT.chainId;
+        } catch (switchErr) {
+          if (switchErr?.code === 4902) {
+            await injected.request({
+              method: 'wallet_addEthereumChain',
+              params: [
+                {
+                  chainId: NETWORKS.HARDHAT.hexChainId,
+                  chainName: NETWORKS.HARDHAT.name,
+                  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: [NETWORKS.HARDHAT.rpcUrl],
+                },
+              ],
+            });
+            currentChainId = NETWORKS.HARDHAT.chainId;
+          }
+        }
+      }
 
       setInjectedProvider(injected);
       setProvider(browserProvider);
       setAccount(toChecksummed(accounts[0]));
       setSigner(activeSigner);
-      setChainId(Number(network.chainId));
+      setChainId(currentChainId);
       return { account: toChecksummed(accounts[0]), signer: activeSigner };
     } catch (err) {
       const message =
@@ -137,35 +162,45 @@ export function Web3Provider({ children }) {
     setSigner(null);
   };
 
-  const switchNetwork = async (targetChainId = DEFAULT_CHAIN_ID) => {
-    if (!window.ethereum) return;
-    const targetNetwork = targetChainId === NETWORKS.SEPOLIA.chainId ? NETWORKS.SEPOLIA : NETWORKS.HARDHAT;
+  // PoliMarket runs exclusively on the local Hardhat node (chainId 31337).
+  const switchNetwork = async () => {
+    const injected = injectedProvider || (typeof window !== 'undefined' ? window.ethereum : null);
+    if (!injected) return;
+    const targetNetwork = NETWORKS.HARDHAT;
 
     try {
-      await window.ethereum.request({
+      await injected.request({
         method: 'wallet_switchEthereumChain',
         params: [{ chainId: targetNetwork.hexChainId }],
       });
+      setChainId(targetNetwork.chainId);
+      setProvider(new BrowserProvider(injected));
     } catch (switchError) {
-      // 4902 code indicates that the chain has not been added to MetaMask
-      if (switchError.code === 4902) {
+      const isChainMissing =
+        switchError?.code === 4902 ||
+        switchError?.data?.originalError?.code === 4902;
+
+      if (isChainMissing) {
         try {
-          await window.ethereum.request({
+          const chainParams = {
+            chainId: targetNetwork.hexChainId,
+            chainName: targetNetwork.name,
+            rpcUrls: [targetNetwork.rpcUrl],
+            nativeCurrency: {
+              name: 'Ethereum',
+              symbol: 'ETH',
+              decimals: 18,
+            },
+          };
+          if (targetNetwork.blockExplorerUrl) {
+            chainParams.blockExplorerUrls = [targetNetwork.blockExplorerUrl];
+          }
+          await injected.request({
             method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: targetNetwork.hexChainId,
-                chainName: targetNetwork.name,
-                rpcUrls: [targetNetwork.rpcUrl],
-                nativeCurrency: {
-                  name: 'Ethereum',
-                  symbol: 'ETH',
-                  decimals: 18,
-                },
-                blockExplorerUrls: targetNetwork.blockExplorerUrl ? [targetNetwork.blockExplorerUrl] : [],
-              },
-            ],
+            params: [chainParams],
           });
+          setChainId(targetNetwork.chainId);
+          setProvider(new BrowserProvider(injected));
         } catch (addError) {
           console.error('Failed to add network to wallet:', addError);
         }
@@ -183,7 +218,6 @@ export function Web3Provider({ children }) {
     isConnecting,
     isConnected: !!account,
     isCorrectNetwork,
-    isSepolia,
     isHardhat,
     error,
     connectWallet,
