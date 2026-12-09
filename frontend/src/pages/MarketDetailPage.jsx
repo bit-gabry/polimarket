@@ -51,6 +51,9 @@ export function MarketDetailPage() {
 
   useEffect(() => {
     loadMarket();
+  }, [id]);
+
+  useEffect(() => {
     subscribeToMarket(id);
 
     if (socket) {
