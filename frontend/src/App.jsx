@@ -7,7 +7,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
-import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { ProtectedRoute, GuestRoute } from './components/layout/ProtectedRoute';
 import { USER_ROLES } from './config/constants';
 
 import { MarketsPage } from './pages/MarketsPage';
@@ -30,11 +30,31 @@ export function App() {
               <SocketProvider>
                 <Routes>
                   <Route element={<AuthLayout />}>
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
+                    <Route
+                      path="/login"
+                      element={
+                        <GuestRoute>
+                          <LoginPage />
+                        </GuestRoute>
+                      }
+                    />
+                    <Route
+                      path="/register"
+                      element={
+                        <GuestRoute>
+                          <RegisterPage />
+                        </GuestRoute>
+                      }
+                    />
                   </Route>
 
-                  <Route element={<AppLayout />}>
+                  <Route
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout />
+                      </ProtectedRoute>
+                    }
+                  >
                     <Route path="/" element={<MarketsPage />} />
                     <Route path="/markets" element={<MarketsPage />} />
                     <Route path="/markets/:id" element={<MarketDetailPage />} />

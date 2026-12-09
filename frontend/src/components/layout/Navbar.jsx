@@ -93,12 +93,12 @@ export function Navbar() {
           <NavLink to="/markets" className={navLinkClass}>
             Mercati
           </NavLink>
-          {(!isAuthenticated || role === USER_ROLES.REPRESENTATIVE) && (
+          {role === USER_ROLES.REPRESENTATIVE && (
             <NavLink to="/create" className={navLinkClass}>
               Crea proposta
             </NavLink>
           )}
-          {(!isAuthenticated || role === USER_ROLES.ORACLE_ADMIN) && (
+          {role === USER_ROLES.ORACLE_ADMIN && (
             <NavLink to="/oracle" className={navLinkClass}>
               Oracle
             </NavLink>

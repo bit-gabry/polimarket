@@ -63,14 +63,14 @@ frontend/
 
 | Path | Purpose | Required Role / Guard |
 | :--- | :--- | :--- |
-| `/` or `/markets` | Catalog of campus initiatives, state filters, and search | Public |
-| `/markets/:id` | Detailed view: parimutuel odds, staking, 2-of-3 oracle panel, claim box | Public (actions guarded) |
+| `/` or `/markets` | Catalog of campus initiatives, state filters, and search | Authenticated |
+| `/markets/:id` | Detailed view: parimutuel odds, staking, 2-of-3 oracle panel, claim box | Authenticated (actions need a wallet) |
 | `/create` | Proposal drafting with timeline validation rules | `REPRESENTATIVE` only |
 | `/profile` | Institutional student profile & SIWE wallet pairing | Authenticated |
-| `/login` | Institutional email/password sign-in & SIWE quick connect | Public |
-| `/register` | University profile creation simulation | Public |
-| `/unauthorized` | 403 Access Denied explanation | Public |
-| `*` | 404 Not Found fallback | Public |
+| `/login` | Institutional email/password sign-in & SIWE quick connect | Guest only (signed-in users go to `/markets`) |
+| `/register` | University profile creation simulation | Guest only (signed-in users go to `/markets`) |
+| `/unauthorized` | 403 Access Denied explanation | Authenticated |
+| `*` | 404 Not Found fallback | Authenticated |
 
 ---
 
