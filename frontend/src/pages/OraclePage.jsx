@@ -22,7 +22,7 @@ export function OraclePage() {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await marketService.getMarkets();
+      const data = await marketService.getOracleMarkets();
       setMarkets(Array.isArray(data) ? data : data?.markets || []);
     } catch (err) {
       setError(err.message || 'Impossibile caricare le prove da valutare.');
@@ -35,9 +35,9 @@ export function OraclePage() {
     loadMarkets();
   }, []);
 
-  const pending = markets.filter((m) => m.current_state === MARKET_STATES.PENDING);
+  const pending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
   const done = markets.filter(
-    (m) => m.current_state === MARKET_STATES.RESOLVED || m.current_state === MARKET_STATES.CANCELLED
+    (m) => m.state === MARKET_STATES.RESOLVED || m.state === MARKET_STATES.CANCELLED
   );
 
   return (
@@ -73,7 +73,7 @@ export function OraclePage() {
           {pending.length > 0 ? (
             <div className="flex flex-col gap-3 mb-7">
               {pending.map((m) => {
-                const votes = (m.oracle_votes_favor || 0) + (m.oracle_votes_against || 0);
+                const votes = m.attestationCount || 0;
                 return (
                   <Card
                     key={m.id}
@@ -84,8 +84,8 @@ export function OraclePage() {
                         {m.title}
                       </div>
                       <div className="text-[13px] text-ink-2 mt-1">
-                        Soglia ≥ {formatBasisPoints(m.target_threshold)} · scadenza{' '}
-                        {formatDate(m.resolution_deadline)}
+                        Soglia ≥ {formatBasisPoints(m.targetThreshold)} · scadenza{' '}
+                        {formatDate(m.resolutionDeadline)}
                       </div>
                     </div>
 
@@ -97,9 +97,10 @@ export function OraclePage() {
                         variant="primary"
                         size="sm"
                         icon={ShieldIcon}
+                        disabled={m.hasAttested}
                         onClick={() => setSelectedMarket(m)}
                       >
-                        Valuta
+                        {m.hasAttested ? 'Attestato' : 'Valuta'}
                       </Button>
                     </div>
                   </Card>
@@ -128,9 +129,9 @@ export function OraclePage() {
                   className="flex items-center gap-4 px-[18px] py-3.5 text-sm hover:bg-canvas transition-colors"
                 >
                   <span className="flex-1 min-w-0 font-semibold text-ink truncate">{m.title}</span>
-                  <MarketStateBadge state={m.current_state} />
+                  <MarketStateBadge state={m.state} />
                   <span className="font-mono text-xs text-ink-3">
-                    {formatDate(m.resolution_deadline)}
+                    {formatDate(m.resolutionDeadline)}
                   </span>
                 </Link>
               ))}

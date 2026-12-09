@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Modal } from '../components/common/Modal';
-import { Button } from '../components/common/Button';
-import { Alert } from '../components/common/Alert';
-import { useWeb3 } from '../contexts/Web3Context';
-import { web3Service } from '../services/web3Service';
-import { formatBasisPoints } from '../utils/formatters';
-import { formatDate } from '../utils/dateUtils';
+import { Modal } from '../common/Modal';
+import { Button } from '../common/Button';
+import { Alert } from '../common/Alert';
+import { useWeb3 } from '../../contexts/Web3Context';
+import { web3Service } from '../../services/web3Service';
+import { formatBasisPoints } from '../../utils/formatters';
+import { formatDate } from '../../utils/dateUtils';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircleIcon,
   CheckIcon,
   ShieldIcon,
-} from '../components/common/Icons';
+} from '../common/Icons';
 
 export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
   const { signer, isConnected } = useWeb3();
@@ -47,8 +47,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
     setIsSubmitting(true);
     setError(null);
     try {
-      const outcomeCode = chosenVote ? 0 : 1;
-      const receipt = await web3Service.attestOutcome(market.contract_address, signer, outcomeCode);
+      const receipt = await web3Service.attest(market.contractAddress, signer, chosenVote);
       setTxHash(receipt?.hash || '0x');
       setStep(3);
       if (onAttested) onAttested();
@@ -105,17 +104,17 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
           <div className="border border-line rounded-control bg-canvas px-4 divide-y divide-line text-[13.5px]">
             <div className="flex justify-between py-2.5 text-ink-2">
               <span>Soglia obiettivo</span>
-              <b className="font-mono text-ink">≥ {formatBasisPoints(market.target_threshold)}</b>
+              <b className="font-mono text-ink">≥ {formatBasisPoints(market.targetThreshold)}</b>
             </div>
             <div className="flex justify-between py-2.5 text-ink-2">
               <span>Periodo prova</span>
               <b className="text-ink">
-                {formatDate(market.trial_start)} → {formatDate(market.trial_end)}
+                {formatDate(market.trialStart)} → {formatDate(market.trialEnd)}
               </b>
             </div>
             <div className="flex justify-between py-2.5 text-ink-2">
               <span>Scadenza verifica</span>
-              <b className="text-ink">{formatDate(market.resolution_deadline)}</b>
+              <b className="text-ink">{formatDate(market.resolutionDeadline)}</b>
             </div>
           </div>
 
