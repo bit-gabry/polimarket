@@ -95,6 +95,7 @@ export function Web3Provider({ children }) {
       setAccount(accounts[0]);
       setSigner(activeSigner);
       setChainId(Number(network.chainId));
+      return { account: accounts[0], signer: activeSigner };
     } catch (err) {
       console.error('User rejected wallet connection:', err);
       setError(err.message || 'Failed to connect wallet');

@@ -82,11 +82,15 @@ export function RegisterPage() {
       });
 
       if (withWallet) {
+        let activeAccount = account;
+        let activeSigner = signer;
         if (!isConnected) {
-          await connectWallet();
+          const connected = await connectWallet();
+          activeAccount = connected?.account || activeAccount;
+          activeSigner = connected?.signer || activeSigner;
         }
-        if (account && signer) {
-          await signInWithEthereum(account, signer);
+        if (activeAccount && activeSigner) {
+          await signInWithEthereum(activeAccount, activeSigner);
         }
       }
 
