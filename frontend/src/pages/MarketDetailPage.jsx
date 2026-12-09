@@ -22,12 +22,13 @@ export function MarketDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { account } = useWeb3();
-  const { socket, subscribeToMarket, unsubscribeFromMarket } = useSocket();
+  const { socket, isConnected, subscribeToMarket, unsubscribeFromMarket } = useSocket();
 
   const initialSide = searchParams.get('side') === 'no' ? 'no' : 'yes';
 
   const [market, setMarket] = useState(null);
   const [stakes, setStakes] = useState([]);
+  const [attestations, setAttestations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [timeframe, setTimeframe] = useState('1G');
@@ -38,9 +39,12 @@ export function MarketDetailPage() {
       setIsLoading(true);
       setError(null);
       const data = await marketService.getMarketById(id);
-      setMarket(data);
+      setMarket(data.market);
       if (Array.isArray(data?.stakes)) {
         setStakes(data.stakes);
+      }
+      if (Array.isArray(data?.attestations)) {
+        setAttestations(data.attestations);
       }
     } catch (err) {
       setError(err.message || 'Impossibile recuperare i dettagli del mercato.');
@@ -54,29 +58,28 @@ export function MarketDetailPage() {
   }, [id]);
 
   useEffect(() => {
+    if (!socket || !isConnected) return undefined;
+
     subscribeToMarket(id);
 
-    if (socket) {
-      socket.on('odds:updated', (payload) => {
-        if (payload.marketId === id) {
-          setMarket((prev) => (prev ? { ...prev, ...payload } : prev));
-        }
-      });
-      socket.on('market:stateChanged', (payload) => {
-        if (payload.marketId === id) {
-          setMarket((prev) => (prev ? { ...prev, current_state: payload.newState } : prev));
-        }
-      });
-    }
+    // Socket.io rooms are per market: the payload is the event `data`, without
+    // the envelope, so there is no marketId to filter on.
+    const handleOddsUpdated = (payload) => {
+      setMarket((prev) => (prev ? { ...prev, ...payload } : prev));
+    };
+    const handleStateChanged = (payload) => {
+      setMarket((prev) => (prev ? { ...prev, ...payload } : prev));
+    };
+
+    socket.on('odds:updated', handleOddsUpdated);
+    socket.on('market:stateChanged', handleStateChanged);
 
     return () => {
       unsubscribeFromMarket(id);
-      if (socket) {
-        socket.off('odds:updated');
-        socket.off('market:stateChanged');
-      }
+      socket.off('odds:updated', handleOddsUpdated);
+      socket.off('market:stateChanged', handleStateChanged);
     };
-  }, [id, socket, subscribeToMarket, unsubscribeFromMarket]);
+  }, [id, socket, isConnected, subscribeToMarket, unsubscribeFromMarket]);
 
   if (isLoading) {
     return (
@@ -103,20 +106,20 @@ export function MarketDetailPage() {
     );
   }
 
-  const favorEth = parseFloat(formatWeiToEth(market.total_in_favor || '0')) || 0;
-  const againstEth = parseFloat(formatWeiToEth(market.total_against || '0')) || 0;
+  const favorEth = parseFloat(formatWeiToEth(market.totalInFavor || '0')) || 0;
+  const againstEth = parseFloat(formatWeiToEth(market.totalAgainst || '0')) || 0;
   const sumEth = favorEth + againstEth;
   const pctYes = sumEth > 0 ? Math.round((favorEth / sumEth) * 100) : 50;
-  const totalEth = formatWeiToEth(market.total_pool || '0', 2);
+  const totalEth = formatWeiToEth(market.totalPool || '0', 2);
 
   const isCreator =
-    account && market.creator_address && account.toLowerCase() === market.creator_address.toLowerCase();
+    account && market.creatorAddress && account.toLowerCase() === market.creatorAddress.toLowerCase();
   const isOracle =
     account &&
     Array.isArray(market.oracles) &&
     market.oracles.some((o) => (typeof o === 'string' ? o : o.addr)?.toLowerCase() === account.toLowerCase());
 
-  const oracleVotes = (market.oracle_votes_favor || 0) + (market.oracle_votes_against || 0);
+  const oracleVotes = attestations.length;
 
   return (
     <div>
@@ -134,20 +137,20 @@ export function MarketDetailPage() {
         </h1>
 
         <div className="flex flex-wrap items-center gap-3.5 mt-3 text-[13.5px] text-ink-2">
-          <MarketStateBadge state={market.current_state} />
-          <Badge variant="cat">{CAT_LABEL[market.category] || market.category || 'Campus'}</Badge>
+          <MarketStateBadge state={market.state} />
+          <Badge variant="cat">{CAT_LABEL[market.category] || market.category || 'Studio'}</Badge>
           <span>
             <b className="font-mono text-ink">{totalEth} ETH</b> volume
           </span>
           <span>
-            <b className="font-mono text-ink">{market.participants_count ?? stakes.length}</b> partecipanti
+            <b className="font-mono text-ink">{market.participants ?? stakes.length}</b> partecipanti
           </span>
           <span>
-            {market.current_state === MARKET_STATES.OPEN ? 'Chiusura puntate ' : 'Prova '}
+            {market.state === MARKET_STATES.OPEN ? 'Chiusura puntate ' : 'Prova '}
             <b className="text-ink">
-              {market.current_state === MARKET_STATES.OPEN
+              {market.state === MARKET_STATES.OPEN
                 ? formatDate(market.deadline)
-                : `${formatDate(market.trial_start)} → ${formatDate(market.trial_end)}`}
+                : `${formatDate(market.trialStart)} → ${formatDate(market.trialEnd)}`}
             </b>
           </span>
         </div>
@@ -224,21 +227,21 @@ export function MarketDetailPage() {
                     </thead>
                     <tbody className="divide-y divide-line text-[13.5px]">
                       {stakes.map((s, idx) => (
-                        <tr key={s.tx_hash || idx}>
+                        <tr key={s.txHash || idx}>
                           <td className="py-3 px-[18px] font-mono text-ink-2">
-                            {s.user_email || formatEthAddress(s.user_address)}
+                            {s.userEmail || formatEthAddress(s.userAddress)}
                           </td>
                           <td className="py-3 px-[18px]">
-                            <Badge variant={s.position === 0 ? 'open' : 'resolved-no'}>
-                              {s.position === 0 ? 'Sì' : 'No'}
+                            <Badge variant={s.outcome === 'IN_FAVOR' ? 'open' : 'resolved-no'}>
+                              {s.outcome === 'IN_FAVOR' ? 'Sì' : 'No'}
                             </Badge>
                           </td>
                           <td className="py-3 px-[18px] text-right font-mono">
                             {formatWeiToEth(s.amount || '0', 2)} ETH
                           </td>
-                          <td className="py-3 px-[18px] text-ink-2">{formatDate(s.created_at)}</td>
+                          <td className="py-3 px-[18px] text-ink-2">{formatDate(s.blockTime)}</td>
                           <td className="py-3 px-[18px] text-right font-mono text-ink-3">
-                            {formatEthAddress(s.tx_hash)}
+                            {formatEthAddress(s.txHash)}
                           </td>
                         </tr>
                       ))}
@@ -265,7 +268,7 @@ export function MarketDetailPage() {
                   <span className="font-mono font-bold text-brand-500">{Math.min(2, oracleVotes)}/2</span>
                 </div>
                 <p className="text-xs text-ink-3">
-                  L&apos;esito diventa definitivo con 2 firme su 3 entro il {formatDate(market.resolution_deadline)}.
+                  L&apos;esito diventa definitivo con 2 firme su 3 entro il {formatDate(market.resolutionDeadline)}.
                 </p>
               </div>
             )}
@@ -276,19 +279,19 @@ export function MarketDetailPage() {
                 <div className="px-[18px] py-3 font-semibold text-ink">{market.description || '—'}</div>
                 <div className="px-[18px] py-3 text-ink-2">Soglia obiettivo</div>
                 <div className="px-[18px] py-3 font-mono font-semibold text-ink">
-                  ≥ {formatBasisPoints(market.target_threshold)}
+                  ≥ {formatBasisPoints(market.targetThreshold)}
                 </div>
                 <div className="px-[18px] py-3 text-ink-2">Chiusura puntate</div>
                 <div className="px-[18px] py-3 font-semibold text-ink">{formatDate(market.deadline)}</div>
                 <div className="px-[18px] py-3 text-ink-2">Finestra di prova</div>
                 <div className="px-[18px] py-3 font-semibold text-ink">
-                  {formatDate(market.trial_start)} → {formatDate(market.trial_end)}
+                  {formatDate(market.trialStart)} → {formatDate(market.trialEnd)}
                 </div>
                 <div className="px-[18px] py-3 text-ink-2">Scadenza esito</div>
-                <div className="px-[18px] py-3 font-semibold text-ink">{formatDate(market.resolution_deadline)}</div>
+                <div className="px-[18px] py-3 font-semibold text-ink">{formatDate(market.resolutionDeadline)}</div>
                 <div className="px-[18px] py-3 text-ink-2">Contratto</div>
                 <div className="px-[18px] py-3 font-mono font-semibold text-ink">
-                  {formatEthAddress(market.contract_address, 10, 8) || 'Non distribuito'}
+                  {formatEthAddress(market.contractAddress, 10, 8) || 'Non distribuito'}
                 </div>
               </div>
             )}

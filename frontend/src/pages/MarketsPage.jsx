@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MarketCard } from '../components/markets/MarketCard';
 import { marketService } from '../services/marketService';
-import { useSocket } from '../contexts/SocketContext';
 import { MARKET_STATES } from '../config/constants';
 import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
@@ -40,7 +39,6 @@ const STATUS_FILTERS = [
 
 export function MarketsPage() {
   const [searchParams] = useSearchParams();
-  const { socket } = useSocket();
   const searchQuery = (searchParams.get('q') || '').toLowerCase();
 
   const [markets, setMarkets] = useState([]);
@@ -58,7 +56,10 @@ export function MarketsPage() {
         setError(null);
         const data = await marketService.getMarkets();
         if (mounted) {
-          setMarkets(Array.isArray(data) ? data : data?.markets || []);
+          const list = Array.isArray(data) ? data : data?.markets || [];
+          // The API does not expose a category: use the same default shown by
+          // MarketCard so the sidebar counters and filters stay consistent.
+          setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
         }
       } catch (err) {
         if (mounted) {
@@ -74,26 +75,10 @@ export function MarketsPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!socket) return;
-    const handleUpdate = (payload) => {
-      if (!payload?.marketId) return;
-      setMarkets((prev) =>
-        prev.map((m) => (m.id === payload.marketId ? { ...m, ...payload } : m))
-      );
-    };
-    socket.on('odds:updated', handleUpdate);
-    socket.on('market:stateChanged', handleUpdate);
-    return () => {
-      socket.off('odds:updated', handleUpdate);
-      socket.off('market:stateChanged', handleUpdate);
-    };
-  }, [socket]);
-
   const filteredMarkets = useMemo(() => {
     const list = markets.filter((m) => {
       const catMatch = activeCat === 'tutti' || (m.category || '').toLowerCase() === activeCat;
-      const statusMatch = activeStatus === 'ALL' || m.current_state === activeStatus;
+      const statusMatch = activeStatus === 'ALL' || m.state === activeStatus;
       const searchMatch =
         !searchQuery ||
         (m.title || '').toLowerCase().includes(searchQuery) ||
@@ -103,29 +88,29 @@ export function MarketsPage() {
 
     return [...list].sort((a, b) => {
       if (sortBy === 'probability') {
-        const aFav = Number(a.total_in_favor || 0) / Math.max(1, Number(a.total_pool || 1));
-        const bFav = Number(b.total_in_favor || 0) / Math.max(1, Number(b.total_pool || 1));
+        const aFav = Number(a.totalInFavor || 0) / Math.max(1, Number(a.totalPool || 1));
+        const bFav = Number(b.totalInFavor || 0) / Math.max(1, Number(b.totalPool || 1));
         return bFav - aFav;
       }
       if (sortBy === 'closing') {
-        const aTime = a.current_state === MARKET_STATES.OPEN ? new Date(a.deadline).getTime() : Infinity;
-        const bTime = b.current_state === MARKET_STATES.OPEN ? new Date(b.deadline).getTime() : Infinity;
+        const aTime = a.state === MARKET_STATES.OPEN ? new Date(a.deadline).getTime() : Infinity;
+        const bTime = b.state === MARKET_STATES.OPEN ? new Date(b.deadline).getTime() : Infinity;
         return aTime - bTime;
       }
-      return Number(b.total_pool || 0) - Number(a.total_pool || 0);
+      return Number(b.totalPool || 0) - Number(a.totalPool || 0);
     });
   }, [markets, activeCat, activeStatus, searchQuery, sortBy]);
 
   const totalVolumeWei = useMemo(
-    () => markets.reduce((sum, m) => sum + BigInt(m.total_pool || 0), 0n),
+    () => markets.reduce((sum, m) => sum + BigInt(m.totalPool || 0), 0n),
     [markets]
   );
   const openCount = useMemo(
-    () => markets.filter((m) => m.current_state === MARKET_STATES.OPEN).length,
+    () => markets.filter((m) => m.state === MARKET_STATES.OPEN).length,
     [markets]
   );
   const totalParticipants = useMemo(
-    () => markets.reduce((sum, m) => sum + (Number(m.participants_count) || 0), 0),
+    () => markets.reduce((sum, m) => sum + (Number(m.participants) || 0), 0),
     [markets]
   );
 

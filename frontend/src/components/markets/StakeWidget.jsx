@@ -25,14 +25,14 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
   const [confirmedTx, setConfirmedTx] = useState(null);
   const [error, setError] = useState(null);
 
-  const isOpen = market.current_state === MARKET_STATES.OPEN;
-  const favorEth = parseFloat(formatWeiToEth(market.total_in_favor || '0')) || 0;
-  const againstEth = parseFloat(formatWeiToEth(market.total_against || '0')) || 0;
+  const isOpen = market.state === MARKET_STATES.OPEN;
+  const favorEth = parseFloat(formatWeiToEth(market.totalInFavor || '0')) || 0;
+  const againstEth = parseFloat(formatWeiToEth(market.totalAgainst || '0')) || 0;
   const totalEth = favorEth + againstEth;
   const pctYes = totalEth > 0 ? Math.round((favorEth / totalEth) * 100) : 50;
 
-  const multYes = formatOddsMultiplier(market.total_in_favor, market.total_pool);
-  const multNo = formatOddsMultiplier(market.total_against, market.total_pool);
+  const multYes = formatOddsMultiplier(market.totalInFavor, market.totalPool);
+  const multNo = formatOddsMultiplier(market.totalAgainst, market.totalPool);
   const winPool = side === 'yes' ? favorEth : againstEth;
   const numAmt = parseFloat(amount.replace(',', '.')) || 0;
   const estPayout = numAmt > 0 && winPool > 0 ? (numAmt * (totalEth + numAmt)) / (winPool + numAmt) : numAmt;
@@ -44,7 +44,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
     setError(null);
     try {
       const positionCode = side === 'yes' ? 0 : 1;
-      const receipt = await web3Service.stake(market.contract_address, signer, positionCode, String(numAmt));
+      const receipt = await web3Service.stake(market.contractAddress, signer, positionCode, String(numAmt));
       setConfirmedTx(receipt?.hash || '0x');
       if (onStakeSuccess) onStakeSuccess();
     } catch (err) {
@@ -61,14 +61,14 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
           Puntate chiuse
         </h3>
         <p className="text-[13px] text-ink-3 leading-relaxed mb-4">
-          {market.current_state === MARKET_STATES.PENDING
-            ? `La prova è in corso (${formatDate(market.trial_start)} → ${formatDate(market.trial_end)}). Le puntate sono chiuse.`
-            : market.current_state === MARKET_STATES.RESOLVED
-            ? `Mercato risolto (${market.resolved_outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}).`
+          {market.state === MARKET_STATES.PENDING
+            ? `La prova è in corso (${formatDate(market.trialStart)} → ${formatDate(market.trialEnd)}). Le puntate sono chiuse.`
+            : market.state === MARKET_STATES.RESOLVED
+            ? `Mercato risolto (${market.winningOutcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}).`
             : 'Questo mercato è stato annullato.'}
         </p>
         <Button variant="primary" disabled className="w-full">
-          {market.current_state === MARKET_STATES.CANCELLED ? 'Mercato annullato' : 'Puntate chiuse'}
+          {market.state === MARKET_STATES.CANCELLED ? 'Mercato annullato' : 'Puntate chiuse'}
         </Button>
       </Card>
     );

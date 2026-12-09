@@ -50,7 +50,7 @@ export function SocketProvider({ children }) {
   const subscribeToMarket = useCallback(
     (marketId) => {
       if (socket && isConnected) {
-        socket.emit('subscribe:market', { marketId });
+        socket.emit('join', marketId);
       }
     },
     [socket, isConnected]
@@ -59,7 +59,7 @@ export function SocketProvider({ children }) {
   const unsubscribeFromMarket = useCallback(
     (marketId) => {
       if (socket && isConnected) {
-        socket.emit('unsubscribe:market', { marketId });
+        socket.emit('leave', marketId);
       }
     },
     [socket, isConnected]

@@ -13,27 +13,27 @@ export function MarketCard({ market, isPreview = false }) {
   const {
     id,
     title,
-    current_state,
-    target_threshold,
+    state,
+    targetThreshold,
     metric,
     thresholdLabel,
-    total_in_favor = '0',
-    total_against = '0',
-    total_pool = '0',
+    totalInFavor = '0',
+    totalAgainst = '0',
+    totalPool = '0',
     category = 'studio',
     history = [],
-    resolved_outcome,
+    winningOutcome,
   } = market;
 
-  const isLive = current_state === MARKET_STATES.OPEN;
-  const favorEth = parseFloat(formatWeiToEth(total_in_favor)) || 0;
-  const againstEth = parseFloat(formatWeiToEth(total_against)) || 0;
-  const poolEth = formatWeiToEth(total_pool || '0', 2);
+  const isLive = state === MARKET_STATES.OPEN;
+  const favorEth = parseFloat(formatWeiToEth(totalInFavor)) || 0;
+  const againstEth = parseFloat(formatWeiToEth(totalAgainst)) || 0;
+  const poolEth = formatWeiToEth(totalPool || '0', 2);
   const sum = favorEth + againstEth;
   const pctYes = sum > 0 ? Math.round((favorEth / sum) * 100) : 50;
 
-  const multYes = formatOddsMultiplier(total_in_favor, total_pool);
-  const multNo = formatOddsMultiplier(total_against, total_pool);
+  const multYes = formatOddsMultiplier(totalInFavor, totalPool);
+  const multNo = formatOddsMultiplier(totalAgainst, totalPool);
 
   const handleQuickSide = (e, side) => {
     e.preventDefault();
@@ -46,7 +46,7 @@ export function MarketCard({ market, isPreview = false }) {
     <div className="flex flex-col gap-3 p-5 h-full">
       <div className="flex items-center justify-between gap-2 text-[12.5px]">
         <div className="flex items-center gap-1.5 min-w-0">
-          <MarketStateBadge state={current_state} />
+          <MarketStateBadge state={state} />
           <Badge variant="cat">{CAT_LABEL[category] || category}</Badge>
         </div>
         <span className="font-mono text-xs font-bold text-ink bg-surface-subtle px-2.5 py-0.5 rounded-pill flex-none">
@@ -61,7 +61,7 @@ export function MarketCard({ market, isPreview = false }) {
       <div className="text-[13px] font-medium text-ink-2 truncate">
         {metric
           ? `${metric} · ${thresholdLabel || ''}`
-          : `Soglia obiettivo · ≥ ${formatBasisPoints(target_threshold)}`}
+          : `Soglia obiettivo · ≥ ${formatBasisPoints(targetThreshold)}`}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -80,8 +80,8 @@ export function MarketCard({ market, isPreview = false }) {
       <div className="py-0.5">
         <SparklineChart
           history={history}
-          status={current_state}
-          resolvedOutcome={resolved_outcome}
+          status={state}
+          resolvedOutcome={winningOutcome}
         />
       </div>
 

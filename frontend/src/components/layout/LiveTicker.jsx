@@ -15,9 +15,9 @@ export function LiveTicker() {
       setTrades((prev) => [payload, ...prev.slice(0, 14)]);
     };
 
-    socket.on('stake:placed', handleNewStake);
+    socket.on('stake:confirmed', handleNewStake);
     return () => {
-      socket.off('stake:placed', handleNewStake);
+      socket.off('stake:confirmed', handleNewStake);
     };
   }, [socket]);
 
