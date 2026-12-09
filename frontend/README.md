@@ -68,7 +68,7 @@ frontend/
 | `/create` | Proposal drafting with timeline validation rules | `REPRESENTATIVE` only |
 | `/profile` | Institutional student profile & SIWE wallet pairing | Authenticated |
 | `/login` | Institutional email/password sign-in & SIWE quick connect | Guest only (signed-in users go to `/markets`) |
-| `/register` | University profile creation simulation | Guest only (signed-in users go to `/markets`) |
+| `/register` | University profile creation simulation | Public (also used to retry wallet pairing) |
 | `/unauthorized` | 403 Access Denied explanation | Authenticated |
 | `*` | 404 Not Found fallback | Authenticated |
 

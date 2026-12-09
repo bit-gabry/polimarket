@@ -40,11 +40,7 @@ export function App() {
                     />
                     <Route
                       path="/register"
-                      element={
-                        <GuestRoute>
-                          <RegisterPage />
-                        </GuestRoute>
-                      }
+                      element={<RegisterPage />}
                     />
                   </Route>
 

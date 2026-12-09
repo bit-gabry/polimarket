@@ -33,9 +33,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
     setError(null);
     setIsProcessing(true);
     try {
-      if (!isConnected) {
-        await connectWallet();
-      }
+      await connectWallet(code);
       setStep(2);
     } catch (err) {
       setError(err.message || 'Impossibile connettere il wallet.');

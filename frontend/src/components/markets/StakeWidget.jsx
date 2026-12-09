@@ -282,7 +282,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
 
             {!isConnected ? (
               <div className="space-y-2.5">
-                <Button variant="primary" className="w-full" icon={WalletIcon} onClick={connectWallet}>
+                <Button variant="primary" className="w-full" icon={WalletIcon} onClick={() => connectWallet().catch(() => {})}>
                   Collega Wallet per firmare
                 </Button>
                 <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={() => setStep(2)}>

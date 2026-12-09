@@ -161,7 +161,7 @@ export function Navbar() {
               size="sm"
               icon={WalletIcon}
               isLoading={isConnecting}
-              onClick={connectWallet}
+              onClick={() => connectWallet().catch(() => {})}
               className="h-[39px]"
             >
               Collega Wallet

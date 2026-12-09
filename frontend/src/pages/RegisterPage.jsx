@@ -23,7 +23,7 @@ const WALLETS = [
 
 export function RegisterPage() {
   const { register, signInWithEthereum } = useAuth();
-  const { account, signer, isConnected, connectWallet } = useWeb3();
+  const { connectWallet } = useWeb3();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -39,6 +39,7 @@ export function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [walletChoice, setWalletChoice] = useState('MM');
   const [isLoading, setIsLoading] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
   const [error, setError] = useState(null);
 
   const handleNextStep1 = () => {
@@ -70,32 +71,39 @@ export function RegisterPage() {
   const submitRegistration = async (withWallet) => {
     setIsLoading(true);
     setError(null);
+    let created = accountCreated;
     try {
-      await register({
-        email,
-        password,
-        firstName,
-        lastName,
-        studentId,
-      });
-
-      if (withWallet) {
-        let activeAccount = account;
-        let activeSigner = signer;
-        if (!isConnected) {
-          const connected = await connectWallet();
-          activeAccount = connected?.account || activeAccount;
-          activeSigner = connected?.signer || activeSigner;
-        }
-        if (activeAccount && activeSigner) {
-          await signInWithEthereum(activeAccount, activeSigner);
-        }
+      if (!created) {
+        await register({
+          email,
+          password,
+          firstName,
+          lastName,
+          studentId,
+        });
+        created = true;
+        setAccountCreated(true);
       }
 
-      showToast('Account PoliBa creato con successo');
+      if (withWallet) {
+        // Always connect the selected provider: the browser may inject another
+        // wallet by default (e.g. MetaMask when the user picks Rabby).
+        const connected = await connectWallet(walletChoice);
+        if (!connected?.account || !connected?.signer) {
+          throw new Error('Wallet non connesso. Autorizza la connessione per firmare la verifica.');
+        }
+        await signInWithEthereum(connected.account, connected.signer);
+      }
+
+      showToast(withWallet ? 'Account creato e wallet collegato' : 'Account PoliBa creato con successo');
       navigate('/markets');
     } catch (err) {
-      setError(err.message || 'Registrazione non riuscita.');
+      const message = err?.message || 'Registrazione non riuscita.';
+      setError(
+        created
+          ? `Account creato, ma il wallet non è stato collegato: ${message} Puoi riprovare o collegarlo dal profilo.`
+          : message
+      );
     } finally {
       setIsLoading(false);
     }
