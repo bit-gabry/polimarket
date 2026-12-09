@@ -66,7 +66,7 @@ export function Navbar() {
     }`;
 
   const handleShort = user?.email ? user.email.split('@')[0] : 'Profilo';
-  const initials = (user?.first_name?.[0] || user?.email?.[0] || 'U').toUpperCase();
+  const initials = (user?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase();
 
   return (
     <header className="bg-surface border-b border-line">

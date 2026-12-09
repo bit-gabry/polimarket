@@ -11,8 +11,16 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [portfolio, setPortfolio] = useState([]);
+  const [drafts, setDrafts] = useState([]);
   const [token, setToken] = useState(() => localStorage.getItem('pm_auth_token'));
   const [isLoading, setIsLoading] = useState(true);
+
+  const clearSession = () => {
+    setUser(null);
+    setPortfolio([]);
+    setDrafts([]);
+  };
 
   // Sync token from localStorage on mount and check profile
   useEffect(() => {
@@ -23,12 +31,16 @@ export function AuthProvider({ children }) {
       }
 
       try {
+        // GET /users/me responds with { user, portfolio, drafts }
         const profile = await authService.getProfile();
-        setUser(profile);
+        setUser(profile.user);
+        setPortfolio(profile.portfolio || []);
+        setDrafts(profile.drafts || []);
       } catch (err) {
         console.warn('Failed to restore session profile:', err);
         setToken(null);
         localStorage.removeItem('pm_auth_token');
+        clearSession();
       } finally {
         setIsLoading(false);
       }
@@ -38,7 +50,7 @@ export function AuthProvider({ children }) {
 
     const handleUnauthorized = () => {
       setToken(null);
-      setUser(null);
+      clearSession();
     };
 
     window.addEventListener('auth:unauthorized', handleUnauthorized);
@@ -79,7 +91,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem('pm_auth_token');
     setToken(null);
-    setUser(null);
+    clearSession();
   };
 
   /**
@@ -93,7 +105,7 @@ export function AuthProvider({ children }) {
     try {
       // 1. Get nonce from backend
       const { nonce } = await authService.getNonce();
-      
+
       // 2. Prepare SIWE message
       const domain = window.location.host;
       const origin = window.location.origin;
@@ -116,7 +128,8 @@ export function AuthProvider({ children }) {
       // 3. Request cryptographic signature from user
       const signature = await signer.signMessage(message);
 
-      // 4. Send to backend for verification
+      // 4. Send to backend for verification (pairs the wallet when the session
+      //    is authenticated, otherwise logs the wallet owner in)
       const verifyResponse = await authService.verifySiwe(message, signature);
 
       if (verifyResponse.token) {
@@ -137,7 +150,9 @@ export function AuthProvider({ children }) {
   const refreshProfile = async () => {
     try {
       const profile = await authService.getProfile();
-      setUser(profile);
+      setUser(profile.user);
+      setPortfolio(profile.portfolio || []);
+      setDrafts(profile.drafts || []);
       return profile;
     } catch (err) {
       console.error('Failed to refresh profile:', err);
@@ -146,10 +161,12 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    portfolio,
+    drafts,
     token,
     role: user?.role || 'STUDENT',
     isAuthenticated: !!token && !!user,
-    isWalletLinked: !!user?.wallet_address,
+    isWalletLinked: !!user?.walletAddress,
     isLoading,
     login,
     register,

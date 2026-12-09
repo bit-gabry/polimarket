@@ -77,8 +77,6 @@ export function RegisterPage() {
         firstName,
         lastName,
         studentId,
-        department,
-        role,
       });
 
       if (withWallet) {
