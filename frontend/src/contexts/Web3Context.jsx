@@ -5,7 +5,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { BrowserProvider } from 'ethers';
+import { BrowserProvider, getAddress } from 'ethers';
 import { NETWORKS, DEFAULT_CHAIN_ID } from '../config/constants';
 import { getInjectedProvider, WALLET_LABELS } from '../utils/walletProviders';
 
@@ -26,6 +26,14 @@ export function Web3Provider({ children }) {
   const isHardhat = chainId === NETWORKS.HARDHAT.chainId;
   const isCorrectNetwork = isSepolia || isHardhat;
 
+  const toChecksummed = (value) => {
+    try {
+      return getAddress(value);
+    } catch {
+      return value;
+    }
+  };
+
   // Initialize Provider if an injected wallet is available
   const initProvider = useCallback(async () => {
     const injected = getInjectedProvider();
@@ -41,7 +49,7 @@ export function Web3Provider({ children }) {
       const accounts = await browserProvider.listAccounts();
       if (accounts.length > 0) {
         const activeSigner = await browserProvider.getSigner();
-        setAccount(accounts[0].address);
+        setAccount(toChecksummed(accounts[0].address));
         setSigner(activeSigner);
       }
     } catch (err) {
@@ -61,7 +69,7 @@ export function Web3Provider({ children }) {
         setAccount(null);
         setSigner(null);
       } else {
-        setAccount(accounts[0]);
+        setAccount(toChecksummed(accounts[0]));
         const browserProvider = new BrowserProvider(injectedProvider);
         const newSigner = await browserProvider.getSigner();
         setProvider(browserProvider);
@@ -107,10 +115,10 @@ export function Web3Provider({ children }) {
 
       setInjectedProvider(injected);
       setProvider(browserProvider);
-      setAccount(accounts[0]);
+      setAccount(toChecksummed(accounts[0]));
       setSigner(activeSigner);
       setChainId(Number(network.chainId));
-      return { account: accounts[0], signer: activeSigner };
+      return { account: toChecksummed(accounts[0]), signer: activeSigner };
     } catch (err) {
       const message =
         err?.code === 4001 || err?.code === 'ACTION_REJECTED'

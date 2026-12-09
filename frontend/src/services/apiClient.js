@@ -14,21 +14,24 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
-    
+    const { skipAuthCleanup = false, ...requestOptions } = options;
+
     const config = {
-      ...options,
+      ...requestOptions,
       headers: {
         'Content-Type': 'application/json',
         ...this.getAuthHeader(),
-        ...options.headers,
+        ...requestOptions.headers,
       },
     };
 
     try {
       const response = await fetch(url, config);
 
-      if (response.status === 401) {
-        // If unauthorized, clean up token
+      // A 401 usually means the session expired, but auth endpoints also
+      // answer 401 for invalid credentials/signatures: do not destroy a valid
+      // session in that case.
+      if (response.status === 401 && !skipAuthCleanup) {
         localStorage.removeItem('pm_auth_token');
         window.dispatchEvent(new Event('auth:unauthorized'));
       }

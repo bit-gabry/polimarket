@@ -5,7 +5,7 @@ import { apiClient } from './apiClient';
 export const authService = {
   // Institutional email and password login
   async login(email, password) {
-    return apiClient.post('/auth/login', { email, password });
+    return apiClient.post('/auth/login', { email, password }, { skipAuthCleanup: true });
   },
 
   // Institutional registration. The backend expects snake_case fields and
@@ -31,7 +31,8 @@ export const authService = {
   async verifySiwe(message, signature) {
     const isAuthenticated = !!localStorage.getItem('pm_auth_token');
     const endpoint = isAuthenticated ? '/auth/siwe/pair' : '/auth/siwe/login';
-    return apiClient.post(endpoint, { message, signature });
+    // A rejected signature must not log the user out of the email session.
+    return apiClient.post(endpoint, { message, signature }, { skipAuthCleanup: true });
   },
 
   // Fetches the authenticated user with portfolio and drafts

@@ -4,6 +4,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { getAddress } from 'ethers';
 import { authService } from '../services/authService';
 import { DEFAULT_CHAIN_ID } from '../config/constants';
 
@@ -102,6 +103,15 @@ export function AuthProvider({ children }) {
       throw new Error('Wallet must be connected to perform Sign-In with Ethereum.');
     }
 
+    // SIWE requires an EIP-55 checksummed address, while some providers return
+    // it in lowercase.
+    let checksummedAccount;
+    try {
+      checksummedAccount = getAddress(account);
+    } catch {
+      throw new Error('Indirizzo del wallet non valido.');
+    }
+
     try {
       // 1. Get nonce from backend
       const { nonce } = await authService.getNonce();
@@ -114,7 +124,7 @@ export function AuthProvider({ children }) {
 
       const message = [
         `${domain} wants you to sign in with your Ethereum account:`,
-        account,
+        checksummedAccount,
         '',
         statement,
         '',
