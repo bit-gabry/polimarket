@@ -32,10 +32,7 @@ export const NETWORKS = {
 
 export const DEFAULT_CHAIN_ID = NETWORKS.HARDHAT.chainId;
 
-export const CONTRACT_ADDRESSES = {
-  MARKET_FACTORY: '0x0000000000000000000000000000000000000000',
-  PARIMUTUEL_STRATEGY: '0x0000000000000000000000000000000000000000',
-};
+// Contract addresses come from the backend (GET /config, services/configService.js)
 
 // The backend mounts its routes at the origin root (/auth, /markets, ...) and
 // listens on port 5001 (5000 is taken by the AirPlay Receiver on macOS), so
