@@ -14,6 +14,7 @@ import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth, formatBasisPoints, formatEthAddress } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
+import { buildProbabilityHistory } from '../utils/marketHistory';
 import { ArrowLeftIcon } from '../components/common/Icons';
 
 const TIMEFRAMES = ['6H', '1G', '1S', 'MAX'];
@@ -187,7 +188,7 @@ export function MarketDetailPage() {
               </div>
             </div>
 
-            <MarketProbabilityChart history={market.history || []} currentPctYes={pctYes} />
+            <MarketProbabilityChart history={buildProbabilityHistory(stakes, timeframe)} currentPctYes={pctYes} />
           </Card>
 
           <Card>
