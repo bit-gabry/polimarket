@@ -29,12 +29,15 @@ export function formatBasisPoints(basisPoints) {
 }
 
 
+// Payout per 1 ETH staked on a side, with the integer arithmetic of
+// ParimutuelStrategy (rounded down). '—' when nobody staked on that side yet.
 export function formatOddsMultiplier(winningStake, totalPool) {
-  if (!winningStake || !totalPool || BigInt(winningStake) === 0n) return '1.00x';
   try {
-    const ratio = Number(totalPool) / Number(winningStake);
-    return `${ratio.toFixed(2)}x`;
+    const side = BigInt(winningStake || 0);
+    if (side === 0n) return '—';
+    const hundredths = (BigInt(totalPool || 0) * 100n) / side;
+    return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, '0')}x`;
   } catch {
-    return '1.00x';
+    return '—';
   }
 }

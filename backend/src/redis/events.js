@@ -163,7 +163,8 @@ export async function subscribeMarketEvents(
 
 /**
  * Handler that forwards each message to the Socket.io room of its market:
- * clients receive `type` as event name and `data` as payload.
+ * clients receive `type` as event name and `data` as payload, plus the
+ * marketId, txHash and blockNumber of the envelope (to link and deduplicate).
  *
  *   await subscribeMarketEvents(forwardToSocketIo(io));
  *   // client: socket.emit('join', marketId) -> server: socket.join(socketRoom(marketId))
@@ -172,6 +173,7 @@ export async function subscribeMarketEvents(
  */
 export function forwardToSocketIo(io) {
   return (event) => {
-    io.to(socketRoom(event.marketId)).emit(event.type, event.data);
+    const { marketId, txHash, blockNumber } = event;
+    io.to(socketRoom(marketId)).emit(event.type, { ...event.data, marketId, txHash, blockNumber });
   };
 }
