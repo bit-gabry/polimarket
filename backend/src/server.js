@@ -11,7 +11,8 @@ import {
   forwardToSocketIo,
 } from './redis/index.js';
 
-const PORT = Number(process.env.PORT) || 5000;
+// 5001, not 5000: on macOS port 5000 is taken by the AirPlay Receiver
+const PORT = Number(process.env.PORT) || 5001;
 
 async function start() {
   await pool.query('SELECT 1');
