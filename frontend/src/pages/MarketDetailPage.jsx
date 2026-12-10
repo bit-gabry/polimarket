@@ -70,14 +70,29 @@ export function MarketDetailPage() {
     const handleStateChanged = (payload) => {
       setMarket((prev) => (prev ? { ...prev, ...payload } : prev));
     };
+    // new rows for "Puntate recenti" and the quorum bar, without reloading
+    const handleStakeConfirmed = (payload) => {
+      const stake = { ...payload, blockTime: new Date().toISOString() };
+      setStakes((prev) => (prev.some((s) => s.txHash && s.txHash === stake.txHash) ? prev : [stake, ...prev]));
+    };
+    const handleOracleAttested = (payload) => {
+      setAttestations((prev) =>
+        prev.some((a) => a.txHash && a.txHash === payload.txHash) ? prev : [...prev, payload]
+      );
+      setMarket((prev) => (prev ? { ...prev, attestationCount: payload.attestationCount } : prev));
+    };
 
     socket.on('odds:updated', handleOddsUpdated);
     socket.on('market:stateChanged', handleStateChanged);
+    socket.on('stake:confirmed', handleStakeConfirmed);
+    socket.on('oracle:attested', handleOracleAttested);
 
     return () => {
       unsubscribeFromMarket(id);
       socket.off('odds:updated', handleOddsUpdated);
       socket.off('market:stateChanged', handleStateChanged);
+      socket.off('stake:confirmed', handleStakeConfirmed);
+      socket.off('oracle:attested', handleOracleAttested);
     };
   }, [id, socket, isConnected, subscribeToMarket, unsubscribeFromMarket]);
 
