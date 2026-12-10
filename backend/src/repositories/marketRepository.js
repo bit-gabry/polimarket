@@ -10,6 +10,7 @@ import { toAddress, toBytes32, toDate, toOutcome } from '../db/convert.js';
  * @property {string} title
  * @property {string} description
  * @property {number} targetThreshold
+ * @property {string} category
  * @property {string} metadataHash
  * @property {string} contractAddress
  * @property {string} creatorAddress
@@ -34,7 +35,7 @@ import { toAddress, toBytes32, toDate, toOutcome } from '../db/convert.js';
  */
 
 const SELECT = `
-  SELECT m.*, d.creator_id, d.title, d.description, d.target_threshold,
+  SELECT m.*, d.creator_id, d.title, d.description, d.target_threshold, d.category,
          t.total_in_favor, t.total_against, t.total_pool, t.participants,
          COALESCE((SELECT array_agg(o.oracle_address::text ORDER BY o.position)
                    FROM market_oracles o WHERE o.market_id = m.id), '{}') AS oracles,
@@ -53,6 +54,7 @@ function mapMarket(row) {
     title: row.title,
     description: row.description,
     targetThreshold: row.target_threshold,
+    category: row.category,
     metadataHash: row.metadata_hash,
     contractAddress: row.contract_address,
     creatorAddress: row.creator_address,
@@ -141,10 +143,10 @@ export async function findMarketByContractAddress(contractAddress, db = pool) {
 
 /**
  * Market catalogue (GET /markets), newest deadline first.
- * @param {{ states?: MarketState[], search?: string, limit?: number, offset?: number }} [filters]
+ * @param {{ states?: MarketState[], search?: string, category?: string, limit?: number, offset?: number }} [filters]
  * @returns {Promise<Market[]>}
  */
-export async function listMarkets({ states, search, limit = 20, offset = 0 } = {}, db = pool) {
+export async function listMarkets({ states, search, category, limit = 20, offset = 0 } = {}, db = pool) {
   const where = [];
   const values = [];
   if (states?.length) {
@@ -154,6 +156,10 @@ export async function listMarkets({ states, search, limit = 20, offset = 0 } = {
   if (search) {
     values.push(`%${search}%`);
     where.push(`d.title ILIKE $${values.length}`);
+  }
+  if (category) {
+    values.push(category);
+    where.push(`d.category = $${values.length}`);
   }
   values.push(limit, offset);
   const { rows } = await db.query(

@@ -8,6 +8,7 @@ import { toAddress, toBytes32, toDate } from '../db/convert.js';
  * @property {string} title
  * @property {string} description
  * @property {number} targetThreshold   integer-scaled, e.g. basis points
+ * @property {string} category          studio | mensa | trasporti | residenze | biblioteca | eventi
  * @property {string} metadataHash      Keccak-256 of the proposal text
  * @property {string} strategyAddress
  * @property {Date} deadline
@@ -20,7 +21,7 @@ import { toAddress, toBytes32, toDate } from '../db/convert.js';
  */
 
 const SELECT = `
-  SELECT d.id, d.creator_id, d.title, d.description, d.target_threshold, d.metadata_hash,
+  SELECT d.id, d.creator_id, d.title, d.description, d.target_threshold, d.category, d.metadata_hash,
          d.strategy_address, d.deadline, d.trial_start, d.trial_end, d.resolution_deadline,
          d.created_at, d.updated_at, m.id AS market_id
   FROM drafts d
@@ -35,6 +36,7 @@ function mapDraft(row) {
     title: row.title,
     description: row.description,
     targetThreshold: row.target_threshold,
+    category: row.category,
     metadataHash: row.metadata_hash,
     strategyAddress: row.strategy_address,
     deadline: row.deadline,
@@ -52,6 +54,7 @@ const FIELDS = {
   title: ['title', (v) => v],
   description: ['description', (v) => v],
   targetThreshold: ['target_threshold', (v) => v],
+  category: ['category', (v) => v],
   metadataHash: ['metadata_hash', toBytes32],
   strategyAddress: ['strategy_address', toAddress],
   deadline: ['deadline', toDate],
@@ -62,14 +65,16 @@ const FIELDS = {
 
 /**
  * Saves a proposal draft (POST /markets).
- * Throws 23505 if metadataHash already exists, 23514 if the timeline is invalid.
- * @param {Omit<Draft, 'id' | 'marketId' | 'createdAt' | 'updatedAt'>} input
+ * Throws 23505 if metadataHash already exists, 23514 if the timeline or category is invalid.
+ * Omitted optional fields (category) take the column default.
+ * @param {Omit<Draft, 'id' | 'marketId' | 'createdAt' | 'updatedAt' | 'category'> & { category?: string }} input
  * @returns {Promise<Draft>}
  */
 export async function createDraft(input, db = pool) {
   const columns = ['creator_id'];
   const values = [input.creatorId];
   for (const [name, [column, convert]] of Object.entries(FIELDS)) {
+    if (name === 'category' && input.category === undefined) continue;
     columns.push(column);
     values.push(convert(input[name]));
   }

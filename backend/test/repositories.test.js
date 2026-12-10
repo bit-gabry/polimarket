@@ -158,6 +158,13 @@ if (!url) {
       assert.ok((await repo.findDraftById(draft.id)).marketId);
     });
 
+    test('category: default, update, reject unknown values', async () => {
+      const { draft } = await createRepAndDraft();
+      assert.equal(draft.category, 'studio');
+      assert.equal((await repo.updateDraft(draft.id, { category: 'mensa' })).category, 'mensa');
+      await assert.rejects(repo.updateDraft(draft.id, { category: 'cucina' }), repo.isCheckViolation);
+    });
+
     test('reject an invalid timeline', async () => {
       const rep = await createUser({ email: 'r@poliba.it' });
       await assert.rejects(
