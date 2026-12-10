@@ -24,6 +24,23 @@ docker compose logs -f ingestion keeper
 Local accounts (public Hardhat keys, never use them on a real network): admin
 #0, oracles #1-#3, Keeper #19.
 
+## Accounts and roles
+
+Registration always creates a `STUDENT`. Roles and the on-chain whitelist of
+representatives are set by an administrator with `backend/scripts/admin.js`:
+
+```bash
+docker compose exec backend npm run admin -- seed       # demo accounts (password: password123)
+docker compose exec backend npm run admin -- set-role <email> ORACLE_ADMIN
+docker compose exec backend npm run admin -- promote-representative <email>   # role + whitelist of the paired wallet
+docker compose exec backend npm run admin -- whitelist <address> [--remove]
+```
+
+`seed` creates three oracles (`oracolo1-3@poliba.it`, wallets #1-#3, the
+committee of the deployment), a representative (`rappresentante@poliba.it`,
+wallet #4, whitelisted) and two students (`studente1-2@poliba.it`, wallets
+#5-#6). Import those Hardhat keys in MetaMask to use them.
+
 The Hardhat chain lives in memory. After `docker compose down` or a restart
 of `blockchain`, reset the whole stack, otherwise PostgreSQL and Redis still
 describe the old chain (the `contracts` step stops with an error in that case):
