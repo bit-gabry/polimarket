@@ -1,0 +1,128 @@
+// Integration tests of the market routes and of the API error handling,
+// against a real PostgreSQL and Redis (dedicated test databases).
+//   TEST_DATABASE_URL=postgres://user:password@localhost:5432/polimarket_test \
+//   TEST_REDIS_URL=redis://localhost:6379/15 npm test
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const dbUrl = process.env.TEST_DATABASE_URL;
+const redisUrl = process.env.TEST_REDIS_URL;
+
+describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL and TEST_REDIS_URL to run them' }, () => {
+  const STRATEGY = '0x5fbdb2315678afecb367f032d93f642f64180aa3';
+  const FACTORY = '0xe7f1725e7734ce288f8367e1bb143e90bb3f0512';
+  const tag = `${process.pid}-${Date.now()}`;
+  let base;
+  let server;
+  let repo;
+  let cache;
+  let token;
+
+  const call = async (method, urlPath, { body, raw, auth = true } = {}) => {
+    const res = await fetch(base + urlPath, {
+      method,
+      headers: { 'content-type': 'application/json', ...(auth && token && { authorization: `Bearer ${token}` }) },
+      body: raw ?? (body && JSON.stringify(body)),
+    });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  };
+
+  const inHours = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
+  let n = 0;
+  const draft = (overrides = {}) => {
+    n += 1;
+    return {
+      title: `Aula studio aperta ${tag}-${n}`,
+      description: 'Apertura serale delle aule studio durante la sessione',
+      target_threshold: 7000,
+      strategy_address: STRATEGY,
+      deadline: inHours(1),
+      trial_start: inHours(2),
+      trial_end: inHours(3),
+      resolution_deadline: inHours(4),
+      ...overrides,
+    };
+  };
+
+  before(async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'pm-'));
+    const file = path.join(dir, 'localhost.json');
+    writeFileSync(file, JSON.stringify({ chainId: 31337, marketFactory: FACTORY, parimutuelStrategy: STRATEGY }));
+    Object.assign(process.env, { DATABASE_URL: dbUrl, REDIS_URL: redisUrl, DEPLOYMENT_FILE: file });
+    delete process.env.STRATEGY_ADDRESSES;
+
+    const { runner } = await import('node-pg-migrate');
+    await runner({ databaseUrl: dbUrl, dir: 'db/migrations', direction: 'up', migrationsTable: 'pgmigrations', log: () => {} });
+    repo = await import('../../src/repositories/index.js');
+    cache = await import('../../src/redis/index.js');
+    const { default: app } = await import('../../src/app.js');
+    server = app.listen(0);
+    await new Promise((r) => server.once('listening', r));
+    base = `http://127.0.0.1:${server.address().port}`;
+
+    const rep = { first_name: 'Rita', last_name: 'Rap', student_id: `R${tag}`, email: `r${tag}@poliba.it`, password: 'password123' };
+    const { json } = await call('POST', '/auth/register', { body: rep, auth: false });
+    await repo.setUserRole(json.user.id, 'REPRESENTATIVE');
+    token = (await call('POST', '/auth/login', { body: { email: rep.email, password: rep.password }, auth: false })).json.token;
+  });
+
+  after(async () => {
+    server?.close();
+    await cache?.closeRedis();
+    await repo?.closePool();
+  });
+
+  test('GET /config gives the frontend the chain and the contracts', async () => {
+    const { status, json } = await call('GET', '/config');
+    assert.equal(status, 200);
+    assert.equal(json.chainId, 31337);
+    assert.equal(json.marketFactory, FACTORY);
+    assert.equal(json.parimutuelStrategy, STRATEGY);
+  });
+
+  test('GET /markets validates limit and offset', async () => {
+    for (const q of ['limit=-1', 'limit=abc', 'limit=0', 'limit=101', 'offset=-5', 'offset=1.5']) {
+      assert.equal((await call('GET', `/markets?${q}`)).status, 400, q);
+    }
+    assert.equal((await call('GET', '/markets?limit=100&offset=0')).status, 200);
+  });
+
+  test('POST /markets accepts a valid draft', async () => {
+    const { status, json } = await call('POST', '/markets', { body: draft() });
+    assert.equal(status, 201);
+    assert.equal(json.draft.strategyAddress, STRATEGY);
+    assert.match(json.draft.metadataHash, /^0x[0-9a-f]{64}$/);
+  });
+
+  test('POST /markets rejects drafts the factory would refuse', async () => {
+    const bad = {
+      'zero strategy': { strategy_address: '0x0000000000000000000000000000000000000000' },
+      'unknown strategy': { strategy_address: '0x1111111111111111111111111111111111111111' },
+      'deadline in the past': { deadline: inHours(-1), trial_start: inHours(-1) },
+      'trial before deadline': { trial_start: inHours(0.5) },
+      'trial end before start': { trial_end: inHours(2) },
+      'resolution before trial end': { resolution_deadline: inHours(3) },
+      'invalid date': { deadline: 'tomorrow' },
+      'numeric title': { title: 42 },
+      'blank description': { description: '   ' },
+      'threshold over 100%': { target_threshold: 10_001 },
+      'fractional threshold': { target_threshold: 70.5 },
+    };
+    for (const [name, overrides] of Object.entries(bad)) {
+      const { status, json } = await call('POST', '/markets', { body: draft(overrides) });
+      assert.equal(status, 400, `${name}: ${JSON.stringify(json)}`);
+    }
+  });
+
+  test('errors are JSON: malformed body and unknown route', async () => {
+    const malformed = await call('POST', '/auth/login', { raw: '{bad json' });
+    assert.equal(malformed.status, 400);
+    assert.equal(malformed.json.error, 'Malformed JSON body');
+    const missing = await call('GET', '/nope');
+    assert.equal(missing.status, 404);
+    assert.equal(missing.json.error, 'Not found');
+  });
+});
