@@ -174,3 +174,20 @@ test('startIngestion polls, survives errors and stops cleanly', async () => {
   assert.equal(await repo.getCheckpoint('campus-markets'), 30);
   assert.equal(repo.rows.size, 4);
 });
+
+test('empty block ranges are logged only as a heartbeat', async () => {
+  const chain = new InMemoryChainAdapter();
+  const repo = new FakeRepo();
+  const logs = [];
+  const logger = { info: (m) => logs.push(m), error: (m) => logs.push(m) };
+  const ingestion = startIngestion({ adapter: chain, repo, pollIntervalMs: 5, heartbeatMs: 60_000, logger });
+  for (let block = 1; block <= 10; block++) {
+    chain.setSafeBlock(block);
+    await new Promise((r) => setTimeout(r, 12));
+  }
+  await ingestion.stop();
+
+  assert.ok(await repo.getCheckpoint('campus-markets') >= 9, 'the checkpoint still advances');
+  assert.equal(logs.length, 1, logs.join('\n'));
+  assert.match(logs[0], /no new events/);
+});
