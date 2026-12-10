@@ -9,6 +9,24 @@ export const web3Service = {
     return new Contract(address, MARKET_FACTORY_ABI, runner);
   },
 
+  // Deploys a market through the factory (whitelisted representative only)
+  // and returns the address announced by MarketCreated
+  async createMarket(factoryAddress, signer, { metadataHash, strategy, deadline, trialStart, trialEnd, resolutionDeadline }) {
+    const factory = this.getFactoryContract(factoryAddress, signer);
+    const tx = await factory.createMarket(metadataHash, strategy, deadline, trialStart, trialEnd, resolutionDeadline);
+    const receipt = await tx.wait();
+    const created = receipt.logs
+      .map((log) => {
+        try {
+          return factory.interface.parseLog(log);
+        } catch {
+          return null;
+        }
+      })
+      .find((event) => event?.name === 'MarketCreated');
+    return created?.args.marketAddress;
+  },
+
   // Returns a CampusMarket contract instance
   getCampusMarketContract(address, runner) {
     return new Contract(address, CAMPUS_MARKET_ABI, runner);

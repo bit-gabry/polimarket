@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keccak256, toUtf8Bytes } from 'ethers';
 import { marketService } from '../services/marketService';
+import { configService } from '../services/configService';
+import { publishDraft } from '../services/publishDraft';
 import { useToast } from '../contexts/ToastContext';
-import { CONTRACT_ADDRESSES, MARKET_STATES } from '../config/constants';
+import { useWeb3 } from '../contexts/Web3Context';
+import { MARKET_STATES } from '../config/constants';
 import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { MarketCard } from '../components/markets/MarketCard';
 import { Card } from '../components/common/Card';
@@ -23,6 +26,7 @@ const toIsoDate = (days) => new Date(Date.now() + days * 864e5).toISOString().sl
 export function CreateMarketPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { account, signer } = useWeb3();
 
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState('');
@@ -30,7 +34,8 @@ export function CreateMarketPage() {
   const [description, setDescription] = useState('');
   const [metric, setMetric] = useState('');
   const [thresholdPct, setThresholdPct] = useState('70');
-  const [distribution, setDistribution] = useState('Proporzionale al pool');
+  // the only payout strategy allow-listed on the MarketFactory
+  const distribution = 'Parimutuel (proporzionale al pool)';
   const [deadline, setDeadline] = useState(() => toIsoDate(7));
   const [trialStart, setTrialStart] = useState(() => toIsoDate(9));
   const [trialEnd, setTrialEnd] = useState(() => toIsoDate(23));
@@ -77,22 +82,37 @@ export function CreateMarketPage() {
       return;
     }
 
+    if (!signer || !account) {
+      setError('Collega il wallet del rappresentante: la pubblicazione va firmata on-chain.');
+      return;
+    }
+
     setIsSubmitting(true);
+    let draft = null;
     try {
-      await marketService.createMarketDraft({
+      // 1. off-chain draft: the backend computes the metadata hash
+      const { parimutuelStrategy } = await configService.get();
+      ({ draft } = await marketService.createMarketDraft({
         title,
         description,
         target_threshold: targetThreshold,
-        strategy_address: CONTRACT_ADDRESSES.PARIMUTUEL_STRATEGY,
+        strategy_address: parimutuelStrategy,
         deadline: new Date(deadlineTs).toISOString(),
         trial_start: new Date(startTs).toISOString(),
         trial_end: new Date(endTs).toISOString(),
         resolution_deadline: new Date(resTs).toISOString(),
-      });
-      showToast('Bozza proposta salvata · pronta per firma on-chain');
+      }));
+      // 2. on-chain market, signed by the representative's wallet
+      await publishDraft(draft, { signer, account });
+      showToast('Mercato pubblicato on-chain · comparirà nel catalogo tra pochi secondi');
       navigate('/markets');
     } catch (err) {
-      setError(err.message || 'Impossibile salvare la proposta (backend non connesso).');
+      const reason = err.reason || err.shortMessage || err.message;
+      setError(
+        draft
+          ? `Bozza salvata, ma la pubblicazione on-chain non è riuscita (${reason}). Puoi riprovare dal Profilo.`
+          : reason || 'Impossibile salvare la proposta.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -274,14 +294,9 @@ export function CreateMarketPage() {
                 </div>
                 <div>
                   <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Modalità distribuzione</label>
-                  <select
-                    value={distribution}
-                    onChange={(e) => setDistribution(e.target.value)}
-                    className="w-full h-[43px] px-3 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
-                  >
-                    <option>Proporzionale al pool</option>
-                    <option>Quote fisse 1:1</option>
-                  </select>
+                  <div className="w-full h-[43px] px-3 flex items-center text-[14.5px] bg-surface-subtle border border-line border-b-2 rounded-control text-ink-2">
+                    {distribution}
+                  </div>
                 </div>
               </div>
 
@@ -412,6 +427,12 @@ export function CreateMarketPage() {
                   <b className="font-mono text-ink text-xs">{computedHash.slice(0, 16)}…</b>
                 </div>
               </div>
+
+              <p className="text-xs text-ink-3">
+                {account
+                  ? `La pubblicazione salva la bozza e poi chiede al wallet ${account.slice(0, 6)}…${account.slice(-4)} di firmare createMarket().`
+                  : 'Collega il wallet del rappresentante (abilitato on-chain) per firmare la pubblicazione.'}
+              </p>
 
               <div className="flex items-center justify-between pt-4 border-t border-line">
                 <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(3)}>
