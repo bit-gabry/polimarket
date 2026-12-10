@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+import { JWT_SECRET } from '../config/security.js';
 
 // Verify Bearer JWT and attach user payload
 export function requireAuth(req, res, next) {

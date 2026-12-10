@@ -13,9 +13,9 @@ import {
 } from '../repositories/index.js';
 import { getRedis, siweNonceKey, SIWE_NONCE_TTL } from '../redis/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { CHAIN_ID, JWT_SECRET, MIN_PASSWORD_LENGTH, SIWE_DOMAINS } from '../config/security.js';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -55,8 +55,13 @@ function extractOptionalUserId(req) {
   }
 }
 
+const unauthorized = (message) => Object.assign(new Error(message), { status: 401 });
+
 async function verifySiwePayload(message, signature, expectedUserId = null) {
   const siweMessage = new SiweMessage(message);
+  // A signature obtained by another site, or for another chain, is not valid here
+  if (!SIWE_DOMAINS.includes(siweMessage.domain)) throw unauthorized('SIWE message issued for another domain');
+  if (Number(siweMessage.chainId) !== CHAIN_ID) throw unauthorized(`SIWE message must be signed for chain ${CHAIN_ID}`);
   const key = siweNonceKey(siweMessage.nonce);
   const raw = await getRedis().getdel(key);
   if (!raw) throw Object.assign(new Error('Invalid or expired nonce'), { status: 401 });
@@ -72,15 +77,19 @@ async function verifySiwePayload(message, signature, expectedUserId = null) {
     throw Object.assign(new Error('Nonce does not belong to the active user session'), { status: 401 });
   }
 
-  const { data } = await siweMessage.verify({ signature, nonce: siweMessage.nonce });
+  const { data } = await siweMessage.verify({ signature, nonce: siweMessage.nonce, domain: siweMessage.domain });
   return data.address.toLowerCase();
 }
 
 // Register institutional student account
 router.post('/register', async (req, res) => {
-  const { first_name, last_name, student_id, email, password } = req.body;
-  if (!first_name || !last_name || !student_id || !email || !password) {
+  const { first_name, last_name, student_id, email, password } = req.body ?? {};
+  const fields = [first_name, last_name, student_id, email, password];
+  if (fields.some((v) => typeof v !== 'string' || !v.trim())) {
     return res.status(400).json({ error: 'Missing required registration fields' });
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long` });
   }
 
   try {
@@ -102,8 +111,10 @@ router.post('/register', async (req, res) => {
 
 // Login with institutional email and password
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+  const { email, password } = req.body ?? {};
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
 
   try {
     const user = await findUserByEmail(email.trim());

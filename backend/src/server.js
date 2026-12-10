@@ -10,6 +10,7 @@ import {
   subscribeMarketEvents,
   forwardToSocketIo,
 } from './redis/index.js';
+import { FRONTEND_ORIGINS } from './config/security.js';
 
 // 5001, not 5000: on macOS port 5000 is taken by the AirPlay Receiver
 const PORT = Number(process.env.PORT) || 5001;
@@ -20,7 +21,7 @@ async function start() {
 
   const server = http.createServer(app);
   const io = new SocketIOServer(server, {
-    cors: { origin: '*' },
+    cors: { origin: FRONTEND_ORIGINS },
   });
 
   io.on('connection', (socket) => {
