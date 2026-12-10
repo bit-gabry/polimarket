@@ -13,6 +13,7 @@ import {
 import { readOddsMany, readOddsOrLoad } from '../redis/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { allowedStrategies } from '../config/chain.js';
+import { MARKET_CATEGORIES, DEFAULT_CATEGORY, isMarketCategory } from '../config/categories.js';
 
 const router = Router();
 const VALID_STATES = new Set(['OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
@@ -48,7 +49,7 @@ function computeMetadataHash({ title, description, targetThreshold }) {
 
 // List deployed markets with optional state/search filters and pipelined Redis odds
 router.get('/', async (req, res) => {
-  const { state, search, limit, offset } = req.query;
+  const { state, search, category, limit, offset } = req.query;
   const states = state
     ? String(state)
         .split(',')
@@ -58,6 +59,10 @@ router.get('/', async (req, res) => {
 
   if (states?.some((s) => !VALID_STATES.has(s))) {
     return res.status(400).json({ error: 'Invalid state filter' });
+  }
+
+  if (category !== undefined && !isMarketCategory(category)) {
+    return res.status(400).json({ error: `category must be one of: ${MARKET_CATEGORIES.join(', ')}` });
   }
 
   const pageSize = intParam(limit, 20, MAX_PAGE_SIZE);
@@ -70,6 +75,7 @@ router.get('/', async (req, res) => {
     const markets = await listMarkets({
       states,
       search: search ? String(search) : undefined,
+      category,
       limit: pageSize,
       offset: skip,
     });
@@ -147,6 +153,7 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
     title,
     description,
     target_threshold,
+    category = DEFAULT_CATEGORY,
     strategy_address,
     deadline,
     trial_start,
@@ -163,6 +170,9 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
   }
   if (text(title).length > 200) {
     return res.status(400).json({ error: 'title must be at most 200 characters' });
+  }
+  if (!isMarketCategory(category)) {
+    return res.status(400).json({ error: `category must be one of: ${MARKET_CATEGORIES.join(', ')}` });
   }
 
   const strategy = text(strategy_address);
@@ -197,6 +207,7 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
       title: title.trim(),
       description: description.trim(),
       targetThreshold: threshold,
+      category,
       metadataHash,
       strategyAddress: strategy,
       deadline: deadlineAt,
