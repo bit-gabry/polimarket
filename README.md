@@ -21,6 +21,11 @@ docker compose logs -f ingestion keeper
 | `backend` | REST API and Socket.IO gateway on `localhost:5001` (5000 is taken by AirPlay on macOS) |
 | `frontend` | web app on `localhost` (port 80) |
 
+API security settings (in `.env`, all optional on the local stack):
+`JWT_SECRET` (at least 32 characters; when empty the API generates a random one
+at every start, so sessions end on restart), `FRONTEND_ORIGINS` (origins allowed
+by CORS and by Sign-In with Ethereum) and `CHAIN_ID` (31337 on Hardhat).
+
 Local accounts (public Hardhat keys, never use them on a real network): admin
 #0, oracles #1-#3, Keeper #19.
 
