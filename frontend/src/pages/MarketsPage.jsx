@@ -245,7 +245,7 @@ export function MarketsPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Ordina mercati"
-              className="h-9 pl-3.5 pr-8 border border-line border-b-2 rounded-control bg-surface appearance-none text-[13.5px] font-semibold text-ink cursor-pointer hover:border-line-strong"
+              className="h-9 pl-3.5 pr-8 border border-line border-b-2 rounded-control bg-surface appearance-none text-[13.5px] font-semibold text-ink cursor-pointer transition-all duration-200 hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
             >
               <option value="liquidity">Più liquidi</option>
               <option value="probability">Più probabili</option>
