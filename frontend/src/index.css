@@ -111,3 +111,70 @@
   0% { background-color: #FDECEC; color: #B91C1C; }
   100% { background-color: transparent; }
 }
+
+/* Auth screens: soft moving background orbs, no extra assets. */
+@keyframes authFloatOne {
+  0%, 100% { transform: translate3d(-6%, -4%, 0) scale(1); }
+  50% { transform: translate3d(8%, 6%, 0) scale(1.12); }
+}
+
+@keyframes authFloatTwo {
+  0%, 100% { transform: translate3d(6%, 5%, 0) scale(1.05); }
+  50% { transform: translate3d(-7%, -6%, 0) scale(0.92); }
+}
+
+@keyframes authFloatThree {
+  0%, 100% { transform: translate3d(0, 8%, 0) scale(0.95); }
+  50% { transform: translate3d(-5%, -8%, 0) scale(1.1); }
+}
+
+.auth-bg {
+  background-image:
+    linear-gradient(to right, rgba(19, 37, 68, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(19, 37, 68, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at center, #000 35%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at center, #000 35%, transparent 78%);
+}
+
+.auth-orb {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.auth-orb-brand {
+  width: 460px;
+  height: 460px;
+  top: -140px;
+  left: -110px;
+  background: radial-gradient(circle, rgba(29, 91, 214, 0.55), transparent 68%);
+  animation: authFloatOne 18s var(--ease-out) infinite;
+}
+
+.auth-orb-favor {
+  width: 380px;
+  height: 380px;
+  right: -120px;
+  bottom: -120px;
+  background: radial-gradient(circle, rgba(21, 128, 61, 0.38), transparent 68%);
+  animation: authFloatTwo 22s var(--ease-out) infinite;
+}
+
+.auth-orb-accent {
+  width: 300px;
+  height: 300px;
+  right: 10%;
+  top: -90px;
+  background: radial-gradient(circle, rgba(19, 37, 68, 0.3), transparent 70%);
+  animation: authFloatThree 26s var(--ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb {
+    animation: none;
+  }
+}
