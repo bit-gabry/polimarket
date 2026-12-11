@@ -12,14 +12,12 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [portfolio, setPortfolio] = useState([]);
-  const [drafts, setDrafts] = useState([]);
   const [token, setToken] = useState(() => localStorage.getItem('pm_auth_token'));
   const [isLoading, setIsLoading] = useState(true);
 
   const clearSession = () => {
     setUser(null);
     setPortfolio([]);
-    setDrafts([]);
   };
 
   // Sync token from localStorage on mount and check profile
@@ -31,11 +29,10 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        // GET /users/me responds with { user, portfolio, drafts }
+        // GET /users/me responds with { user, portfolio }
         const profile = await authService.getProfile();
         setUser(profile.user);
         setPortfolio(profile.portfolio || []);
-        setDrafts(profile.drafts || []);
       } catch (err) {
         console.warn('Failed to restore session profile:', err);
         setToken(null);
@@ -125,7 +122,6 @@ export function AuthProvider({ children }) {
       const profile = await authService.getProfile();
       setUser(profile.user);
       setPortfolio(profile.portfolio || []);
-      setDrafts(profile.drafts || []);
       return profile;
     } catch (err) {
       console.error('Failed to refresh profile:', err);
@@ -135,7 +131,6 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     portfolio,
-    drafts,
     token,
     role: user?.role || 'STUDENT',
     isAuthenticated: !!token && !!user,
