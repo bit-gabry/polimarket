@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
-import { POLIBA_DEPARTMENTS } from '../config/categories';
+import { DEPARTMENTS } from '../config/categories';
+import { signSiwe } from '../utils/siwe';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/Icons';
 
 const STEPS = [
-  [1, '1. Identità PoliBa'],
+  [1, '1. Identità'],
   [2, '2. Sicurezza'],
   [3, '3. Wallet Web3'],
 ];
@@ -20,8 +21,14 @@ const WALLETS = [
   ['RB', 'Rabby'],
 ];
 
+const ROLES = [
+  ['STUDENT', 'Studente'],
+  ['REPRESENTATIVE', 'Rappresentante'],
+  ['ORACLE_ADMIN', 'Oracle'],
+];
+
 export function RegisterPage() {
-  const { register, signInWithEthereum } = useAuth();
+  const { register } = useAuth();
   const { connectWallet } = useWeb3();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -31,13 +38,13 @@ export function RegisterPage() {
   const [lastName, setLastName] = useState('');
   const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
-  const [department, setDepartment] = useState(POLIBA_DEPARTMENTS[0]);
+  const [department, setDepartment] = useState(DEPARTMENTS[0]);
+  const [role, setRole] = useState('STUDENT');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [walletChoice, setWalletChoice] = useState('MM');
   const [isLoading, setIsLoading] = useState(false);
-  const [accountCreated, setAccountCreated] = useState(false);
   const [error, setError] = useState(null);
 
   const handleNextStep1 = () => {
@@ -60,48 +67,42 @@ export function RegisterPage() {
       return;
     }
     if (!acceptedTerms) {
-      setError('Accetta il regolamento PoliBa per proseguire.');
+      setError('Accetta il regolamento delle prove policy per proseguire.');
       return;
     }
     setStep(3);
   };
 
-  const submitRegistration = async (withWallet) => {
+  const handleRegister = async () => {
     setIsLoading(true);
     setError(null);
-    let created = accountCreated;
     try {
-      if (!created) {
-        await register({
-          email,
-          password,
-          firstName,
-          lastName,
-          studentId,
-        });
-        created = true;
-        setAccountCreated(true);
+      // Registration is mandatory with a wallet: connect the chosen provider,
+      // prove ownership with SIWE, then create the account and the pairing in
+      // one request. If the wallet is already registered the backend refuses.
+      // Always connect the selected provider: the browser may inject another
+      // wallet by default (e.g. MetaMask when the user picks Rabby).
+      const connected = await connectWallet(walletChoice);
+      if (!connected?.account || !connected?.signer) {
+        throw new Error('Wallet non connesso. Autorizza la connessione per firmare la verifica.');
       }
-
-      if (withWallet) {
-        // Always connect the selected provider: the browser may inject another
-        // wallet by default (e.g. MetaMask when the user picks Rabby).
-        const connected = await connectWallet(walletChoice);
-        if (!connected?.account || !connected?.signer) {
-          throw new Error('Wallet non connesso. Autorizza la connessione per firmare la verifica.');
-        }
-        await signInWithEthereum(connected.account, connected.signer);
-      }
-
-      showToast(withWallet ? 'Account creato e wallet collegato' : 'Account PoliBa creato con successo');
+      const proof = await signSiwe(connected.account, connected.signer, { anonymous: true });
+      await register({
+        email,
+        password,
+        firstName,
+        lastName,
+        studentId,
+        role,
+        department,
+        walletAddress: proof.account,
+        siweMessage: proof.message,
+        siweSignature: proof.signature,
+      });
+      showToast('Account creato e wallet collegato');
       navigate('/markets');
     } catch (err) {
-      const message = err?.message || 'Registrazione non riuscita.';
-      setError(
-        created
-          ? `Account creato, ma il wallet non è stato collegato: ${message} Puoi riprovare o collegarlo dal profilo.`
-          : message
-      );
+      setError(err?.message || 'Registrazione non riuscita.');
     } finally {
       setIsLoading(false);
     }
@@ -156,7 +157,7 @@ export function RegisterPage() {
               Identità universitaria
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 1 di 3 · Verifica l&apos;appartenenza al Politecnico di Bari
+              Passaggio 1 di 3 · Dati anagrafici e affiliazione
             </p>
           </div>
 
@@ -195,15 +196,16 @@ export function RegisterPage() {
               />
             </div>
             <div>
-              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Ruolo</label>
-              {/* every account starts as STUDENT: representatives and oracles
-                  are appointed by the administration (backend/scripts/admin.js) */}
-              <div
-                title="Rappresentanti e membri Oracle sono abilitati dall'amministrazione"
-                className="w-full h-[43px] px-3 flex items-center text-[14px] bg-surface-subtle border border-line border-b-2 rounded-control text-ink-2"
+              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Dipartimento</label>
+              <select
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                className="w-full h-[43px] px-3 text-[14px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
               >
-                Studente
-              </div>
+                {DEPARTMENTS.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -213,27 +215,23 @@ export function RegisterPage() {
             </label>
             <input
               type="email"
-              placeholder="nome.cognome@studenti.poliba.it"
+              placeholder="nome.cognome@email.it"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
             />
-            <p className="text-xs text-ink-3 mt-1.5">
-              Sono ammessi indirizzi <b className="text-ink-2">@poliba.it</b> e <b className="text-ink-2">@studenti.poliba.it</b>
-            </p>
+            <p className="text-xs text-ink-3 mt-1.5">Inserisci un indirizzo email valido.</p>
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
-              Dipartimento PoliBa
-            </label>
+            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Ruolo</label>
             <select
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
               className="w-full h-[43px] px-3 text-[14px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
             >
-              {POLIBA_DEPARTMENTS.map((d) => (
-                <option key={d} value={d}>{d}</option>
+              {ROLES.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
               ))}
             </select>
           </div>
@@ -284,9 +282,7 @@ export function RegisterPage() {
               onChange={(e) => setAcceptedTerms(e.target.checked)}
               className="mt-1 accent-brand-500"
             />
-            <span>
-              Accetto il regolamento delle prove policy del Politecnico di Bari.
-            </span>
+            <span>Accetto il regolamento delle prove policy.</span>
           </label>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5 pt-1">
@@ -307,7 +303,7 @@ export function RegisterPage() {
               Collega il wallet Web3
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 3 di 3 · Necessario per puntare e riscuotere le vincite
+              Passaggio 3 di 3 · Obbligatorio: il wallet viene associato al profilo con una firma
             </p>
           </div>
 
@@ -340,6 +336,10 @@ export function RegisterPage() {
             ))}
           </div>
 
+          <p className="text-xs text-ink-3">
+            Se il wallet è già registrato su un altro account, la creazione viene bloccata.
+          </p>
+
           <div className="grid grid-cols-[auto_1fr] gap-2.5">
             <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
               Indietro
@@ -348,20 +348,11 @@ export function RegisterPage() {
               variant="accent"
               icon={ShieldIcon}
               isLoading={isLoading}
-              onClick={() => submitRegistration(true)}
+              onClick={handleRegister}
             >
-              Firma SIWE e completa
+              Firma e registrati
             </Button>
           </div>
-
-          <Button
-            variant="ghost"
-            className="w-full border border-line"
-            disabled={isLoading}
-            onClick={() => submitRegistration(false)}
-          >
-            Salta per ora e collega dopo
-          </Button>
         </div>
       )}
     </div>
