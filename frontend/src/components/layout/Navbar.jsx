@@ -84,9 +84,6 @@ export function Navbar() {
           <span className="font-display text-[21px] font-bold tracking-tight text-primary leading-none">
             PoliMarket
           </span>
-          <span className="hidden sm:inline-block font-mono text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-pill bg-brand-50 text-brand-500 border border-brand-100">
-            POLIBA
-          </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-1.5">
@@ -117,7 +114,7 @@ export function Navbar() {
               <input
                 ref={searchRef}
                 type="text"
-                placeholder="Cerca mercato PoliBa…"
+                placeholder="Cerca mercato…"
                 value={searchVal}
                 onChange={handleSearchChange}
                 className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
@@ -135,7 +132,7 @@ export function Navbar() {
               className="hidden sm:inline-flex items-center gap-1.5 h-[39px] px-3 rounded-control text-xs font-bold bg-against-light text-against border border-against-border border-b-2 hover:bg-against hover:text-surface transition-colors"
             >
               <AlertTriangleIcon className="w-3.5 h-3.5" />
-              Passa a Hardhat
+              Passa alla rete locale
             </button>
           )}
 

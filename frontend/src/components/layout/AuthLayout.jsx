@@ -18,12 +18,9 @@ export function AuthLayout() {
           <span className="font-display text-[21px] font-bold tracking-tight text-primary leading-none">
             PoliMarket
           </span>
-          <span className="font-mono text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-pill bg-brand-50 text-brand-500 border border-brand-100">
-            POLIBA
-          </span>
         </Link>
         <span className="font-mono text-[11.5px] font-bold tracking-wider uppercase text-ink-3 text-center">
-          Prediction Market Sperimentale · Politecnico di Bari
+          Prediction Market Sperimentale
         </span>
       </div>
 
@@ -34,7 +31,7 @@ export function AuthLayout() {
       </main>
 
       <footer className="text-center text-[12.5px] text-ink-3">
-        Governance partecipativa e verifica policy · Politecnico di Bari · Rete Hardhat
+        Governance partecipativa e verifica policy · Rete locale
       </footer>
     </div>
   );

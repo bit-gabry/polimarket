@@ -133,7 +133,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       {step === 2 && (
         <div className="space-y-4">
           <div className="bg-canvas border border-line rounded-control p-3 font-mono text-xs text-ink-2 whitespace-pre-wrap break-all leading-relaxed">
-            {`${window.location.host} richiede la firma:\n\naccount: ${user?.email || 'Studente PoliBa'}\nwallet: ${account || 'Non connesso'}\nchainId: ${chainId || NETWORKS.HARDHAT.chainId}`}
+            {`${window.location.host} richiede la firma:\n\naccount: ${user?.email || 'Utente'}\nwallet: ${account || 'Non connesso'}\nchainId: ${chainId || NETWORKS.HARDHAT.chainId}`}
           </div>
           <Button
             variant="accent"
@@ -156,7 +156,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
             <CheckIcon className="w-6 h-6" />
           </div>
           <p className="text-sm text-ink-2">
-            <span className="font-mono font-bold text-ink">{formatEthAddress(account)}</span> è collegato al tuo profilo PoliBa.
+            <span className="font-mono font-bold text-ink">{formatEthAddress(account)}</span> è collegato al tuo profilo.
           </p>
           <Button variant="primary" className="w-full" onClick={handleDone}>
             Continua
