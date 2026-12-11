@@ -78,7 +78,7 @@ export function ProfilePage() {
   const fullName =
     user?.firstName && user?.lastName
       ? `${user.firstName} ${user.lastName}`
-      : user?.email?.split('@')[0] || 'Utente PoliBa';
+      : user?.email?.split('@')[0] || 'Utente';
   const initials =
     user?.firstName && user?.lastName
       ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
@@ -250,7 +250,6 @@ export function ProfilePage() {
               {walletBalance} ETH
             </div>
           </div>
-          <Badge variant="cat">Hardhat</Badge>
         </div>
         <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
       </Card>
@@ -368,7 +367,7 @@ export function ProfilePage() {
             <div className="py-12 px-5 text-center">
               <div className="font-bold text-primary">Nessuna posizione attiva</div>
               <p className="text-xs text-ink-3 mt-1">
-                Esplora i mercati aperti del Politecnico per registrare la tua prossima previsione.
+                Esplora i mercati aperti per registrare la tua prossima previsione.
               </p>
             </div>
           )

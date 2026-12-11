@@ -63,7 +63,7 @@ export function LiveTicker() {
               : 'bg-ink-3'
           }`}
         />
-        <span>LIVE CAMPUS</span>
+        <span>LIVE</span>
       </div>
 
       <div className="flex-1 overflow-hidden h-full flex items-center">
@@ -74,9 +74,7 @@ export function LiveTicker() {
           </div>
         ) : (
           <div className="px-5 text-xs text-surface-subtle/80 font-mono truncate">
-            {isConnected
-              ? 'In ascolto degli eventi on-chain su Politecnico di Bari · Hardhat Localhost'
-              : 'PoliMarket PoliBa · Prediction Market Governance Universitaria'}
+            Non ci sono mercati attivi
           </div>
         )}
       </div>
