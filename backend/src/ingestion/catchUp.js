@@ -78,10 +78,12 @@ export async function syncOnce({
 export function startIngestion({
   pollIntervalMs = 12_000,
   maxBackoffMs = 5 * 60_000,
+  heartbeatMs = 60_000,
   logger = console,
   ...deps
 }) {
   let stopped = false;
+  let lastLog = -Infinity;
   let timer = null;
   let wake = null;
   let failures = 0;
@@ -97,8 +99,15 @@ export function startIngestion({
       try {
         const s = await syncOnce(deps);
         failures = 0;
-        if (s.ranges > 0) {
-          logger.info(`[ingestion] blocks ${s.fromBlock}-${s.toBlock}: ${s.events} events in ${s.ranges} ranges`);
+        // ranges with events are always logged; empty ones only as a heartbeat,
+        // otherwise a chain with one block per second fills the logs
+        if (s.ranges > 0 && (s.events > 0 || Date.now() - lastLog >= heartbeatMs)) {
+          logger.info(
+            s.events > 0
+              ? `[ingestion] blocks ${s.fromBlock}-${s.toBlock}: ${s.events} events in ${s.ranges} ranges`
+              : `[ingestion] synced up to block ${s.toBlock}, no new events`,
+          );
+          lastLog = Date.now();
         }
       } catch (err) {
         failures += 1;
