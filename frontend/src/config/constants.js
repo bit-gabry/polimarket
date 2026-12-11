@@ -38,10 +38,11 @@ export const CONTRACT_ADDRESSES = {
 };
 
 // The backend mounts its routes at the origin root (/auth, /markets, ...) and
-// listens on port 5000, so the frontend has to target that origin directly.
+// listens on port 5001 (5000 is taken by the AirPlay Receiver on macOS), so
+// the frontend has to target that origin directly.
 const BACKEND_HOST =
   typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
-const BACKEND_ORIGIN = `http://${BACKEND_HOST}:5000`;
+const BACKEND_ORIGIN = `http://${BACKEND_HOST}:5001`;
 
 export const API_BASE_URL = BACKEND_ORIGIN;
 

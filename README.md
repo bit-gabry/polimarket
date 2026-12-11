@@ -18,7 +18,8 @@ docker compose logs -f ingestion keeper
 | `ingestion` | chain → PostgreSQL → Redis odds, `market-events`, Keeper jobs |
 | `keeper` | closes markets after the deadline, cancels them after the resolution timeout |
 | `adminer`, `redis-commander` | database and Redis UIs on ports 8080 and 8081 |
-| `backend`, `frontend` | API gateway and web app, in the `api` profile: off until the API entry point is merged (`docker compose --profile api up -d`) |
+| `backend` | REST API and Socket.IO gateway on `localhost:5001` (5000 is taken by AirPlay on macOS) |
+| `frontend` | web app on `localhost` (port 80) |
 
 Local accounts (public Hardhat keys, never use them on a real network): admin
 #0, oracles #1-#3, Keeper #19.

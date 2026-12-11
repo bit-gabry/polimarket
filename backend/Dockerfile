@@ -12,6 +12,6 @@ ENV NODE_ENV=production
 
 USER node
 
-EXPOSE 5000
+EXPOSE 5001
 
 CMD ["node", "src/server.js"]
