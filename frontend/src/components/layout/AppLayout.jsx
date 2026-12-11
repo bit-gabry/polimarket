@@ -2,7 +2,6 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { LiveTicker } from './LiveTicker';
 import { Navbar } from './Navbar';
-import { Footer } from './Footer';
 
 export function AppLayout() {
   return (
@@ -14,7 +13,6 @@ export function AppLayout() {
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-7 py-8">
         <Outlet />
       </main>
-      <Footer />
     </div>
   );
 }
