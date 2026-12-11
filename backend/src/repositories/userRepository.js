@@ -136,3 +136,17 @@ export async function setUserRole(userId, role, db = pool) {
   ]);
   return mapUser(rows[0]);
 }
+
+/**
+ * Users with the given role, ordered by last name (oracle page: representatives
+ * to approve on-chain).
+ * @param {UserRole} role
+ * @returns {Promise<User[]>}
+ */
+export async function listUsersByRole(role, db = pool) {
+  const { rows } = await db.query(
+    `SELECT ${COLUMNS} FROM users WHERE role = $1 ORDER BY last_name, first_name, id`,
+    [role],
+  );
+  return rows.map(mapUser);
+}

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { findUserById, listMarketsForOracle } from '../repositories/index.js';
+import { findUserById, listMarketsForOracle, listUsersByRole, toPublicUser } from '../repositories/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -22,6 +22,21 @@ router.get('/markets', requireAuth, requireRole('ORACLE_ADMIN'), async (req, res
 
     const markets = await listMarketsForOracle(user.walletAddress, { states });
     res.json({ markets });
+  } catch {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// List the accounts registered as representatives, with their paired wallet:
+// an oracle approves them by adding the wallet to the MarketFactory whitelist
+router.get('/representatives', requireAuth, requireRole('ORACLE_ADMIN'), async (_req, res) => {
+  try {
+    const users = await listUsersByRole('REPRESENTATIVE');
+    const representatives = users.map((user) => {
+      const { id, firstName, lastName, studentId, email, department, walletAddress, createdAt } = toPublicUser(user);
+      return { id, firstName, lastName, studentId, email, department, walletAddress, createdAt };
+    });
+    res.json({ representatives });
   } catch {
     res.status(500).json({ error: 'Internal server error' });
   }
