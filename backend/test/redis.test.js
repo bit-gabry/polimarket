@@ -119,7 +119,11 @@ describe('market events', () => {
     const io = { to: (room) => ({ emit: (name, data) => sent.push({ room, name, data }) }) };
     const event = r.createMarketEvent('market:stateChanged', source, { state: 'PENDING' });
     r.forwardToSocketIo(io)(event);
-    assert.deepEqual(sent, [{ room: 'market:12', name: 'market:stateChanged', data: { state: 'PENDING' } }]);
+    assert.deepEqual(sent, [{
+      room: 'market:12',
+      name: 'market:stateChanged',
+      data: { state: 'PENDING', marketId: '12', txHash: TX, blockNumber: 7123456 },
+    }]);
   });
 });
 
