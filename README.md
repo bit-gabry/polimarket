@@ -1,77 +1,405 @@
-# polimarket
-SAPD Group 1
+# PoliMarket
 
-## Local stack
+Prediction market per la governance partecipativa del Politecnico di Bari.
+L'intera applicazione gira su una **rete Hardhat locale** (chainId `31337`):
+nessun servizio esterno, nessuna chiave reale, nessun deploy su Sepolia.
+
+```
+Browser (http://localhost)
+   │  SPA React  ──────────────►  API REST + Socket.IO  (http://localhost:5001)
+   │                                   │            │
+   │                                   ▼            ▼
+   │                              PostgreSQL      Redis
+   │                              (read model)   (odds, coda Keeper)
+   │
+   └── wallet EIP-1193 ───────►  Hardhat node (http://localhost:8545)
+                                       ▲
+                          contratti deployati una volta
+                                       ▲
+                         ingestion ────┘  chain → PostgreSQL/Redis
+                         keeper    ──────  chiude i mercati scaduti
+```
+
+---
+
+## 1. Prerequisiti
+
+- **Docker Desktop** (Windows/macOS) oppure Docker Engine + Compose v2 (Linux).
+- Almeno **4 GB di RAM** liberi per Docker.
+- Un wallet browser compatibile EIP-1193 per le transazioni:
+  MetaMask, Rabby o Coinbase Wallet. Serve solo per firmare; la consultazione
+  dell'app funziona anche senza wallet.
+- **Node.js non è richiesto sull'host**: build, test e migrazioni girano nei
+  container.
+
+Porte usate (devono essere libere):
+
+| Porta | Servizio |
+| --- | --- |
+| `80` | frontend (`http://localhost`) |
+| `5001` | API REST + Socket.IO |
+| `8545` | nodo Hardhat (RPC) |
+| `5432` | PostgreSQL |
+| `6379` | Redis |
+| `8080` | Adminer (UI PostgreSQL) |
+| `8081` | Redis Commander (UI Redis) |
+| `5050` | pgAdmin |
+
+---
+
+## 2. Avvio da zero
+
+Da qualunque macchina con Docker:
 
 ```bash
+git clone <url-del-repository> polimarket
+cd polimarket
+
+# build di tutte le immagini e avvio dello stack
 docker compose up -d --build
-docker compose ps                      # contracts and migrate: exited (0)
-docker compose logs -f ingestion keeper
+
+# i one-shot devono risultare Exited (0)
+docker compose ps
 ```
 
-| Service | Role |
-| --- | --- |
-| `postgres`, `redis` | read model, odds cache, Pub/Sub, Keeper queue |
-| `blockchain` | Hardhat node on `localhost:8545` (chainId 31337), one block per second |
-| `contracts` | one-shot: deploys the contracts once (`blockchain/scripts/deploy-local.js`) |
-| `migrate` | one-shot: database migrations |
-| `ingestion` | chain → PostgreSQL → Redis odds, `market-events`, Keeper jobs |
-| `keeper` | closes markets after the deadline, cancels them after the resolution timeout |
-| `adminer`, `redis-commander` | database and Redis UIs on ports 8080 and 8081 |
-| `backend` | REST API and Socket.IO gateway on `localhost:5001` (5000 is taken by AirPlay on macOS) |
-| `frontend` | web app on `localhost` (port 80) |
+Alla prima esecuzione:
 
-API security settings (in `.env`, all optional on the local stack):
-`JWT_SECRET` (at least 32 characters; when empty the API generates a random one
-at every start, so sessions end on restart), `FRONTEND_ORIGINS` (origins allowed
-by CORS and by Sign-In with Ethereum) and `CHAIN_ID` (31337 on Hardhat).
+1. parte il nodo **Hardhat** (`blockchain`, healthcheck su `8545`);
+2. il servizio **contracts** deploya `ParimutuelStrategy` e `MarketFactory`;
+3. **migrate** crea lo schema PostgreSQL;
+4. partono **backend**, **ingestion**, **keeper** e **frontend**.
 
-Local accounts (public Hardhat keys, never use them on a real network): admin
-#0, oracles #1-#3, Keeper #19.
-
-## Accounts and roles
-
-Registration always creates a `STUDENT`. Roles and the on-chain whitelist of
-representatives are set by an administrator with `backend/scripts/admin.js`:
+Controllo rapido:
 
 ```bash
-docker compose exec backend npm run admin -- seed       # demo accounts (password: password123)
+curl http://localhost:5001/health
+# {"status":"ok"}
+
+curl http://localhost:5001/config
+# {"chainId":31337,"marketFactory":"0xe7f1...","parimutuelStrategy":"0x5FbD...","rpcUrl":"http://localhost:8545"}
+```
+
+Poi apri **http://localhost**.
+
+I servizi `contracts` e `migrate` devono terminare con codice `0`; è normale
+che restino nello stato `Exited (0)`. Se `contracts` esce con errore, vedi la
+sezione [Problemi comuni](#9-problemi-comuni).
+
+### Configurazione opzionale (`.env`)
+
+Lo stack funziona senza `.env`: `docker-compose.yaml` contiene già i default
+locali. Per personalizzare, crea un `.env` nella radice (non committarlo):
+
+```dotenv
+POSTGRES_USER=user
+POSTGRES_PASSWORD=password
+POSTGRES_DB=polimarket
+
+PORT=5001
+FRONTEND_PORT=80
+
+# consigliato: evita che le sessioni decadano al riavvio del backend
+# JWT_SECRET=<almeno-32-caratteri>
+```
+
+> La porta del backend è cablata nel bundle frontend (`5001`). Se la cambi,
+> aggiorna anche `frontend/src/config/constants.js` e ricostruisci il frontend.
+
+---
+
+## 3. Dati demo e account
+
+Dopo il primo avvio popola il database con account e ruoli di prova:
+
+```bash
+docker compose exec backend npm run admin -- seed
+```
+
+Lo script crea (solo su Hardhat) questi account, con password
+**`password123`** e wallet già associato:
+
+| Email | Ruolo | Wallet Hardhat | Indirizzo |
+| --- | --- | --- | --- |
+| `oracolo1@poliba.it` | `ORACLE_ADMIN` | #1 | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` |
+| `oracolo2@poliba.it` | `ORACLE_ADMIN` | #2 | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC` |
+| `oracolo3@poliba.it` | `ORACLE_ADMIN` | #3 | `0x90F79bf6EB2c4f870365E785982E1f101E93b906` |
+| `rappresentante@poliba.it` | `REPRESENTATIVE` | #4 | `0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65` |
+| `studente1@poliba.it` | `STUDENT` | #5 | `0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc` |
+| `studente2@poliba.it` | `STUDENT` | #6 | `0x976EA74026E726554dB657fA54763abd0C3a0aa9` |
+
+Il wallet #4 è anche **whitelisted on-chain** come rappresentante, quindi può
+pubblicare mercati.
+
+### Chiavi private di test
+
+Sono le chiavi pubbliche standard di Hardhat. **Non usarle mai su una rete
+reale**: servono solo per importare gli account nel wallet browser.
+
+| # | Uso | Chiave privata |
+| --- | --- | --- |
+| 0 | admin / deployer | `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80` |
+| 1 | oracolo 1 | `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d` |
+| 2 | oracolo 2 | `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a` |
+| 3 | oracolo 3 | `0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6` |
+| 4 | rappresentante | `0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a` |
+| 5 | studente 1 | `0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba` |
+| 6 | studente 2 | `0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e` |
+
+In MetaMask: **Import account → Private key**. Ogni account ha 10.000 ETH di
+test.
+
+### Comandi amministrativi
+
+Registrazione e associazione del wallet sono libere; ruoli e whitelist on-chain
+sono invece decisi dall'amministrazione:
+
+```bash
+# cambia ruolo a un utente già registrato
 docker compose exec backend npm run admin -- set-role <email> ORACLE_ADMIN
-docker compose exec backend npm run admin -- promote-representative <email>   # role + whitelist of the paired wallet
-docker compose exec backend npm run admin -- whitelist <address> [--remove]
+
+# abilita on-chain un indirizzo (l'admin è l'account #0)
+docker compose exec backend npm run admin -- whitelist <address>
+docker compose exec backend npm run admin -- whitelist <address> --remove
+
+# ruolo REPRESENTATIVE + whitelist del wallet già associato all'utente
+docker compose exec backend npm run admin -- promote-representative <email>
 ```
 
-`seed` creates three oracles (`oracolo1-3@poliba.it`, wallets #1-#3, the
-committee of the deployment), a representative (`rappresentante@poliba.it`,
-wallet #4, whitelisted) and two students (`studente1-2@poliba.it`, wallets
-#5-#6). Import those Hardhat keys in MetaMask to use them.
+Dopo un cambio di ruolo l'utente deve **effettuare di nuovo il login**: il
+ruolo è dentro il JWT.
 
-The Hardhat chain lives in memory. After `docker compose down` or a restart
-of `blockchain`, reset the whole stack, otherwise PostgreSQL and Redis still
-describe the old chain (the `contracts` step stops with an error in that case):
+---
 
-```bash
-docker compose down -v && docker compose up -d --build
-```
+## 4. Configurare il wallet (Hardhat)
 
-## End-to-end tests
+L'app prova ad aggiungere/cambiare rete automaticamente alla connessione. In
+alternativa, aggiungi la rete a mano:
 
-With the stack running:
-
-```bash
-cd backend && npm install
-npm run test:e2e                       # about 1.5 minutes
-```
-
-They play every role with the Hardhat accounts and check that PostgreSQL,
-Redis and the Keeper follow the chain, in four markets run in parallel:
-
-| Flow | Checks |
+| Campo | Valore |
 | --- | --- |
-| resolution, test-vector scenarios 0 and 1 | draft linked by metadata hash, odds and multipliers in Redis, close by the Keeper, 2-of-3 quorum, payouts equal to `shared/test-vectors/payouts.json`, losers and double claims rejected, only the dust left, `market-events` messages |
-| no quorum | the Keeper cancels after the resolution deadline, refunds of both sides |
-| empty winning pool | the quorum cancels the market, refund |
+| Network name | `Hardhat Localhost` |
+| RPC URL | `http://127.0.0.1:8545` |
+| Chain ID | `31337` |
+| Currency symbol | `ETH` |
+| Block explorer | *(vuoto)* |
 
-They write to the development database and only run on Hardhat (chainId
-31337). Defaults are the ports published by docker-compose; override them with
-`E2E_RPC_URL`, `E2E_DATABASE_URL`, `E2E_REDIS_URL`.
+Se compare un errore di rete o di firma, verifica che il wallet sia su
+**chainId 31337** e che l'account selezionato sia quello atteso (es. #4 per
+pubblicare un mercato).
+
+---
+
+## 5. Percorso completo nell'interfaccia
+
+### Registrazione e associazione wallet
+
+1. Apri `http://localhost` → vieni reindirizzato a `/login`.
+2. Vai su `/register`, crea un account (email/password, minimo 8 caratteri).
+   Ogni nuovo account nasce `STUDENT`.
+3. Da `/profile` collega il wallet e firma il messaggio **SIWE** per
+   associarlo all'account. L'indirizzo viene normalizzato EIP-55.
+
+### Pubblicare un mercato (rappresentante)
+
+1. Accedi con `rappresentante@poliba.it` / `password123` (o con un utente
+   promosso con `promote-representative`).
+2. Collega il wallet #4.
+3. Vai su `/create`, compila le 4 fasi e premi **Firma e pubblica proposta**.
+4. Il frontend:
+   - crea una **bozza off-chain** (`POST /markets`) con il `metadata_hash`
+     calcolato dal backend;
+   - chiede al wallet di firmare `createMarket(...)` sulla `MarketFactory`.
+5. L'**ingestion** collega il mercato creato alla bozza tramite
+   `metadata_hash` e lo rende visibile in `/markets` in 1–2 secondi.
+
+Se la firma on-chain viene rifiutata, la bozza resta salvata e può essere
+ripubblicata dal Profilo.
+
+### Scommettere, risolvere, riscuotere
+
+1. Apri un mercato da `/markets/:id`.
+2. Con un wallet qualsiasi scegli **A favore** o **Contro** e firma
+   `stakeInFavor()` / `stakeAgainst()`.
+3. Alla scadenza delle puntate il **Keeper** chiama `closeMarket()` da solo
+   (circa 15 s dopo il `deadline`, senza intervento manuale) → stato `PENDING`.
+4. Dopo la fine della prova, **2 oracoli su 3** firmano `attest(...)` →
+   stato `RESOLVED` (o `CANCELLED` se il lato vincente è vuoto).
+5. I vincitori firmano `claim()` per ritirare la vincita; in caso di
+   cancellazione entrambi i lati vengono rimborsati.
+
+> Le date della procedura guidata hanno granularità **giornaliera**, quindi il
+> ciclo completo da UI richiede giorni. Per verificare subito l'intero ciclo
+> (chiusura Keeper, quorum, payout) usa il test end-to-end della sezione 8.
+
+---
+
+## 6. Contratti deployati
+
+Su una chain Hardhat nuova gli indirizzi sono deterministici:
+
+| Contratto | Indirizzo |
+| --- | --- |
+| `MarketFactory` | `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512` |
+| `ParimutuelStrategy` | `0x5FbDB2315678afecb367f032d93F642f64180aa3` |
+| Oracoli (committee) | `0x7099…79C8`, `0x3C44…93BC`, `0x90F7…b906` |
+| Admin / deployer | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` |
+
+La fonte autorevole è `shared/deployments/localhost.json`, montata nei
+container. Il backend la espone con `GET /config`; il frontend non ha più
+indirizzi cablati nel bundle.
+
+Se la chain viene riavviata senza reset dei volumi, `contracts` si ferma e
+chiede un reset completo: è voluto, per non riusare indirizzi di una chain
+diversa.
+
+---
+
+## 7. Comandi operativi
+
+```bash
+# stato e log
+docker compose ps -a
+docker compose logs -f backend ingestion keeper
+
+# reset completo: cancella chain, database e cache
+docker compose down -v
+docker compose up -d --build
+
+# ricostruire solo un servizio
+docker compose up -d --build frontend
+docker compose up -d --build backend
+
+# fermare tutto senza perdere i dati
+docker compose down
+```
+
+Ricorda: **la chain Hardhat vive in memoria**. Un semplice `docker compose
+down` (senza `-v`) e poi `up` riavvia il nodo con una chain vuota mentre
+PostgreSQL/Redis conservano i dati vecchi. Dopo un riavvio del nodo usa sempre
+`down -v`.
+
+---
+
+## 8. Test
+
+Tutto dentro i container, dall'host non serve Node.
+
+### Backend (unit + API)
+
+```bash
+docker compose exec backend npm test
+```
+
+Atteso: **58 pass, 2 skip** (i test di integrazione Redis/PostgreSQL si
+attivano solo con `TEST_REDIS_URL` / `TEST_DATABASE_URL`).
+
+### Contratti Solidity
+
+L'immagine `blockchain` non include la cartella `test`; la si monta al volo.
+Disattiva anche il mining a intervallo, che altera i timestamp nei test:
+
+```bash
+docker compose run --rm --no-deps \
+  -e HARDHAT_MINING_INTERVAL= \
+  -v ./blockchain/test:/app/test:ro \
+  -v ./shared:/shared:ro \
+  blockchain npm test
+```
+
+Atteso: **33 passing**.
+
+### Shared payout mirror
+
+```bash
+docker compose exec backend node --test /shared/payout.test.js
+```
+
+Atteso: **4 pass**.
+
+### End-to-end chain → PostgreSQL → Redis → Keeper
+
+Con lo stack avviato (circa 2 minuti):
+
+```bash
+docker compose exec backend npm run e2e
+```
+
+Crea bozza e mercato on-chain, scommette, attende la chiusura del Keeper, fa
+attestare 2 oracoli su 3, verifica payout e claim:
+
+```
+✅ End-to-end OK: chain → PostgreSQL → Redis → Keeper all aligned
+```
+
+Esiste anche la suite E2E più ampia (`npm run test:e2e`) con mercati in
+parallelo; usa `E2E=1` ed è pensata per l'ambiente di sviluppo.
+
+---
+
+## 9. Problemi comuni
+
+**`contracts` esce con codice 1 / "MarketFactory already deployed"**
+La chain è stata riavviata ma i volumi sono vecchi. Reset completo:
+`docker compose down -v && docker compose up -d --build`.
+
+**`contracts` resta in attesa**
+Il nodo Hardhat non è ancora healthy. Controlla
+`docker compose logs blockchain` e che la porta `8545` sia libera.
+
+**La porta 80 è occupata (macOS/AirPlay, IIS, altro)**
+Imposta `FRONTEND_PORT=8088` nel `.env` e apri `http://localhost:8088`.
+Se cambi la porta, aggiungi l'origine a `FRONTEND_ORIGINS`
+(es. `http://localhost:8088`) per CORS e SIWE.
+
+**Il wallet non si connette / "chain non supportata"**
+Aggiungi manualmente la rete Hardhat (sezione 4) e verifica il chainId
+`31337`. L'app usa EIP-6963: se hai più estensioni, scegli esplicitamente il
+wallet nella modale.
+
+**Errore SIWE "invalid EIP-55 address" o "nonce does not belong…"**
+L'indirizzo deve essere checksummed e il nonce è legato alla sessione. Esci,
+rientra e ripeti l'associazione da `/profile`; non riutilizzare un nonce.
+
+**Sessione scaduta dopo un riavvio del backend**
+Senza `JWT_SECRET` l'API genera un segreto casuale a ogni avvio: rifai il
+login. Per sessioni persistenti imposta `JWT_SECRET` (≥ 32 caratteri).
+
+**Ho creato il mercato on-chain ma non compare**
+Attendi 1–2 s e controlla `docker compose logs -f ingestion`. Se hai resettato
+la chain senza `-v`, l'ingestion sta leggendo una chain diversa da quella nel
+database: reset completo.
+
+**Il mercato non si chiude alla scadenza**
+Il Keeper lavora su tempi reali. Se hai avanzato l'orologio della chain con
+`evm_increaseTime`, la coda BullMQ non avanza: usa il test E2E oppure chiama
+`closeMarket()` dal wallet dopo la scadenza.
+
+---
+
+## 10. Limiti noti
+
+- Solo **Hardhat locale**: la pipeline Docker non supporta Sepolia né altre
+  reti. Gli script opzionali di deploy su Sepolia non fanno parte di questo
+  stack.
+- La chain non è persistente: ogni riavvio del container `blockchain` richiede
+  `docker compose down -v`.
+- Il frontend punta al backend su `<hostname>:5001`; cambiare `PORT` richiede
+  di aggiornare `frontend/src/config/constants.js` e ricostruire.
+- Gli account demo e `seed` funzionano solo su chain Hardhat.
+- Le date della UI sono giornaliere: il ciclo completo "in giornata" si prova
+  con `npm run e2e`, non dalla procedura guidata.
+
+---
+
+## 11. Struttura del repository
+
+| Percorso | Contenuto |
+| --- | --- |
+| `docker-compose.yaml` | stack completo: chain, contratti, DB, cache, API, worker, UI |
+| `blockchain/` | contratti Solidity, test Hardhat, script di deploy |
+| `backend/` | API Express + Socket.IO, migrazioni, ingestion, keeper, script admin |
+| `frontend/` | SPA React (build esbuild) servita da Nginx |
+| `shared/` | ABI, indirizzi deployati e test vector dei payout condivisi |
+
+Documentazione di dettaglio: `frontend/README.md`, `blockchain/scripts/README.md`,
+`shared/README.md`, `backend/src/ingestion/README.md`.
