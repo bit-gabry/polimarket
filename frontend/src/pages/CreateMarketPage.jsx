@@ -96,6 +96,7 @@ export function CreateMarketPage() {
         title,
         description,
         target_threshold: targetThreshold,
+        category,
         strategy_address: parimutuelStrategy,
         deadline: new Date(deadlineTs).toISOString(),
         trial_start: new Date(startTs).toISOString(),

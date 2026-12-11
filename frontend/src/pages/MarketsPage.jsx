@@ -57,8 +57,7 @@ export function MarketsPage() {
         const data = await marketService.getMarkets();
         if (mounted) {
           const list = Array.isArray(data) ? data : data?.markets || [];
-          // The API does not expose a category: use the same default shown by
-          // MarketCard so the sidebar counters and filters stay consistent.
+          // category comes from the draft (default 'studio' in the database)
           setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
         }
       } catch (err) {
