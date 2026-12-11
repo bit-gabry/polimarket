@@ -19,6 +19,7 @@ transaction, and the applied ones are recorded in the `pgmigrations` table.
 | `…_create-markets` | `markets`, `market_oracles` |
 | `…_create-chain-events` | `stakes`, `claims`, `oracle_logs`, view `market_pool_totals` |
 | `…_create-sync-state` | `sync_state` (block checkpoint) |
+| `…_add-draft-category` | `drafts.category` (catalogue category, off-chain only) |
 
 ### Running
 

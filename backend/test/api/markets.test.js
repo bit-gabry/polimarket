@@ -117,6 +117,40 @@ describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL a
     }
   });
 
+  test('POST /markets stores the category and GET /markets filters by it', async () => {
+    const plain = await call('POST', '/markets', { body: draft() });
+    assert.equal(plain.json.draft.category, 'studio', 'default category');
+    const mensa = await call('POST', '/markets', { body: draft({ category: 'mensa' }) });
+    assert.equal(mensa.status, 201);
+    assert.equal(mensa.json.draft.category, 'mensa');
+    for (const category of ['cucina', 42, '']) {
+      assert.equal((await call('POST', '/markets', { body: draft({ category }) })).status, 400, String(category));
+    }
+
+    // project the mensa draft as a deployed market, as the ingestion would
+    const d = mensa.json.draft;
+    const marketAddress = `0x${tag.replace(/\D/g, '').slice(-12).padStart(40, 'c')}`;
+    await repo.createMarketFromEvent({
+      marketAddress,
+      creator: '0x' + 'a'.repeat(40),
+      metadataHash: d.metadataHash,
+      strategy: STRATEGY,
+      deadline: new Date(d.deadline),
+      trialStart: new Date(d.trialStart),
+      trialEnd: new Date(d.trialEnd),
+      resolutionDeadline: new Date(d.resolutionDeadline),
+      oracles: ['0x' + '1'.repeat(40), '0x' + '2'.repeat(40), '0x' + '3'.repeat(40)],
+      txHash: '0x' + 'd'.repeat(64),
+      blockNumber: 1,
+    });
+
+    const filtered = await call('GET', '/markets?category=mensa&limit=100');
+    assert.equal(filtered.status, 200);
+    assert.ok(filtered.json.markets.some((m) => m.contractAddress === marketAddress));
+    assert.ok(filtered.json.markets.every((m) => m.category === 'mensa'));
+    assert.equal((await call('GET', '/markets?category=cucina')).status, 400);
+  });
+
   test('errors are JSON: malformed body and unknown route', async () => {
     const malformed = await call('POST', '/auth/login', { raw: '{bad json' });
     assert.equal(malformed.status, 400);
