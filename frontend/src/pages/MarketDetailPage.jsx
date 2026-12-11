@@ -8,6 +8,7 @@ import { MARKET_STATES } from '../config/constants';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketProbabilityChart } from '../components/charts/MarketProbabilityChart';
+import { MetadataIntegrity } from '../components/markets/MetadataIntegrity';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Alert } from '../components/common/Alert';
@@ -292,6 +293,10 @@ export function MarketDetailPage() {
                 <div className="px-[18px] py-3 text-ink-2">Contratto</div>
                 <div className="px-[18px] py-3 font-mono font-semibold text-ink">
                   {formatEthAddress(market.contractAddress, 10, 8) || 'Non distribuito'}
+                </div>
+                <div className="px-[18px] py-3 text-ink-2">Integrità del testo</div>
+                <div className="px-[18px] py-3">
+                  <MetadataIntegrity market={market} />
                 </div>
               </div>
             )}
