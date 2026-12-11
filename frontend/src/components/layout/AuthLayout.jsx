@@ -25,9 +25,6 @@ export function AuthLayout() {
           <span className="font-display text-[21px] font-bold tracking-tight text-primary leading-none">
             PoliMarket
           </span>
-          <span className="font-mono text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-pill bg-brand-50 text-brand-500 border border-brand-100">
-            POLIBA
-          </span>
         </Link>
 
         <main className="mt-8 flex w-full justify-center items-center">
