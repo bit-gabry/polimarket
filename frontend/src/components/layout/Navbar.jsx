@@ -98,8 +98,13 @@ export function Navbar() {
             </NavLink>
           )}
           {role === USER_ROLES.ORACLE_ADMIN && (
-            <NavLink to="/oracle" className={navLinkClass}>
+            <NavLink to="/oracle" end className={navLinkClass}>
               Oracle
+            </NavLink>
+          )}
+          {role === USER_ROLES.ORACLE_ADMIN && (
+            <NavLink to="/oracle/representatives" className={navLinkClass}>
+              Rappresentanti
             </NavLink>
           )}
         </nav>
