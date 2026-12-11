@@ -14,13 +14,13 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
-    const { skipAuthCleanup = false, ...requestOptions } = options;
+    const { skipAuthCleanup = false, skipAuth = false, ...requestOptions } = options;
 
     const config = {
       ...requestOptions,
       headers: {
         'Content-Type': 'application/json',
-        ...this.getAuthHeader(),
+        ...(skipAuth ? {} : this.getAuthHeader()),
         ...requestOptions.headers,
       },
     };

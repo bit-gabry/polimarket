@@ -4,9 +4,8 @@
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getAddress } from 'ethers';
 import { authService } from '../services/authService';
-import { DEFAULT_CHAIN_ID } from '../config/constants';
+import { signSiwe } from '../utils/siwe';
 
 const AuthContext = createContext(null);
 
@@ -96,50 +95,14 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Performs ERC-4361 Sign-In with Ethereum flow
+   * Performs ERC-4361 Sign-In with Ethereum flow (wallet login or pairing).
    */
   const signInWithEthereum = async (account, signer) => {
-    if (!account || !signer) {
-      throw new Error('Wallet must be connected to perform Sign-In with Ethereum.');
-    }
-
-    // SIWE requires an EIP-55 checksummed address, while some providers return
-    // it in lowercase.
-    let checksummedAccount;
     try {
-      checksummedAccount = getAddress(account);
-    } catch {
-      throw new Error('Indirizzo del wallet non valido.');
-    }
+      const { message, signature } = await signSiwe(account, signer);
 
-    try {
-      // 1. Get nonce from backend
-      const { nonce } = await authService.getNonce();
-
-      // 2. Prepare SIWE message
-      const domain = window.location.host;
-      const origin = window.location.origin;
-      const statement = 'Sign in with Ethereum to PoliMarket to authenticate your student/institutional profile.';
-      const issuedAt = new Date().toISOString();
-
-      const message = [
-        `${domain} wants you to sign in with your Ethereum account:`,
-        checksummedAccount,
-        '',
-        statement,
-        '',
-        `URI: ${origin}`,
-        'Version: 1',
-        `Chain ID: ${DEFAULT_CHAIN_ID}`,
-        `Nonce: ${nonce}`,
-        `Issued At: ${issuedAt}`,
-      ].join('\n');
-
-      // 3. Request cryptographic signature from user
-      const signature = await signer.signMessage(message);
-
-      // 4. Send to backend for verification (pairs the wallet when the session
-      //    is authenticated, otherwise logs the wallet owner in)
+      // Send to backend: an authenticated session pairs the wallet, otherwise
+      // the wallet owner is logged in.
       const verifyResponse = await authService.verifySiwe(message, signature);
 
       if (verifyResponse.token) {

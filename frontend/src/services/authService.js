@@ -8,21 +8,43 @@ export const authService = {
     return apiClient.post('/auth/login', { email, password }, { skipAuthCleanup: true });
   },
 
-  // Institutional registration. The backend expects snake_case fields and
-  // always creates a STUDENT account (roles are assigned server-side).
-  async register({ email, password, firstName, lastName, studentId }) {
-    return apiClient.post('/auth/register', {
-      email,
-      password,
-      first_name: firstName,
-      last_name: lastName,
-      student_id: studentId,
-    });
+  // Institutional registration. The backend expects snake_case fields. The
+  // wallet proof makes account creation atomic: the wallet is stored on the
+  // profile only if the SIWE signature matches and it is still free.
+  async register({
+    email,
+    password,
+    firstName,
+    lastName,
+    studentId,
+    role,
+    department,
+    walletAddress,
+    siweMessage,
+    siweSignature,
+  }) {
+    return apiClient.post(
+      '/auth/register',
+      {
+        email,
+        password,
+        first_name: firstName,
+        last_name: lastName,
+        student_id: studentId,
+        role,
+        department,
+        wallet_address: walletAddress,
+        siwe_message: siweMessage,
+        siwe_signature: siweSignature,
+      },
+      { skipAuthCleanup: true },
+    );
   },
 
-  // Fetches an ERC-4361 SIWE challenge nonce from the backend
-  async getNonce() {
-    return apiClient.get('/auth/nonce');
+  // Fetches an ERC-4361 SIWE challenge nonce from the backend. Registration
+  // must request it anonymously even if an old session is still in storage.
+  async getNonce({ anonymous = false } = {}) {
+    return apiClient.get('/auth/nonce', { skipAuth: anonymous });
   },
 
   // Verifies the SIWE signature. An authenticated session pairs the wallet
