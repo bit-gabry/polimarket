@@ -7,6 +7,8 @@ export const MARKET_FACTORY_ABI = [
   'function isWhitelistedStrategy(address) view returns (bool)',
   'function deployedMarkets(uint256) view returns (address)',
   'function getDeployedMarkets() view returns (address[])',
+  'function getOracleRegistry() view returns (address[3])',
+  'function setRepresentativeStatus(address rep, bool status)',
   'function createMarket(bytes32 metadataHash, address strategy, uint256 deadline, uint256 trialStart, uint256 trialEnd, uint256 resolutionDeadline) returns (address)',
   'event MarketCreated(address indexed marketAddress, address indexed creator, bytes32 metadataHash, address strategy, uint256 deadline, uint256 trialStart, uint256 trialEnd, uint256 resolutionDeadline, address[3] oracles)',
   'event RepresentativeStatusChanged(address indexed representative, bool status)',
