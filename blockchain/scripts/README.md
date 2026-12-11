@@ -54,3 +54,16 @@ npm run export:shared
 ```
 
 Compila i contratti e scrive in `../shared/` gli ABI, gli indirizzi presenti in `deployments/` e i test vector dei payout.
+
+## Test dei contratti
+
+```bash
+cd blockchain
+npm test            # suite Hardhat: MarketFactory, CampusMarket, ParimutuelStrategy
+npm run coverage    # report in coverage/index.html
+```
+
+La suite copre quorum 2 su 3, finestre temporali, esclusioni di creatore e oracoli,
+payout e rimborsi, pull payment e reentrancy (`contracts/test/ClaimAttacker.sol`,
+usato solo dai test). Copertura: 100% delle istruzioni, circa 99% dei rami.
+
