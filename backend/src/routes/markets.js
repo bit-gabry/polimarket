@@ -6,6 +6,8 @@ import {
   listAttestations,
   listStakesByMarket,
   createDraft,
+  deleteDraft,
+  findDraftById,
   getCheckpoint,
   isUniqueViolation,
   isCheckViolation,
@@ -224,6 +226,21 @@ router.post('/', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), asy
         error: 'Timeline must satisfy: deadline <= trial_start < trial_end < resolution_deadline',
       });
     }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Discard a proposal whose on-chain publication failed: drafts are not kept.
+// Only the creator can do it, and deleteDraft refuses a draft already deployed.
+router.delete('/drafts/:id', requireAuth, requireRole('REPRESENTATIVE', 'ORACLE_ADMIN'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid draft id' });
+  try {
+    const draft = await findDraftById(id);
+    if (!draft || draft.creatorId !== req.user.id) return res.status(404).json({ error: 'Draft not found' });
+    if (!(await deleteDraft(id))) return res.status(409).json({ error: 'The proposal is already published on-chain' });
+    res.status(204).end();
+  } catch {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
