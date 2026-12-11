@@ -30,9 +30,4 @@ export const CAT_LABEL = {
   eventi: 'Eventi',
 };
 
-export const POLIBA_DEPARTMENTS = [
-  "Ingegneria Elettrica e dell'Informazione (DEI)",
-  'Ingegneria Meccanica, Matematica e Management (DMMM)',
-  'Ingegneria Civile, Ambientale, del Territorio, Edile e di Chimica (DICATECh)',
-  'Architettura, Costruzione e Design (ArCoD)',
-];
+export const DEPARTMENTS = ['DEI', 'DMMM', 'DIF', 'DICATECH', 'ARCOD'];
