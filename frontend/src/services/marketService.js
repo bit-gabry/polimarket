@@ -21,6 +21,16 @@ export const marketService = {
     return apiClient.post('/markets', draftData);
   },
 
+  // Discards a proposal whose on-chain publication failed (proposals are not kept as drafts)
+  async deleteDraft(id) {
+    return apiClient.delete(`/markets/drafts/${id}`);
+  },
+
+  // Lists the accounts registered as representatives (oracle only)
+  async getRepresentatives() {
+    return apiClient.get('/oracle/representatives');
+  },
+
   // Lists the markets assigned to the authenticated oracle's wallet
   async getOracleMarkets(params = {}) {
     const query = new URLSearchParams(params).toString();

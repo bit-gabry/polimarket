@@ -14,6 +14,7 @@ import { MarketsPage } from './pages/MarketsPage';
 import { MarketDetailPage } from './pages/MarketDetailPage';
 import { CreateMarketPage } from './pages/CreateMarketPage';
 import { OraclePage } from './pages/OraclePage';
+import { RepresentativesPage } from './pages/RepresentativesPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -70,6 +71,15 @@ export function App() {
                       element={
                         <ProtectedRoute allowedRoles={[USER_ROLES.ORACLE_ADMIN]}>
                           <OraclePage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    <Route
+                      path="/oracle/representatives"
+                      element={
+                        <ProtectedRoute allowedRoles={[USER_ROLES.ORACLE_ADMIN]}>
+                          <RepresentativesPage />
                         </ProtectedRoute>
                       }
                     />
