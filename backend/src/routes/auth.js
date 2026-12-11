@@ -17,6 +17,12 @@ import { CHAIN_ID, JWT_SECRET, MIN_PASSWORD_LENGTH, SIWE_DOMAINS } from '../conf
 
 const router = Router();
 
+// Roles the registration wizard may ask for. On-chain permissions are still
+// granted separately by the MarketFactory admin.
+const REGISTRATION_ROLES = new Set(['STUDENT', 'REPRESENTATIVE', 'ORACLE_ADMIN']);
+// Departments are stored as short codes (see the frontend department select).
+const DEPARTMENTS = new Set(['DEI', 'DMMM', 'DIF', 'DICATECH', 'ARCOD']);
+
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -81,15 +87,60 @@ async function verifySiwePayload(message, signature, expectedUserId = null) {
   return data.address.toLowerCase();
 }
 
-// Register institutional student account
+// Register an account. The frontend always sends a SIWE proof together with the
+// selected wallet, so the account and its paired wallet are created atomically
+// and a wallet can never belong to two profiles.
 router.post('/register', async (req, res) => {
-  const { first_name, last_name, student_id, email, password } = req.body ?? {};
+  const {
+    first_name,
+    last_name,
+    student_id,
+    email,
+    password,
+    role = 'STUDENT',
+    department = 'DEI',
+    wallet_address,
+    siwe_message,
+    siwe_signature,
+  } = req.body ?? {};
   const fields = [first_name, last_name, student_id, email, password];
   if (fields.some((v) => typeof v !== 'string' || !v.trim())) {
     return res.status(400).json({ error: 'Missing required registration fields' });
   }
   if (password.length < MIN_PASSWORD_LENGTH) {
     return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long` });
+  }
+  if (!REGISTRATION_ROLES.has(role)) {
+    return res.status(400).json({ error: 'Invalid role' });
+  }
+  if (!DEPARTMENTS.has(department)) {
+    return res.status(400).json({ error: 'Invalid department' });
+  }
+
+  // The wallet proof is optional at the HTTP level (admin scripts and the API
+  // tests create accounts directly), but the registration UI always sends it.
+  let walletAddress = null;
+  const hasWalletProof =
+    wallet_address !== undefined || siwe_message !== undefined || siwe_signature !== undefined;
+  if (hasWalletProof) {
+    if (typeof wallet_address !== 'string' || !siwe_message || !siwe_signature) {
+      return res
+        .status(400)
+        .json({ error: 'wallet_address, siwe_message and siwe_signature are required together' });
+    }
+    let verified;
+    try {
+      verified = await verifySiwePayload(siwe_message, siwe_signature, null);
+    } catch (err) {
+      return res.status(err.status === 401 ? 401 : 400).json({ error: err.message || 'SIWE verification failed' });
+    }
+    if (verified !== wallet_address.toLowerCase()) {
+      return res.status(401).json({ error: 'SIWE signature does not match wallet_address' });
+    }
+    if (await findUserByWallet(verified)) {
+      return res.status(409).json({ error: 'Wallet already registered to another account' });
+    }
+    walletAddress = verified;
   }
 
   try {
@@ -99,12 +150,20 @@ router.post('/register', async (req, res) => {
       studentId: student_id.trim(),
       email: email.trim().toLowerCase(),
       passwordHash: hashPassword(password),
+      role,
+      department,
+      walletAddress,
     });
     const publicUser = toPublicUser(user);
     res.status(201).json({ token: signUserToken(publicUser), user: publicUser });
   } catch (err) {
-    if (isUniqueViolation(err)) return res.status(409).json({ error: 'Email or student_id already registered' });
-    if (isCheckViolation(err)) return res.status(400).json({ error: 'Invalid email format' });
+    if (isUniqueViolation(err)) {
+      if (err.constraint === 'users_wallet_address_key') {
+        return res.status(409).json({ error: 'Wallet already registered to another account' });
+      }
+      return res.status(409).json({ error: 'Email or student_id already registered' });
+    }
+    if (isCheckViolation(err)) return res.status(400).json({ error: 'Invalid email, department or role' });
     res.status(500).json({ error: 'Internal server error' });
   }
 });

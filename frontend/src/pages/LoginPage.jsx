@@ -3,8 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
-import { WalletConnectModal } from '../components/modals/WalletConnectModal';
-import { WalletIcon, ArrowRightIcon } from '../components/common/Icons';
+import { ArrowRightIcon } from '../components/common/Icons';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -15,7 +14,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
 
   const from = location.state?.from?.pathname || '/markets';
 
@@ -50,13 +48,6 @@ export function LoginPage() {
         </Link>
       </div>
 
-      <h2 className="font-display text-[23px] font-bold tracking-tight text-primary">
-        Accedi al tuo account
-      </h2>
-      <p className="text-[13.5px] text-ink-2 mt-1 mb-5">
-        Usa le credenziali istituzionali del Politecnico di Bari
-      </p>
-
       {error && (
         <Alert variant="error" title="Errore di autenticazione" className="mb-4">
           {error}
@@ -71,7 +62,7 @@ export function LoginPage() {
           <input
             type="email"
             required
-            placeholder="nome.cognome@studenti.poliba.it"
+            placeholder="nome.cognome@email.it"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface transition-colors"
@@ -99,29 +90,9 @@ export function LoginPage() {
           icon={ArrowRightIcon}
           isLoading={isLoading}
         >
-          Accedi al Campus
+          Accedi
         </Button>
       </form>
-
-      <div className="flex items-center gap-3 text-ink-3 text-xs my-5 before:content-[''] before:flex-1 before:h-px before:bg-line after:content-[''] after:flex-1 after:h-px after:bg-line">
-        oppure
-      </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        icon={WalletIcon}
-        className="w-full"
-        onClick={() => setIsWalletModalOpen(true)}
-      >
-        Continua con wallet
-      </Button>
-
-      <WalletConnectModal
-        isOpen={isWalletModalOpen}
-        onClose={() => setIsWalletModalOpen(false)}
-        onSuccess={() => navigate(from, { replace: true })}
-      />
     </div>
   );
 }
