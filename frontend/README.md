@@ -1,6 +1,6 @@
 # PoliMarket Frontend SPA
 
-Decentralized prediction market client for university governance on Ethereum Sepolia.
+Decentralized prediction market client for university governance on the local Hardhat node (chainId 31337).
 
 ## Architectural Overview
 
@@ -79,5 +79,10 @@ frontend/
 ### Running with Docker (Recommended)
 From the project root:
 ```bash
-docker compose up frontend
+docker compose up -d --build
 ```
+
+The app is served on `http://localhost` (Nginx, port 80). It talks to the API on
+`http://<host>:5001` and to the Hardhat node on `http://127.0.0.1:8545`
+(chainId 31337). The full from-scratch procedure lives in the repository root
+`README.md`.
