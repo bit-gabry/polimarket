@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
@@ -7,19 +7,13 @@ import { web3Service } from '../services/web3Service';
 import { publishDraft } from '../services/publishDraft';
 import { MARKET_STATES } from '../config/constants';
 import { PortfolioChart } from '../components/charts/PortfolioChart';
-import { WalletConnectModal } from '../components/modals/WalletConnectModal';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
-import {
-  WalletIcon,
-  CopyIcon,
-  CheckIcon,
-  LogOutIcon,
-} from '../components/common/Icons';
+import { CopyIcon, CheckIcon } from '../components/common/Icons';
 
 function positionSummary(position) {
   const inFavor = BigInt(position.stakedInFavor || 0);
@@ -43,17 +37,15 @@ function hasEntitlement(position) {
 }
 
 export function ProfilePage() {
-  const { user, role, portfolio, drafts, logout, refreshProfile } = useAuth();
+  const { user, role, portfolio, drafts, refreshProfile } = useAuth();
   const { account, signer, provider } = useWeb3();
   const { showToast } = useToast();
-  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('active');
   // claims sent from this page, shown at once: the read model catches up later
   const [claimedIds, setClaimedIds] = useState(() => new Set());
   const [walletBalance, setWalletBalance] = useState('0.00');
   const [copied, setCopied] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [claimingId, setClaimingId] = useState(null);
   const [publishingId, setPublishingId] = useState(null);
 
@@ -137,21 +129,10 @@ export function ProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
   return (
     <div className="max-w-[1020px] mx-auto space-y-[18px]">
       <div>
-        <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-          Scheda Studente PoliBa &amp; Portfolio
-        </div>
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profilo</h1>
-        <p className="text-ink-2 text-[14.5px] mt-1">
-          Identità Politecnico di Bari, saldo wallet e posizioni attive
-        </p>
       </div>
 
       <Card className="p-[22px] flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -162,7 +143,6 @@ export function ProfilePage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-display text-xl font-bold text-primary">{fullName}</span>
-              <Badge variant="accent">Verificato PoliBa</Badge>
               <Badge variant={role?.toLowerCase()}>{role}</Badge>
             </div>
             <div className="text-[13.5px] text-ink-2 mt-0.5">{user?.email || '—'}</div>
@@ -193,22 +173,9 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={WalletIcon}
-            onClick={() => setIsWalletModalOpen(true)}
-          >
-            {user?.walletAddress ? 'Cambia wallet' : 'Collega wallet'}
-          </Button>
-          <Button variant="outline" size="sm" icon={LogOutIcon} onClick={handleLogout}>
-            Esci
-          </Button>
-        </div>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <Card className="p-[18px]">
           <div className="text-[13px] font-semibold text-ink-2">Saldo wallet</div>
           <div className="font-display text-2xl font-bold text-primary mt-1">
@@ -233,13 +200,6 @@ export function ProfilePage() {
           <div className="text-xs text-ink-3 mt-1">Mercati risolti o annullati</div>
         </Card>
 
-        <Card className="p-[18px]">
-          <div className="text-[13px] font-semibold text-ink-2">Stato SIWE</div>
-          <div className="font-display text-xl font-bold text-primary mt-1">
-            {user?.walletAddress ? 'Associato' : 'Da associare'}
-          </div>
-          <div className="text-xs text-ink-3 mt-1">ERC-4361 Ethereum</div>
-        </Card>
       </div>
 
       <Card className="p-5">
@@ -306,7 +266,7 @@ export function ProfilePage() {
       )}
 
       <Card>
-        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
+        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#BDB7A6_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong">
           {[
             ['active', `Posizioni attive (${activePositions.length})`],
             ['history', `Storico & Riscossioni (${closedPositions.length})`],
@@ -424,12 +384,6 @@ export function ProfilePage() {
           )
         )}
       </Card>
-
-      <WalletConnectModal
-        isOpen={isWalletModalOpen}
-        onClose={() => setIsWalletModalOpen(false)}
-        onSuccess={() => refreshProfile()}
-      />
     </div>
   );
 }
