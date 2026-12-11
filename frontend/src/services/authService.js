@@ -57,7 +57,7 @@ export const authService = {
     return apiClient.post(endpoint, { message, signature }, { skipAuthCleanup: true });
   },
 
-  // Fetches the authenticated user with portfolio and drafts
+  // Fetches the authenticated user with portfolio
   async getProfile() {
     return apiClient.get('/users/me');
   },
