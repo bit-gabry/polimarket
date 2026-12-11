@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { POLIBA_DEPARTMENTS } from '../config/categories';
-import { USER_ROLES } from '../config/constants';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/Icons';
@@ -33,7 +32,6 @@ export function RegisterPage() {
   const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
   const [department, setDepartment] = useState(POLIBA_DEPARTMENTS[0]);
-  const [role, setRole] = useState(USER_ROLES.STUDENT);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
@@ -198,15 +196,14 @@ export function RegisterPage() {
             </div>
             <div>
               <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Ruolo</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full h-[43px] px-3 text-[14px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+              {/* every account starts as STUDENT: representatives and oracles
+                  are appointed by the administration (backend/scripts/admin.js) */}
+              <div
+                title="Rappresentanti e membri Oracle sono abilitati dall'amministrazione"
+                className="w-full h-[43px] px-3 flex items-center text-[14px] bg-surface-subtle border border-line border-b-2 rounded-control text-ink-2"
               >
-                <option value={USER_ROLES.STUDENT}>Studente</option>
-                <option value={USER_ROLES.REPRESENTATIVE}>Rappresentante</option>
-                <option value={USER_ROLES.ORACLE_ADMIN}>Membro Oracle</option>
-              </select>
+                Studente
+              </div>
             </div>
           </div>
 
