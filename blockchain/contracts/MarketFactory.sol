@@ -48,14 +48,26 @@ contract MarketFactory {
         _;
     }
 
+    // Restricts function call to the admin or to a member of the oracle registry
+    modifier onlyAdminOrOracle() {
+        require(
+            msg.sender == admin ||
+            msg.sender == oracleRegistry[0] ||
+            msg.sender == oracleRegistry[1] ||
+            msg.sender == oracleRegistry[2],
+            "Only admin or oracle"
+        );
+        _;
+    }
+
     // Initializes MarketFactory setting deployer as admin and configuring oracles
     constructor(address[3] memory _oracles) {
         admin = msg.sender;
         oracleRegistry = _oracles;
     }
 
-    // Updates whitelist status of a student representative
-    function setRepresentativeStatus(address rep, bool status) external onlyAdmin {
+    // Updates whitelist status of a student representative (admin or oracle committee)
+    function setRepresentativeStatus(address rep, bool status) external onlyAdminOrOracle {
         isWhitelistedRepresentative[rep] = status;
         emit RepresentativeStatusChanged(rep, status);
     }
