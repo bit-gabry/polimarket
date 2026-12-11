@@ -58,8 +58,8 @@ cd polimarket
 # build di tutte le immagini e avvio dello stack
 docker compose up -d --build
 
-# i one-shot devono risultare Exited (0)
-docker compose ps
+# i one-shot devono risultare Exited (0): ps -a mostra anche i container terminati
+docker compose ps -a
 ```
 
 Alla prima esecuzione:
