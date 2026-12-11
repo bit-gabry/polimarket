@@ -33,6 +33,15 @@ function positionSummary(position) {
   };
 }
 
+/** What claim() would pay: winning side if RESOLVED, everything if CANCELLED. */
+function hasEntitlement(position) {
+  const inFavor = BigInt(position.stakedInFavor || 0);
+  const against = BigInt(position.stakedAgainst || 0);
+  if (position.state === MARKET_STATES.CANCELLED) return inFavor + against > 0n;
+  if (position.state !== MARKET_STATES.RESOLVED) return false;
+  return position.winningOutcome === 'IN_FAVOR' ? inFavor > 0n : against > 0n;
+}
+
 export function ProfilePage() {
   const { user, role, portfolio, drafts, logout, refreshProfile } = useAuth();
   const { account, signer, provider } = useWeb3();
@@ -40,6 +49,8 @@ export function ProfilePage() {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('active');
+  // claims sent from this page, shown at once: the read model catches up later
+  const [claimedIds, setClaimedIds] = useState(() => new Set());
   const [walletBalance, setWalletBalance] = useState('0.00');
   const [copied, setCopied] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
@@ -100,8 +111,10 @@ export function ProfilePage() {
     setClaimingId(position.marketId);
     try {
       await web3Service.claim(position.contractAddress, signer);
-      showToast('Vincita riscossa con successo');
-      await refreshProfile();
+      setClaimedIds((prev) => new Set(prev).add(position.marketId));
+      showToast(position.state === MARKET_STATES.CANCELLED ? 'Rimborso riscosso' : 'Vincita riscossa con successo');
+      // the claim reaches the read model after a few blocks
+      setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
       showToast(err.reason || err.message || 'Errore durante la riscossione');
     } finally {
@@ -382,8 +395,10 @@ export function ProfilePage() {
                       </td>
                       <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
                       <td className="py-3 px-[18px] text-right">
-                        {position.claim ? (
+                        {position.claim || claimedIds.has(position.marketId) ? (
                           <Badge variant="cat">Riscossa</Badge>
+                        ) : !hasEntitlement(position) ? (
+                          <Badge variant="resolved-no">Persa</Badge>
                         ) : (
                           <Button
                             size="sm"
