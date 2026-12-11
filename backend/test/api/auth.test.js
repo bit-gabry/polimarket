@@ -97,6 +97,41 @@ describe('auth API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL and 
     assert.equal(login.json.user.id, json.user.id);
   });
 
+  test('registration accepts role and department and blocks a reused wallet', async () => {
+    const w = wallet();
+    const proof = await siwe(w);
+    const body = {
+      ...student(),
+      role: 'REPRESENTATIVE',
+      department: 'DMMM',
+      wallet_address: w.address,
+      siwe_message: proof.message,
+      siwe_signature: proof.signature,
+    };
+    const created = await call('POST', '/auth/register', { body });
+    assert.equal(created.status, 201);
+    assert.equal(created.json.user.role, 'REPRESENTATIVE');
+    assert.equal(created.json.user.department, 'DMMM');
+    assert.equal(created.json.user.walletAddress, w.address.toLowerCase());
+
+    const reusedProof = await siwe(w);
+    const reused = await call('POST', '/auth/register', {
+      body: {
+        ...student(),
+        wallet_address: w.address,
+        siwe_message: reusedProof.message,
+        siwe_signature: reusedProof.signature,
+      },
+    });
+    assert.equal(reused.status, 409);
+    assert.match(reused.json.error, /already registered/);
+
+    const invalidDepartment = await call('POST', '/auth/register', {
+      body: { ...student(), department: 'NOPE' },
+    });
+    assert.equal(invalidDepartment.status, 400);
+  });
+
   test('SIWE: messages for another domain or chain are rejected', async () => {
     const { json } = await call('POST', '/auth/register', { body: student() });
     const w = wallet();

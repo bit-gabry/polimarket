@@ -11,13 +11,14 @@ import { toAddress } from '../db/convert.js';
  * @property {string} email
  * @property {string} passwordHash
  * @property {UserRole} role
+ * @property {'DEI'|'DMMM'|'DIF'|'DICATECH'|'ARCOD'} department
  * @property {string | null} walletAddress
  * @property {Date | null} walletPairedAt
  * @property {Date} createdAt
  * @property {Date} updatedAt
  */
 
-const COLUMNS = `id, first_name, last_name, student_id, email, password_hash, role, wallet_address, wallet_paired_at, created_at, updated_at`;
+const COLUMNS = `id, first_name, last_name, student_id, email, password_hash, role, department, wallet_address, wallet_paired_at, created_at, updated_at`;
 
 /** @returns {User | null} */
 function mapUser(row) {
@@ -30,6 +31,7 @@ function mapUser(row) {
     email: row.email,
     passwordHash: row.password_hash,
     role: row.role,
+    department: row.department,
     walletAddress: row.wallet_address,
     walletPairedAt: row.wallet_paired_at,
     createdAt: row.created_at,
@@ -48,17 +50,30 @@ export function toPublicUser(user) {
  * Creates a user. Throws a unique violation (23505) if the e-mail or the
  * student ID already exists.
  * @param {{ firstName: string, lastName: string, studentId: string,
- *           email: string, passwordHash: string, role?: UserRole }} input
+ *           email: string, passwordHash: string, role?: UserRole,
+ *           department?: string, walletAddress?: string | null }} input
  * @returns {Promise<User>}
  */
 export async function createUser(
-  { firstName, lastName, studentId, email, passwordHash, role = 'STUDENT' },
+  {
+    firstName,
+    lastName,
+    studentId,
+    email,
+    passwordHash,
+    role = 'STUDENT',
+    department = 'DEI',
+    walletAddress = null,
+  },
   db = pool,
 ) {
+  // A wallet set at registration is already proven with SIWE, so it is paired
+  // immediately and satisfies users_wallet_paired.
+  const wallet = walletAddress ? toAddress(walletAddress) : null;
   const { rows } = await db.query(
-    `INSERT INTO users (first_name, last_name, student_id, email, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
-    [firstName, lastName, studentId, email, passwordHash, role],
+    `INSERT INTO users (first_name, last_name, student_id, email, password_hash, role, department, wallet_address, wallet_paired_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${COLUMNS}`,
+    [firstName, lastName, studentId, email, passwordHash, role, department, wallet, wallet ? new Date() : null],
   );
   return mapUser(rows[0]);
 }
