@@ -3,6 +3,7 @@ x-backend-env: &backend-env
   DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-polimarket}}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379}
   RPC_URL: ${RPC_URL:-http://blockchain:8545}
+  DEPLOYMENT_FILE: /deployments/localhost.json
 
 services:
   postgres:
@@ -133,6 +134,7 @@ services:
       CHAIN_ID: ${CHAIN_ID:-31337}
     volumes:
       - ./shared:/shared:ro
+      - deployments:/deployments:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
