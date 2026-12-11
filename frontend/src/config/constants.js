@@ -23,7 +23,7 @@ export const NETWORKS = {
   HARDHAT: {
     chainId: 31337,
     hexChainId: '0x7a69',
-    name: 'Hardhat Localhost',
+    name: 'Localhost',
     currency: 'ETH',
     rpcUrl: 'http://127.0.0.1:8545',
     blockExplorerUrl: '',
