@@ -27,6 +27,14 @@ export const web3Service = {
     return created?.args.marketAddress;
   },
 
+  // Adds (true) or removes (false) a representative wallet from the factory
+  // whitelist; the factory accepts the call from its admin or from an oracle
+  async setRepresentativeStatus(factoryAddress, signer, representative, status) {
+    const factory = this.getFactoryContract(factoryAddress, signer);
+    const tx = await factory.setRepresentativeStatus(representative, status);
+    return tx.wait();
+  },
+
   // Returns a CampusMarket contract instance
   getCampusMarketContract(address, runner) {
     return new Contract(address, CAMPUS_MARKET_ABI, runner);
