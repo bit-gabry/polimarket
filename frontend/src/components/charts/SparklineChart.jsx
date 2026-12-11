@@ -3,7 +3,9 @@ import { MARKET_STATES } from '../../config/constants';
 import { PALETTE } from '../../config/categories';
 
 export function SparklineChart({ history = [], status = MARKET_STATES.OPEN, resolvedOutcome }) {
-  const pts = history.length > 1 ? history : [{ v: 50 }, { v: 50 }];
+  // without a real history (the catalog API has none) draw nothing rather than a fake line
+  if (history.length < 2) return null;
+  const pts = history;
   const vals = pts.map((p) => Number(p.v ?? p.probability ?? 50));
   const w = 240;
   const h = 46;

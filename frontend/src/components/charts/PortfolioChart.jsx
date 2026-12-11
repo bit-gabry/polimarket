@@ -7,6 +7,7 @@ export function PortfolioChart({ history = [], currentTotal = 0 }) {
   const svgRef = useRef(null);
 
   const series = history.length > 1 ? history : [currentTotal, currentTotal];
+  const hasHistory = history.length > 1;
   const W = 820;
   const H = 120;
   const padL = 6;
@@ -39,6 +40,14 @@ export function PortfolioChart({ history = [], currentTotal = 0 }) {
     const leftPos = mousePx > rect.width - 135 ? mousePx - 125 : mousePx + 10;
     setTipLeft(Math.max(6, leftPos));
   };
+
+  if (!hasHistory) {
+    return (
+      <div className="h-[60px] flex items-center text-xs text-ink-3">
+        Storico non ancora disponibile: il valore mostrato è il saldo attuale del wallet.
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-[120px]">
