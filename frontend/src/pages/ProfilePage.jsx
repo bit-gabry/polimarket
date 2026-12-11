@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { web3Service } from '../services/web3Service';
+import { publishDraft } from '../services/publishDraft';
 import { MARKET_STATES } from '../config/constants';
 import { PortfolioChart } from '../components/charts/PortfolioChart';
 import { WalletConnectModal } from '../components/modals/WalletConnectModal';
@@ -33,7 +34,7 @@ function positionSummary(position) {
 }
 
 export function ProfilePage() {
-  const { user, role, portfolio, logout, refreshProfile } = useAuth();
+  const { user, role, portfolio, drafts, logout, refreshProfile } = useAuth();
   const { account, signer, provider } = useWeb3();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -43,6 +44,7 @@ export function ProfilePage() {
   const [copied, setCopied] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [claimingId, setClaimingId] = useState(null);
+  const [publishingId, setPublishingId] = useState(null);
 
   useEffect(() => {
     async function loadBalance() {
@@ -104,6 +106,21 @@ export function ProfilePage() {
       showToast(err.reason || err.message || 'Errore durante la riscossione');
     } finally {
       setClaimingId(null);
+    }
+  };
+
+  // Drafts saved without a market (e.g. the signature was refused): publish them now
+  const handlePublishDraft = async (draft) => {
+    setPublishingId(draft.id);
+    try {
+      await publishDraft(draft, { signer, account });
+      showToast('Mercato pubblicato on-chain');
+      // the ingestion engine links the market to the draft within a few blocks
+      setTimeout(() => refreshProfile(), 3000);
+    } catch (err) {
+      showToast(err.reason || err.shortMessage || err.message || 'Pubblicazione non riuscita');
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -224,6 +241,57 @@ export function ProfilePage() {
         </div>
         <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
       </Card>
+
+      {drafts.length > 0 && (
+        <Card>
+          <div className="px-[18px] pt-4 pb-3 border-b border-line">
+            <div className="font-display text-[16.5px] font-bold text-primary">Le mie proposte</div>
+            <div className="text-xs text-ink-3 mt-0.5">
+              Una bozza diventa un mercato quando la firmi on-chain con il wallet abilitato
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                  <th className="text-left py-2.5 px-[18px]">Proposta</th>
+                  <th className="text-left py-2.5 px-[18px]">Chiusura puntate</th>
+                  <th className="text-right py-2.5 px-[18px]">Stato</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-[13.5px]">
+                {drafts.map((draft) => {
+                  const expired = new Date(draft.deadline).getTime() <= Date.now();
+                  return (
+                    <tr key={draft.id} className="hover:bg-canvas">
+                      <td className="py-3 px-[18px] font-bold text-ink">{draft.title}</td>
+                      <td className="py-3 px-[18px] text-ink-3">{formatDate(draft.deadline)}</td>
+                      <td className="py-3 px-[18px] text-right">
+                        {draft.marketId ? (
+                          <Link to={`/markets/${draft.marketId}`} className="font-semibold text-brand-500 hover:underline">
+                            Pubblicata
+                          </Link>
+                        ) : expired ? (
+                          <Badge variant="cat">Scaduta</Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="accent"
+                            isLoading={publishingId === draft.id}
+                            onClick={() => handlePublishDraft(draft)}
+                          >
+                            Pubblica on-chain
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">

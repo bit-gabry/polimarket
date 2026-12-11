@@ -5,7 +5,8 @@ import { apiClient } from './apiClient';
 export const marketService = {
   // Fetches list of markets with optional filters (state, search)
   async getMarkets(params = {}) {
-    const query = new URLSearchParams(params).toString();
+    // the API pages 20 markets by default: ask for the maximum (100)
+    const query = new URLSearchParams({ limit: 100, ...params }).toString();
     const endpoint = query ? `/markets?${query}` : '/markets';
     return apiClient.get(endpoint);
   },
