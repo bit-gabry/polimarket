@@ -5,7 +5,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { USER_ROLES } from '../../config/constants';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
-import { formatEthAddress } from '../../utils/formatters';
 import {
   WalletIcon,
   UserIcon,
@@ -15,7 +14,7 @@ import {
 } from '../common/Icons';
 
 export function Navbar() {
-  const { account, isConnected, isConnecting, isCorrectNetwork, connectWallet, disconnectWallet, switchNetwork } = useWeb3();
+  const { isConnected, isConnecting, isCorrectNetwork, connectWallet, disconnectWallet, switchNetwork } = useWeb3();
   const { user, isAuthenticated, role, logout } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,7 +64,10 @@ export function Navbar() {
         : 'text-ink-2 hover:bg-surface-subtle hover:text-ink'
     }`;
 
-  const handleShort = user?.email ? user.email.split('@')[0] : 'Profilo';
+  const displayName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
+    user?.email?.split('@')[0] ||
+    'Profilo';
   const initials = (user?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase();
 
   return (
@@ -111,7 +113,7 @@ export function Navbar() {
           {isMarketsRoute && (
             <label
               className="hidden lg:flex items-center gap-2 w-[244px] focus-within:w-[288px] h-[39px] px-3 border border-line rounded-control bg-canvas text-ink-3 focus-within:border-brand-500 focus-within:bg-surface focus-within:text-ink transition-all duration-200 group"
-              title="Cerca mercato (premi /)"
+              title="Cerca mercato"
             >
               <SearchIcon className="w-4 h-4 flex-none" />
               <input
@@ -122,9 +124,6 @@ export function Navbar() {
                 onChange={handleSearchChange}
                 className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
               />
-              <span className="font-mono text-[11px] font-semibold text-ink-3 bg-surface border border-line rounded-[6px] px-1.5 leading-relaxed group-focus-within:opacity-0">
-                /
-              </span>
             </label>
           )}
 
@@ -140,21 +139,14 @@ export function Navbar() {
           )}
 
           {isConnected ? (
-            <div className="inline-flex items-center h-[39px] pl-3 pr-1.5 gap-2 border border-line border-b-2 rounded-control bg-surface">
-              <span className={`w-2 h-2 rounded-full ${isCorrectNetwork ? 'bg-favor' : 'bg-brand-500'}`} />
-              <WalletIcon className="w-3.5 h-3.5 text-ink-3" />
-              <span className="font-mono text-[13px] font-bold text-ink">
-                {formatEthAddress(account)}
-              </span>
-              <button
-                type="button"
-                onClick={disconnectWallet}
-                title="Disconnetti wallet"
-                className="p-1 rounded-sub text-ink-3 hover:text-ink hover:bg-surface-subtle transition-colors"
-              >
-                <LogOutIcon className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={disconnectWallet}
+              title="Disconnetti wallet"
+              className="inline-flex items-center justify-center w-[39px] h-[39px] rounded-control border border-line border-b-2 bg-surface text-ink-3 hover:text-ink hover:bg-surface-subtle transition-colors"
+            >
+              <LogOutIcon className="w-4 h-4" />
+            </button>
           ) : (
             <Button
               variant="outline"
@@ -169,7 +161,11 @@ export function Navbar() {
           )}
 
           {isAuthenticated ? (
-            <div className="relative">
+            <div
+              className="relative"
+              onMouseEnter={() => setIsUserMenuOpen(true)}
+              onMouseLeave={() => setIsUserMenuOpen(false)}
+            >
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen((v) => !v)}
@@ -179,7 +175,7 @@ export function Navbar() {
                   {initials}
                 </span>
                 <span className="text-[13.5px] font-semibold text-ink hidden sm:inline max-w-[115px] truncate">
-                  {handleShort}
+                  {displayName}
                 </span>
                 <Badge variant={role?.toLowerCase()} size="xs">
                   {role}
@@ -188,12 +184,13 @@ export function Navbar() {
 
               {isUserMenuOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-52 bg-surface border border-line-strong border-b-2 rounded-card shadow-lg py-1.5 z-50"
+                  className="absolute right-0 pt-2 w-52 z-50"
                   onClick={() => setIsUserMenuOpen(false)}
                 >
+                  <div className="bg-surface border border-line-strong border-b-2 rounded-card shadow-lg py-1.5">
                   <div className="px-4 py-2 border-b border-line text-xs">
                     <p className="text-ink-3">Accesso come</p>
-                    <p className="font-bold text-ink truncate">{user?.email}</p>
+                    <p className="font-bold text-ink truncate">{displayName}</p>
                   </div>
                   <Link
                     to="/profile"
@@ -210,6 +207,7 @@ export function Navbar() {
                     <LogOutIcon className="w-3.5 h-3.5" />
                     Esci
                   </button>
+                  </div>
                 </div>
               )}
             </div>
