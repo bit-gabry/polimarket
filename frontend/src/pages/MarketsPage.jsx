@@ -7,7 +7,6 @@ import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
 import { Spinner } from '../components/common/Spinner';
 import { Alert } from '../components/common/Alert';
-import { Badge } from '../components/common/Badge';
 import {
   LayoutGridIcon,
   BookOpenIcon,
@@ -159,7 +158,7 @@ export function MarketsPage() {
       <section>
         <div className="mb-5">
           <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-            Osservatorio Policy · Politecnico di Bari
+            Osservatorio Policy
           </div>
           <h1 className="font-display text-[30px] font-bold tracking-tight leading-tight text-primary">
             Mercati di Ateneo
@@ -178,7 +177,6 @@ export function MarketsPage() {
               <span className="font-display text-[23px] font-bold tracking-tight text-primary">
                 {formatWeiToEth(totalVolumeWei.toString(), 2)} ETH
               </span>
-              <Badge variant="accent" size="xs">Hardhat</Badge>
             </div>
           </div>
           <div className="px-5 py-3.5 border-b sm:border-b-0 sm:border-r border-line flex flex-col gap-0.5">
@@ -189,9 +187,6 @@ export function MarketsPage() {
               <span className="font-display text-[23px] font-bold tracking-tight text-primary">
                 {openCount}
               </span>
-              <span className="text-[13px] text-ink-2 font-medium">
-                su {markets.length} proposte PoliBa
-              </span>
             </div>
           </div>
           <div className="px-5 py-3.5 flex flex-col gap-0.5">
@@ -201,9 +196,6 @@ export function MarketsPage() {
             <div className="flex items-baseline gap-2.5">
               <span className="font-display text-[23px] font-bold tracking-tight text-primary">
                 {totalParticipants}
-              </span>
-              <span className="text-[13px] text-ink-2 font-medium">
-                studenti, dottorandi e docenti
               </span>
             </div>
           </div>
