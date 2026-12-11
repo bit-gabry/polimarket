@@ -15,9 +15,33 @@ describe("MarketFactory", function () {
     it("only the admin can change whitelist, strategies and oracles", async function () {
       const { factory, outsider, alice } = await loadFixture(deployFixture);
       const f = factory.connect(outsider);
-      await expect(f.setRepresentativeStatus(alice.address, true)).to.be.revertedWith("Only admin");
+      await expect(f.setRepresentativeStatus(alice.address, true)).to.be.revertedWith("Only admin or oracle");
       await expect(f.setStrategyStatus(alice.address, true)).to.be.revertedWith("Only admin");
       await expect(f.setOracleRegistry([alice.address, alice.address, alice.address])).to.be.revertedWith("Only admin");
+    });
+
+    it("lets an oracle of the registry whitelist and remove a representative", async function () {
+      const { factory, oracles, alice } = await loadFixture(deployFixture);
+      const f = factory.connect(oracles[1]);
+      await expect(f.setRepresentativeStatus(alice.address, true))
+        .to.emit(factory, "RepresentativeStatusChanged").withArgs(alice.address, true);
+      expect(await factory.isWhitelistedRepresentative(alice.address)).to.equal(true);
+      await f.setRepresentativeStatus(alice.address, false);
+      expect(await factory.isWhitelistedRepresentative(alice.address)).to.equal(false);
+    });
+
+    it("does not let an oracle change strategies or the oracle registry", async function () {
+      const { factory, oracles, alice } = await loadFixture(deployFixture);
+      const f = factory.connect(oracles[0]);
+      await expect(f.setStrategyStatus(alice.address, true)).to.be.revertedWith("Only admin");
+      await expect(f.setOracleRegistry([alice.address, alice.address, alice.address])).to.be.revertedWith("Only admin");
+    });
+
+    it("stops a removed oracle from changing the whitelist", async function () {
+      const { factory, oracles, alice, bob, carol } = await loadFixture(deployFixture);
+      await factory.setOracleRegistry([alice.address, bob.address, carol.address]);
+      await expect(factory.connect(oracles[0]).setRepresentativeStatus(alice.address, true))
+        .to.be.revertedWith("Only admin or oracle");
     });
 
     it("emits events when the admin updates the configuration", async function () {
