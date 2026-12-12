@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,16 +7,29 @@ import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 import {
   WalletIcon,
-  UserIcon,
   LogOutIcon,
   AlertTriangleIcon,
   SearchIcon,
 } from '../common/Icons';
 
+const ROLE_LABELS = {
+  ORACLE_ADMIN: 'ORACLE',
+  REPRESENTATIVE: 'RAPPRESENTANTE',
+  STUDENT: 'STUDENT',
+};
+
+function formatTitleCase(value) {
+  return String(value || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
 export function Navbar() {
   const { isConnected, isConnecting, isCorrectNetwork, connectWallet, disconnectWallet, switchNetwork } = useWeb3();
   const { user, isAuthenticated, role, logout } = useAuth();
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const searchRef = useRef(null);
   const location = useLocation();
@@ -53,7 +66,6 @@ export function Navbar() {
 
   const handleLogout = () => {
     logout();
-    setIsUserMenuOpen(false);
     navigate('/login');
   };
 
@@ -64,11 +76,17 @@ export function Navbar() {
         : 'text-ink-2 hover:bg-surface-subtle hover:text-ink'
     }`;
 
+  const formattedFirstName = formatTitleCase(user?.firstName);
+  const formattedLastName = formatTitleCase(user?.lastName);
   const displayName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
+    [formattedFirstName, formattedLastName].filter(Boolean).join(' ') ||
     user?.email?.split('@')[0] ||
     'Profilo';
-  const initials = (user?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase();
+  const initials =
+    formattedFirstName && formattedLastName
+      ? `${formattedFirstName[0]}${formattedLastName[0]}`
+      : (user?.email?.[0] || 'U').toUpperCase();
+  const roleLabel = ROLE_LABELS[role] || role;
 
   return (
     <header className="bg-surface border-b border-line">
@@ -147,7 +165,7 @@ export function Navbar() {
               title="Disconnetti wallet"
               className="inline-flex items-center justify-center w-[39px] h-[39px] rounded-control border border-line border-b-2 bg-surface text-ink-3 hover:text-ink hover:bg-surface-subtle transition-colors"
             >
-              <LogOutIcon className="w-4 h-4" />
+              <WalletIcon className="w-4 h-4" />
             </button>
           ) : (
             <Button
@@ -163,56 +181,32 @@ export function Navbar() {
           )}
 
           {isAuthenticated ? (
-            <div
-              className="relative"
-              onMouseEnter={() => setIsUserMenuOpen(true)}
-              onMouseLeave={() => setIsUserMenuOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setIsUserMenuOpen((v) => !v)}
+            <>
+              <Link
+                to="/profile"
                 className="inline-flex items-center gap-2 h-[39px] pl-1.5 pr-3 border border-line border-b-2 rounded-control bg-surface hover:border-line-strong hover:bg-surface-subtle transition-colors"
               >
                 <span className="w-[27px] h-[27px] rounded-full bg-primary text-surface font-display font-bold text-[11px] flex items-center justify-center">
                   {initials}
                 </span>
-                <span className="text-[13.5px] font-semibold text-ink hidden sm:inline max-w-[115px] truncate">
+                <span className="text-[13.5px] font-semibold text-ink hidden sm:inline max-w-[140px] truncate">
                   {displayName}
                 </span>
                 <Badge variant={role?.toLowerCase()} size="xs">
-                  {role}
+                  {roleLabel}
                 </Badge>
-              </button>
+              </Link>
 
-              {isUserMenuOpen && (
-                <div
-                  className="absolute right-0 pt-2 w-52 z-50"
-                  onClick={() => setIsUserMenuOpen(false)}
-                >
-                  <div className="bg-surface border border-line-strong border-b-2 rounded-card shadow-lg py-1.5">
-                  <div className="px-4 py-2 border-b border-line text-xs">
-                    <p className="text-ink-3">Accesso come</p>
-                    <p className="font-bold text-ink truncate">{displayName}</p>
-                  </div>
-                  <Link
-                    to="/profile"
-                    className="flex items-center gap-2 px-4 py-2 text-[13px] font-semibold text-ink-2 hover:bg-surface-subtle hover:text-ink"
-                  >
-                    <UserIcon className="w-3.5 h-3.5" />
-                    Profilo &amp; Wallet
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full text-left px-4 py-2 text-[13px] font-semibold text-against hover:bg-against-light flex items-center gap-2"
-                  >
-                    <LogOutIcon className="w-3.5 h-3.5" />
-                    Esci
-                  </button>
-                  </div>
-                </div>
-              )}
-            </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Esci"
+                aria-label="Esci"
+                className="inline-flex items-center justify-center w-[39px] h-[39px] rounded-control border border-line border-b-2 bg-surface text-against hover:bg-against-light hover:border-against-border transition-colors"
+              >
+                <LogOutIcon className="w-4 h-4" />
+              </button>
+            </>
           ) : (
             <Link to="/login">
               <Button variant="primary" size="sm" className="h-[39px]">

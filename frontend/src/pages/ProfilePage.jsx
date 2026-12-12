@@ -18,6 +18,21 @@ import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { CopyIcon, CheckIcon } from '../components/common/Icons';
 
+const ROLE_LABELS = {
+  ORACLE_ADMIN: 'ORACLE',
+  REPRESENTATIVE: 'RAPPRESENTANTE',
+  STUDENT: 'STUDENT',
+};
+
+function formatTitleCase(value) {
+  return String(value || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
 function positionSummary(position) {
   const inFavor = BigInt(position.stakedInFavor || 0);
   const against = BigInt(position.stakedAgainst || 0);
@@ -96,14 +111,17 @@ export function ProfilePage() {
   const positions = portfolio;
 
   const displayAddress = user?.walletAddress || account || '';
+  const formattedFirstName = formatTitleCase(user?.firstName);
+  const formattedLastName = formatTitleCase(user?.lastName);
   const fullName =
-    user?.firstName && user?.lastName
-      ? `${user.firstName} ${user.lastName}`
+    formattedFirstName && formattedLastName
+      ? `${formattedFirstName} ${formattedLastName}`
       : user?.email?.split('@')[0] || 'Utente';
   const initials =
-    user?.firstName && user?.lastName
-      ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
+    formattedFirstName && formattedLastName
+      ? `${formattedFirstName[0]}${formattedLastName[0]}`
       : (user?.email?.[0] || 'U').toUpperCase();
+  const roleLabel = ROLE_LABELS[role] || role;
 
   const activePositions = positions.filter(
     (p) => p.state === MARKET_STATES.OPEN || p.state === MARKET_STATES.PENDING
@@ -163,7 +181,7 @@ export function ProfilePage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-display text-xl font-bold text-primary">{fullName}</span>
-              <Badge variant={role?.toLowerCase()}>{role}</Badge>
+              <Badge variant={role?.toLowerCase()}>{roleLabel}</Badge>
             </div>
             <div className="text-[13.5px] text-ink-2 mt-0.5">{user?.email || '—'}</div>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
