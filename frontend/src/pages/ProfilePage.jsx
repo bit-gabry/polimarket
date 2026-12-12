@@ -4,6 +4,7 @@ import { JsonRpcProvider } from 'ethers';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
+import { useMarketEvents } from '../contexts/SocketContext';
 import { web3Service } from '../services/web3Service';
 import { configService } from '../services/configService';
 import { authService } from '../services/authService';
@@ -41,6 +42,11 @@ function hasEntitlement(position) {
 
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
+
+  // positions, pools and market states follow the chain without a manual refresh
+  useMarketEvents(() => refreshProfile(), {
+    types: ['stake:confirmed', 'odds:updated', 'market:stateChanged'],
+  });
   const { account, signer } = useWeb3();
   const { showToast } = useToast();
 
