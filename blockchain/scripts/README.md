@@ -33,6 +33,42 @@ Lo script recupera l'indirizzo della Factory deployata dal file generato in `dep
 
 ---
 
+## Aggiornamento del comitato oracoli
+
+Il registro degli oracoli è un array fisso di 3 indirizzi (`oracleRegistry`). Viene impostato nel costruttore di `MarketFactory`:
+- sulle reti locali usa di default i Signer #1-#3;
+- altrove richiede `ORACLE_ADDRESSES` con 3 indirizzi separati da virgola.
+
+Solo l'admin può modificarlo con `setOracleRegistry`. Lo script [`setOracle.js`](./setOracle.js) automatizza l'operazione e accetta il wallet esterno da aggiungere:
+
+```bash
+# sostituisce il primo slot (Oracle 1) mantenendo gli altri due
+ORACLE_ADDRESS=0xNuovoWallet npx hardhat run scripts/setOracle.js --network localhost
+
+# sostituisce uno slot specifico: 0, 1 oppure 2
+ORACLE_ADDRESS=0xNuovoWallet ORACLE_SLOT=2 npx hardhat run scripts/setOracle.js --network localhost
+
+# sostituisce l'intero comitato in una sola transazione
+ORACLE_ADDRESSES=0xA,0xB,0xC npx hardhat run scripts/setOracle.js --network localhost
+```
+
+Lo script:
+1. legge la Factory da `deployments/<network>.json` (oppure da `MARKET_FACTORY_ADDRESS`);
+2. verifica che il firmatario sia l'admin della Factory;
+3. valida l'indirizzo e lo slot, evitando duplicati e lo zero address;
+4. invia `setOracleRegistry` firmata dall'admin e aggiorna il campo `oracles` del file di deployment.
+
+Con Docker, lo stesso comando va eseguito nel servizio `contracts`, che ha il volume `deployments` montato (ricostruisci l'immagine dopo aver modificato gli script, perché vengono copiati nel build):
+
+```bash
+docker compose build contracts
+docker compose run --rm --no-deps -e ORACLE_ADDRESS=0xNuovoWallet contracts npx hardhat run scripts/setOracle.js --network localhost
+```
+
+> I mercati già creati conservano il comitato con cui sono stati deployati: il nuovo registro vale per i permessi della Factory e per i mercati creati da quel momento in poi.
+
+---
+
 ## Deploy su Sepolia
 
 Chiavi e indirizzi si salvano con `hardhat vars`, fuori dalla repo (mai nel `.env`):
