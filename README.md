@@ -252,6 +252,28 @@ Se la chain viene riavviata senza reset dei volumi, `contracts` si ferma e
 chiede un reset completo: è voluto, per non riusare indirizzi di una chain
 diversa.
 
+### Aggiornare il comitato oracoli
+
+Il registro è un array fisso di 3 indirizzi, impostato nel costruttore della
+Factory (Signer #1-#3 in locale, `ORACLE_ADDRESSES` altrove). Solo l'admin può
+modificarlo, tramite `setOracleRegistry`. Lo script `blockchain/scripts/setOracle.js`
+accetta il wallet esterno e sostituisce uno slot (o l'intero comitato):
+
+```bash
+# sostituisce Oracle 1, mantenendo gli altri due
+docker compose run --rm --no-deps -e ORACLE_ADDRESS=0xNuovoWallet \
+  contracts npx hardhat run scripts/setOracle.js --network localhost
+
+# slot specifico: 0, 1 o 2
+docker compose run --rm --no-deps -e ORACLE_ADDRESS=0xNuovoWallet -e ORACLE_SLOT=2 \
+  contracts npx hardhat run scripts/setOracle.js --network localhost
+```
+
+Dopo una modifica al repository ricostruisci l'immagine (`docker compose build
+contracts`), perché gli script sono copiati nell'immagine. I mercati già creati
+mantengono il comitato con cui sono stati deployati: il nuovo registro vale per
+la Factory e per i mercati successivi.
+
 ---
 
 ## 7. Comandi operativi
