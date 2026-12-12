@@ -21,7 +21,16 @@ const WIZARD_STEPS = [
   [4, 'Fase 4', 'Revisione & Firma'],
 ];
 
-const toIsoDate = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+const pad = (n) => String(n).padStart(2, '0');
+
+/** Value for <input type="datetime-local"> (local time, minutes), `days` from now. */
+const toLocalInput = (days) => {
+  const d = new Date(Date.now() + days * 864e5);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const formatLocal = (value) =>
+  value ? new Date(value).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 
 export function CreateMarketPage() {
   const navigate = useNavigate();
@@ -36,10 +45,10 @@ export function CreateMarketPage() {
   const [thresholdPct, setThresholdPct] = useState('70');
   // the only payout strategy allow-listed on the MarketFactory
   const distribution = 'Parimutuel (proporzionale al pool)';
-  const [deadline, setDeadline] = useState(() => toIsoDate(7));
-  const [trialStart, setTrialStart] = useState(() => toIsoDate(9));
-  const [trialEnd, setTrialEnd] = useState(() => toIsoDate(23));
-  const [resolutionDeadline, setResolutionDeadline] = useState(() => toIsoDate(27));
+  const [deadline, setDeadline] = useState(() => toLocalInput(7));
+  const [trialStart, setTrialStart] = useState(() => toLocalInput(9));
+  const [trialEnd, setTrialEnd] = useState(() => toLocalInput(23));
+  const [resolutionDeadline, setResolutionDeadline] = useState(() => toLocalInput(27));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -77,6 +86,14 @@ export function CreateMarketPage() {
     const endTs = new Date(trialEnd).getTime();
     const resTs = new Date(resolutionDeadline).getTime();
 
+    if ([deadlineTs, startTs, endTs, resTs].some(Number.isNaN)) {
+      setError('Compila data e ora di tutte le scadenze.');
+      return;
+    }
+    if (deadlineTs <= Date.now()) {
+      setError('La chiusura delle puntate deve essere nel futuro.');
+      return;
+    }
     if (deadlineTs > startTs || startTs >= endTs || endTs >= resTs) {
       setError('Verifica la sequenza temporale: chiusura ≤ inizio prova < fine prova < scadenza esito.');
       return;
@@ -350,7 +367,7 @@ export function CreateMarketPage() {
                 <div>
                   <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Chiusura puntate</label>
                   <input
-                    type="date"
+                    type="datetime-local"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
                     className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -359,7 +376,7 @@ export function CreateMarketPage() {
                 <div>
                   <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Scadenza verifica Oracle</label>
                   <input
-                    type="date"
+                    type="datetime-local"
                     value={resolutionDeadline}
                     onChange={(e) => setResolutionDeadline(e.target.value)}
                     className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -371,7 +388,7 @@ export function CreateMarketPage() {
                 <div>
                   <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Inizio prova</label>
                   <input
-                    type="date"
+                    type="datetime-local"
                     value={trialStart}
                     onChange={(e) => setTrialStart(e.target.value)}
                     className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -380,7 +397,7 @@ export function CreateMarketPage() {
                 <div>
                   <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Fine prova</label>
                   <input
-                    type="date"
+                    type="datetime-local"
                     value={trialEnd}
                     onChange={(e) => setTrialEnd(e.target.value)}
                     className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -425,11 +442,11 @@ export function CreateMarketPage() {
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Chiusura puntate</span>
-                  <b className="font-mono text-ink">{deadline}</b>
+                  <b className="font-mono text-ink">{formatLocal(deadline)}</b>
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Finestra prova</span>
-                  <b className="font-mono text-ink">{trialStart} → {trialEnd}</b>
+                  <b className="font-mono text-ink">{formatLocal(trialStart)} → {formatLocal(trialEnd)}</b>
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Hash metadati</span>
