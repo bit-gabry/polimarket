@@ -1,6 +1,7 @@
 // Reusable API Client for PoliMarket Off-Chain REST Backend
 
 import { API_BASE_URL } from '../config/constants';
+import { formatAppError } from '../utils/errorMessages';
 
 class ApiClient {
   constructor(baseUrl = API_BASE_URL) {
@@ -46,7 +47,7 @@ class ApiClient {
 
       if (!response.ok) {
         const error = new Error(
-          (typeof data === 'string' && data) || data?.error || data?.message || `Request failed with status ${response.status}`
+          formatAppError({ status: response.status, data }, `Richiesta non riuscita (${response.status}).`)
         );
         error.status = response.status;
         error.data = data;
