@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MarketCard } from '../components/markets/MarketCard';
 import { marketService } from '../services/marketService';
+import { useMarketEvents } from '../contexts/SocketContext';
 import { MARKET_STATES } from '../config/constants';
 import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
@@ -47,31 +48,30 @@ export function MarketsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let mounted = true;
-    async function fetchMarkets() {
-      try {
+  // silent: live refresh without the loading spinner
+  const fetchMarkets = useCallback(async ({ silent = false } = {}) => {
+    try {
+      if (!silent) {
         setIsLoading(true);
         setError(null);
-        const data = await marketService.getMarkets();
-        if (mounted) {
-          const list = Array.isArray(data) ? data : data?.markets || [];
-          // category comes from the draft (default 'studio' in the database)
-          setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
-        }
-      } catch (err) {
-        if (mounted) {
-          setError(err.message || 'Impossibile caricare i mercati dal server.');
-        }
-      } finally {
-        if (mounted) setIsLoading(false);
       }
+      const data = await marketService.getMarkets();
+      const list = Array.isArray(data) ? data : data?.markets || [];
+      // category comes from the draft (default 'studio' in the database)
+      setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
+    } catch (err) {
+      if (!silent) setError(err.message || 'Impossibile caricare i mercati dal server.');
+    } finally {
+      if (!silent) setIsLoading(false);
     }
-    fetchMarkets();
-    return () => {
-      mounted = false;
-    };
   }, []);
+
+  useEffect(() => {
+    fetchMarkets();
+  }, [fetchMarkets]);
+
+  // new markets, stakes, odds and state changes appear without a manual refresh
+  useMarketEvents(() => fetchMarkets({ silent: true }));
 
   const filteredMarkets = useMemo(() => {
     const list = markets.filter((m) => {
