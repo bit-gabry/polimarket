@@ -169,6 +169,10 @@ export async function subscribeMarketEvents(
  * stake:confirmed is also broadcast to every client as `activity:stake`, for
  * the live ticker that lists the stakes of all markets.
  *
+ * Every event is also broadcast to every client as `market:event`, with its
+ * `type` in the payload: pages that show many markets (catalogue, profile,
+ * oracle portal) use it to reload their data without joining every room.
+ *
  *   await subscribeMarketEvents(forwardToSocketIo(io));
  *   // client: socket.emit('join', marketId) -> server: socket.join(socketRoom(marketId))
  *
@@ -181,5 +185,6 @@ export function forwardToSocketIo(io) {
     const payload = { ...event.data, marketId, txHash, blockNumber };
     io.to(socketRoom(marketId)).emit(event.type, payload);
     if (event.type === 'stake:confirmed') io.emit('activity:stake', payload);
+    io.emit('market:event', { type: event.type, ...payload });
   };
 }
