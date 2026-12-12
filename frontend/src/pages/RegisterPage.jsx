@@ -7,6 +7,7 @@ import { DEPARTMENTS } from '../config/categories';
 import { signSiwe } from '../utils/siwe';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
+import { SelectDropdown } from '../components/common/SelectDropdown';
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/Icons';
 
 const STEPS = [
@@ -16,9 +17,9 @@ const STEPS = [
 ];
 
 const WALLETS = [
+  ['RB', 'Rabby'],
   ['MM', 'MetaMask'],
   ['CB', 'Coinbase Wallet'],
-  ['RB', 'Rabby'],
 ];
 
 const ROLES = [
@@ -43,7 +44,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(true);
-  const [walletChoice, setWalletChoice] = useState('MM');
+  const [walletChoice, setWalletChoice] = useState('RB');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -102,7 +103,12 @@ export function RegisterPage() {
       showToast('Account creato e wallet collegato');
       navigate('/markets');
     } catch (err) {
-      setError(err?.message || 'Registrazione non riuscita.');
+      const isRejected = err?.code === 4001 || err?.code === 'ACTION_REJECTED';
+      setError(
+        isRejected
+          ? 'Firma annullata dal wallet. Puoi riprovare quando vuoi.'
+          : err?.shortMessage || err?.message || 'Registrazione non riuscita.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -197,15 +203,13 @@ export function RegisterPage() {
             </div>
             <div>
               <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Dipartimento</label>
-              <select
+              <SelectDropdown
                 value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full h-[43px] px-3 text-[14px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
-              >
-                {DEPARTMENTS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
+                onChange={setDepartment}
+                options={DEPARTMENTS}
+                ariaLabel="Dipartimento"
+                triggerClassName="w-full h-[43px] px-3 text-[14px] font-semibold bg-canvas border border-line border-b-2 rounded-control text-ink hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:bg-surface"
+              />
             </div>
           </div>
 
@@ -225,15 +229,13 @@ export function RegisterPage() {
 
           <div>
             <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Ruolo</label>
-            <select
+            <SelectDropdown
               value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full h-[43px] px-3 text-[14px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
-            >
-              {ROLES.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              onChange={setRole}
+              options={ROLES}
+              ariaLabel="Ruolo"
+              triggerClassName="w-full h-[43px] px-3 text-[14px] font-semibold bg-canvas border border-line border-b-2 rounded-control text-ink hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:bg-surface"
+            />
           </div>
 
           <Button variant="accent" className="w-full" icon={ArrowRightIcon} onClick={handleNextStep1}>
