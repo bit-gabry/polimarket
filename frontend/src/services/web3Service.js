@@ -63,11 +63,25 @@ export const web3Service = {
     return tx.wait();
   },
 
-  // Pull payment claim: withdraws user's payout share or cancellation refund
+  // Pull payment claim: withdraws user's payout share or cancellation refund.
+  // The transaction value is always 0: the amount paid is read from the
+  // PayoutClaimed event of the receipt (null if not found).
   async claim(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const tx = await contract.claim();
-    return tx.wait();
+    const receipt = await tx.wait();
+    const user = (await signer.getAddress()).toLowerCase();
+    let amount = null;
+    for (const log of receipt.logs) {
+      if (log.address.toLowerCase() !== marketAddress.toLowerCase()) continue;
+      try {
+        const parsed = contract.interface.parseLog(log);
+        if (parsed?.name === 'PayoutClaimed' && parsed.args.user.toLowerCase() === user) amount = parsed.args.amount;
+      } catch {
+        // not an event of this ABI
+      }
+    }
+    return { receipt, amount };
   },
 
   // Closes market if deadline passed (permissionless keeper or student)

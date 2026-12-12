@@ -61,4 +61,9 @@ export const authService = {
   async getProfile() {
     return apiClient.get('/users/me');
   },
+
+  // Stakes and claims of the paired wallet, newest first
+  async getMovements() {
+    return apiClient.get('/users/me/movements');
+  },
 };

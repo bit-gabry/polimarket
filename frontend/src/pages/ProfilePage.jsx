@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { JsonRpcProvider } from 'ethers';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { web3Service } from '../services/web3Service';
+import { configService } from '../services/configService';
+import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
 import { PortfolioChart } from '../components/charts/PortfolioChart';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
+import { TxHash } from '../components/common/TxHash';
 import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { CopyIcon, CheckIcon } from '../components/common/Icons';
@@ -37,29 +41,56 @@ function hasEntitlement(position) {
 
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
-  const { account, signer, provider } = useWeb3();
+  const { account, signer } = useWeb3();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('active');
-  // claims sent from this page, shown at once: the read model catches up later
-  const [claimedIds, setClaimedIds] = useState(() => new Set());
-  const [walletBalance, setWalletBalance] = useState('0.00');
+  // claims sent from this page (marketId -> { amount, txHash }), shown at once:
+  // the read model catches up later
+  const [localClaims, setLocalClaims] = useState({});
+  const [walletBalance, setWalletBalance] = useState('—');
+  const [movements, setMovements] = useState([]);
   const [copied, setCopied] = useState(false);
   const [claimingId, setClaimingId] = useState(null);
 
-  useEffect(() => {
-    async function loadBalance() {
-      if (provider && account) {
-        try {
-          const bal = await provider.getBalance(account);
-          setWalletBalance(formatWeiToEth(bal.toString(), 4));
-        } catch {
-          setWalletBalance('0.00');
-        }
-      }
+  // Balance of the wallet paired with the account, read from the node through a
+  // read-only provider: it does not depend on the account active in the browser wallet.
+  const pairedWallet = user?.walletAddress;
+  const loadBalance = useCallback(async () => {
+    if (!pairedWallet) {
+      setWalletBalance('—');
+      return;
     }
+    let readProvider;
+    try {
+      const { rpcUrl } = await configService.get();
+      readProvider = new JsonRpcProvider(rpcUrl);
+      const bal = await readProvider.getBalance(pairedWallet);
+      setWalletBalance(formatWeiToEth(bal.toString(), 4));
+    } catch {
+      setWalletBalance('—');
+    } finally {
+      readProvider?.destroy();
+    }
+  }, [pairedWallet]);
+
+  useEffect(() => {
     loadBalance();
-  }, [provider, account]);
+  }, [loadBalance]);
+
+  // stakes and claims of the paired wallet, reloaded with the portfolio
+  useEffect(() => {
+    let active = true;
+    authService
+      .getMovements()
+      .then((data) => {
+        if (active) setMovements(data?.movements ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [portfolio]);
 
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
@@ -100,9 +131,15 @@ export function ProfilePage() {
     }
     setClaimingId(position.marketId);
     try {
-      await web3Service.claim(position.contractAddress, signer);
-      setClaimedIds((prev) => new Set(prev).add(position.marketId));
-      showToast(position.state === MARKET_STATES.CANCELLED ? 'Rimborso riscosso' : 'Vincita riscossa con successo');
+      const { receipt, amount } = await web3Service.claim(position.contractAddress, signer);
+      const paid = amount === null ? null : amount.toString();
+      setLocalClaims((prev) => ({ ...prev, [position.marketId]: { amount: paid, txHash: receipt.hash } }));
+      const isRefund = position.state === MARKET_STATES.CANCELLED;
+      const what = paid === null ? '' : ` di ${formatWeiToEth(paid, 4)} ETH`;
+      showToast(
+        `${isRefund ? `Rimborso${what} riscosso` : `Vincita${what} riscossa`} · tx ${formatEthAddress(receipt.hash, 8, 6)}`
+      );
+      loadBalance();
       // the claim reaches the read model after a few blocks
       setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
@@ -160,7 +197,7 @@ export function ProfilePage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         <Card className="p-[18px]">
-          <div className="text-[13px] font-semibold text-ink-2">Saldo wallet</div>
+          <div className="text-[13px] font-semibold text-ink-2">Saldo wallet associato</div>
           <div className="font-display text-2xl font-bold text-primary mt-1">
             {walletBalance} <span className="font-mono text-[13.5px] font-bold">ETH</span>
           </div>
@@ -202,6 +239,7 @@ export function ProfilePage() {
           {[
             ['active', `Posizioni attive (${activePositions.length})`],
             ['history', `Storico & Riscossioni (${closedPositions.length})`],
+            ['movements', `Movimenti (${movements.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -274,35 +312,46 @@ export function ProfilePage() {
                     <th className="text-left py-2.5 px-[18px]">Mercato</th>
                     <th className="text-left py-2.5 px-[18px]">Stato</th>
                     <th className="text-left py-2.5 px-[18px]">Data</th>
+                    <th className="text-right py-2.5 px-[18px]">Importo</th>
+                    <th className="text-left py-2.5 px-[18px]">Tx</th>
                     <th className="text-right py-2.5 px-[18px]">Azione</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-[13.5px]">
-                  {closedPositions.map((position) => (
-                    <tr key={position.marketId} className="hover:bg-canvas">
-                      <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
-                      <td className="py-3 px-[18px]">
-                        <MarketStateBadge state={position.state} />
-                      </td>
-                      <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
-                      <td className="py-3 px-[18px] text-right">
-                        {position.claim || claimedIds.has(position.marketId) ? (
-                          <Badge variant="cat">Riscossa</Badge>
-                        ) : !hasEntitlement(position) ? (
-                          <Badge variant="resolved-no">Persa</Badge>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="favor"
-                            isLoading={claimingId === position.marketId}
-                            onClick={() => handleClaim(position)}
-                          >
-                            Riscuoti
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {closedPositions.map((position) => {
+                    const claim = position.claim ?? localClaims[position.marketId] ?? null;
+                    return (
+                      <tr key={position.marketId} className="hover:bg-canvas">
+                        <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
+                        <td className="py-3 px-[18px]">
+                          <MarketStateBadge state={position.state} />
+                        </td>
+                        <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
+                        <td className="py-3 px-[18px] text-right font-mono">
+                          {claim?.amount ? `${formatWeiToEth(claim.amount, 4)} ETH` : '—'}
+                        </td>
+                        <td className="py-3 px-[18px]">
+                          {claim?.txHash ? <TxHash hash={claim.txHash} /> : <span className="text-ink-3">—</span>}
+                        </td>
+                        <td className="py-3 px-[18px] text-right">
+                          {claim ? (
+                            <Badge variant="cat">Riscossa</Badge>
+                          ) : !hasEntitlement(position) ? (
+                            <Badge variant="resolved-no">Persa</Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="favor"
+                              isLoading={claimingId === position.marketId}
+                              onClick={() => handleClaim(position)}
+                            >
+                              Riscuoti
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -312,6 +361,60 @@ export function ProfilePage() {
               <p className="text-xs text-ink-3 mt-1">
                 I mercati risolti o annullati a cui partecipi compariranno qui.
               </p>
+            </div>
+          )
+        )}
+
+        {activeTab === 'movements' && (
+          movements.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                    <th className="text-left py-2.5 px-[18px]">Data</th>
+                    <th className="text-left py-2.5 px-[18px]">Tipo</th>
+                    <th className="text-left py-2.5 px-[18px]">Mercato</th>
+                    <th className="text-right py-2.5 px-[18px]">Importo</th>
+                    <th className="text-left py-2.5 px-[18px]">Tx</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line text-[13.5px]">
+                  {movements.map((m) => {
+                    const isStake = m.type === 'STAKE';
+                    const label = isStake
+                      ? `Puntata ${m.outcome === 'IN_FAVOR' ? 'Sì' : 'No'}`
+                      : m.marketState === MARKET_STATES.CANCELLED
+                      ? 'Rimborso'
+                      : 'Vincita';
+                    const variant = isStake ? (m.outcome === 'IN_FAVOR' ? 'open' : 'resolved-no') : 'cat';
+                    return (
+                      <tr key={`${m.type}-${m.txHash}`} className="hover:bg-canvas">
+                        <td className="py-3 px-[18px] text-ink-3 whitespace-nowrap">{formatDate(m.blockTime)}</td>
+                        <td className="py-3 px-[18px]">
+                          <Badge variant={variant}>{label}</Badge>
+                        </td>
+                        <td className="py-3 px-[18px]">
+                          <Link to={`/markets/${m.marketId}`} className="font-bold text-ink hover:text-primary">
+                            {m.marketTitle}
+                          </Link>
+                        </td>
+                        <td className={`py-3 px-[18px] text-right font-mono whitespace-nowrap ${isStake ? 'text-ink' : 'text-favor'}`}>
+                          {isStake ? '−' : '+'}
+                          {formatWeiToEth(m.amount, 4)} ETH
+                        </td>
+                        <td className="py-3 px-[18px]">
+                          <TxHash hash={m.txHash} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="py-12 px-5 text-center">
+              <div className="font-bold text-primary">Nessun movimento</div>
+              <p className="text-xs text-ink-3 mt-1">Le tue puntate e riscossioni compariranno qui.</p>
             </div>
           )
         )}

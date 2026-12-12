@@ -111,6 +111,43 @@ export async function listRecentStakes(limit = 20, db = pool) {
   }));
 }
 
+/**
+ * Stakes and claims of a wallet in one list, newest first (profile "Movimenti").
+ * Built from the stakes and claims already projected by the ingestion.
+ * @returns {Promise<{ type: 'STAKE' | 'CLAIM', marketId: number, marketTitle: string, marketState: string,
+ *   outcome: 'IN_FAVOR' | 'AGAINST' | null, amount: string, txHash: string, blockNumber: number, blockTime: Date }[]>}
+ */
+export async function listMovements(walletAddress, db = pool) {
+  const { rows } = await db.query(
+    `SELECT 'STAKE' AS type, s.market_id, d.title, m.current_state, s.outcome,
+            s.amount_staked AS amount, s.tx_hash, s.block_number, s.log_index, s.block_time
+     FROM stakes s
+     JOIN markets m ON m.id = s.market_id
+     JOIN drafts d ON d.id = m.draft_id
+     WHERE s.user_address = $1
+     UNION ALL
+     SELECT 'CLAIM', c.market_id, d.title, m.current_state, NULL,
+            c.amount_claimed, c.tx_hash, c.block_number, c.log_index, c.block_time
+     FROM claims c
+     JOIN markets m ON m.id = c.market_id
+     JOIN drafts d ON d.id = m.draft_id
+     WHERE c.user_address = $1
+     ORDER BY block_number DESC, log_index DESC`,
+    [toAddress(walletAddress)],
+  );
+  return rows.map((r) => ({
+    type: r.type,
+    marketId: r.market_id,
+    marketTitle: r.title,
+    marketState: r.current_state,
+    outcome: r.outcome,
+    amount: r.amount,
+    txHash: r.tx_hash,
+    blockNumber: r.block_number,
+    blockTime: r.block_time,
+  }));
+}
+
 /** Attestations of a market (quorum progress in /markets/:id and /oracle). */
 export async function listAttestations(marketId, db = pool) {
   const { rows } = await db.query(

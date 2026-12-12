@@ -35,7 +35,7 @@ import * as repo from './repositories/index.js';
 | users | `createUser`, `findUserById`, `findUserByEmail`, `findUserByStudentId`, `findUserByWallet`, `pairWallet`, `unpairWallet`, `setUserRole`, `updateUserAccess`, `toPublicUser` | auth, SIWE, admin |
 | drafts | `createDraft`, `findDraftById`, `findDraftByMetadataHash`, `listDraftsByCreator`, `updateDraft`, `deleteDraft` | `POST /markets`, `/create-market` |
 | markets | `findMarketById`, `findMarketByContractAddress`, `listMarkets`, `listMarketsForOracle`, `listActiveMarkets`, `listPoolTotals` | `/markets`, `/oracle`, Keeper recovery, Redis rebuild |
-| events | `listStakesByMarket`, `listRecentStakes`, `listAttestations`, `getPortfolio` | `/markets/:id`, `/markets/activity`, `/profile` |
+| events | `listStakesByMarket`, `listRecentStakes`, `listAttestations`, `getPortfolio`, `listMovements` | `/markets/:id`, `/markets/activity`, `/profile` |
 | sync | `getCheckpoint`, `saveCheckpoint` | ingestion engine |
 | ingestion | `ingestBlockRange` | ingestion engine |
 
