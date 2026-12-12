@@ -109,14 +109,21 @@ FRONTEND_PORT=80
 
 ## 3. Dati demo e account
 
-Dopo il primo avvio popola il database con account e ruoli di prova:
+Il servizio `seed` viene eseguito **automaticamente a ogni `docker compose up`**,
+dopo le migrazioni e il deploy dei contratti. Crea o aggiorna gli utenti demo,
+associa i wallet Hardhat e mette in whitelist il rappresentante. È idempotente:
+puoi rilanciarlo senza duplicare nulla.
 
 ```bash
+# esecuzione manuale (facoltativa)
+docker compose run --rm --no-deps seed
+# oppure, con lo stack già attivo
 docker compose exec backend npm run admin -- seed
 ```
 
-Lo script crea (solo su Hardhat) questi account, con password
-**`password123`** e wallet già associato:
+Gli account hanno tutti password **`12345678`**, wallet già associato e
+dipartimento assegnato automaticamente tra `DEI`, `DMMM`, `DIF`, `DICATECH` e
+`ARCOD`:
 
 | Email | Ruolo | Wallet Hardhat | Indirizzo |
 | --- | --- | --- | --- |
@@ -126,9 +133,17 @@ Lo script crea (solo su Hardhat) questi account, con password
 | `rappresentante@poliba.it` | `REPRESENTATIVE` | #4 | `0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65` |
 | `studente1@poliba.it` | `STUDENT` | #5 | `0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc` |
 | `studente2@poliba.it` | `STUDENT` | #6 | `0x976EA74026E726554dB657fA54763abd0C3a0aa9` |
+| `studente3@poliba.it` | `STUDENT` | #7 | `0x14dC79964da2C08b23698B3D3cc7Ca32193d9955` |
+| `studente4@poliba.it` | `STUDENT` | #8 | `0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f` |
+| `studente5@poliba.it` | `STUDENT` | #9 | `0xa0Ee7A142d267C1f36714E4a8F75612F20a79720` |
 
-Il wallet #4 è anche **whitelisted on-chain** come rappresentante, quindi può
-pubblicare mercati.
+Gli indirizzi degli oracoli vengono letti direttamente da `MarketFactory`, quindi
+seguono sempre il registro deployato nei contratti. Il wallet #4 è anche
+**whitelisted on-chain** come rappresentante, quindi può pubblicare mercati.
+
+Il wallet #0 (`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`) è l'**admin
+on-chain** e il firmatario usato dal backend: non è un utente della piattaforma,
+perché il ruolo `ADMIN` non esiste nel database.
 
 ### Chiavi private di test
 
@@ -144,9 +159,12 @@ reale**: servono solo per importare gli account nel wallet browser.
 | 4 | rappresentante | `0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a` |
 | 5 | studente 1 | `0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba` |
 | 6 | studente 2 | `0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e` |
+| 7 | studente 3 | `0x4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356` |
+| 8 | studente 4 | `0xdbda1821b80551c9d65939329250298aa3472ba22feea921c0cf5d620ea67b97` |
+| 9 | studente 5 | `0x2a871d0798f97d79848a013d4936a73bf4cc922c825d33c1cf7073dff6d409c6` |
 
-In MetaMask: **Import account → Private key**. Ogni account ha 10.000 ETH di
-test.
+In MetaMask o Rabby: **Import account → Private key**. Ogni account ha 10.000
+ETH di test.
 
 ### Comandi amministrativi
 
@@ -201,7 +219,7 @@ pubblicare un mercato).
 
 ### Pubblicare un mercato (rappresentante)
 
-1. Accedi con `rappresentante@poliba.it` / `password123` (o con un utente
+1. Accedi con `rappresentante@poliba.it` / `12345678` (o con un utente
    promosso con `promote-representative`).
 2. Collega il wallet #4.
 3. Vai su `/create`, compila le 4 fasi e premi **Firma e pubblica proposta**.
@@ -252,27 +270,10 @@ Se la chain viene riavviata senza reset dei volumi, `contracts` si ferma e
 chiede un reset completo: è voluto, per non riusare indirizzi di una chain
 diversa.
 
-### Aggiornare il comitato oracoli
-
-Il registro è un array fisso di 3 indirizzi, impostato nel costruttore della
-Factory (Signer #1-#3 in locale, `ORACLE_ADDRESSES` altrove). Solo l'admin può
-modificarlo, tramite `setOracleRegistry`. Lo script `blockchain/scripts/setOracle.js`
-accetta il wallet esterno e sostituisce uno slot (o l'intero comitato):
-
-```bash
-# sostituisce Oracle 1, mantenendo gli altri due
-docker compose run --rm --no-deps -e ORACLE_ADDRESS=0xNuovoWallet \
-  contracts npx hardhat run scripts/setOracle.js --network localhost
-
-# slot specifico: 0, 1 o 2
-docker compose run --rm --no-deps -e ORACLE_ADDRESS=0xNuovoWallet -e ORACLE_SLOT=2 \
-  contracts npx hardhat run scripts/setOracle.js --network localhost
-```
-
-Dopo una modifica al repository ricostruisci l'immagine (`docker compose build
-contracts`), perché gli script sono copiati nell'immagine. I mercati già creati
-mantengono il comitato con cui sono stati deployati: il nuovo registro vale per
-la Factory e per i mercati successivi.
+Il comitato oracoli è un array fisso di 3 indirizzi impostato nel costruttore
+della Factory (Signer #1-#3 in locale, `ORACLE_ADDRESSES` altrove). Il servizio
+`seed` legge direttamente questi indirizzi dal contratto, quindi utenti Oracle
+nel database e registro on-chain restano allineati.
 
 ---
 

@@ -61,16 +61,21 @@ async function setRole(email, role) {
   console.log(`${email}: ${user.role} -> ${role} (the user must log in again)`);
 }
 
-async function whitelist(address, enabled = true) {
+async function applyWhitelist(factory, address, enabled = true) {
   if (!isAddress(address)) throw new Error(`Invalid address ${address}`);
+  const target = getAddress(address);
+  if ((await factory.isWhitelistedRepresentative(target)) === enabled) {
+    console.log(`${target} is already ${enabled ? 'whitelisted' : 'not whitelisted'}`);
+    return;
+  }
+  await (await factory.setRepresentativeStatus(target, enabled)).wait();
+  console.log(`${target} ${enabled ? 'whitelisted' : 'removed'} on MarketFactory ${await factory.getAddress()}`);
+}
+
+async function whitelist(address, enabled = true) {
   const { provider, factory } = await adminFactory();
   try {
-    if ((await factory.isWhitelistedRepresentative(address)) === enabled) {
-      console.log(`${getAddress(address)} is already ${enabled ? 'whitelisted' : 'not whitelisted'}`);
-      return;
-    }
-    await (await factory.setRepresentativeStatus(address, enabled)).wait();
-    console.log(`${getAddress(address)} ${enabled ? 'whitelisted' : 'removed'} on MarketFactory ${await factory.getAddress()}`);
+    await applyWhitelist(factory, address, enabled);
   } finally {
     provider.destroy();
   }
@@ -83,45 +88,108 @@ async function promoteRepresentative(email) {
   await whitelist(user.walletAddress, true);
 }
 
-// Demo accounts for the local stack, matching the Hardhat accounts used by the
-// deployment: oracles #1-#3 (the committee), representative #4, students #5-#6.
-const DEMO = [
-  { email: 'oracolo1@poliba.it', first: 'Olga', last: 'Oracolo', role: 'ORACLE_ADMIN', account: 1 },
-  { email: 'oracolo2@poliba.it', first: 'Oscar', last: 'Oracolo', role: 'ORACLE_ADMIN', account: 2 },
-  { email: 'oracolo3@poliba.it', first: 'Ottavia', last: 'Oracolo', role: 'ORACLE_ADMIN', account: 3 },
-  { email: 'rappresentante@poliba.it', first: 'Rita', last: 'Rappresentante', role: 'REPRESENTATIVE', account: 4 },
-  { email: 'studente1@poliba.it', first: 'Sara', last: 'Studente', role: 'STUDENT', account: 5 },
-  { email: 'studente2@poliba.it', first: 'Simone', last: 'Studente', role: 'STUDENT', account: 6 },
+// Demo accounts for the local stack. Oracle wallets are read from the deployed
+// MarketFactory registry, so the database always follows the contracts; the
+// representative and the students use the standard Hardhat accounts #4-#9.
+const ORACLE_DEMO = [
+  { email: 'oracolo1@poliba.it', first: 'Olga', last: 'Oracolo' },
+  { email: 'oracolo2@poliba.it', first: 'Oscar', last: 'Oracolo' },
+  { email: 'oracolo3@poliba.it', first: 'Ottavia', last: 'Oracolo' },
 ];
-const DEMO_PASSWORD = 'password123';
+const STUDENT_DEMO = [
+  { email: 'studente1@poliba.it', first: 'Sara', last: 'Studente', account: 5 },
+  { email: 'studente2@poliba.it', first: 'Simone', last: 'Studente', account: 6 },
+  { email: 'studente3@poliba.it', first: 'Sofia', last: 'Studente', account: 7 },
+  { email: 'studente4@poliba.it', first: 'Stefano', last: 'Studente', account: 8 },
+  { email: 'studente5@poliba.it', first: 'Silvia', last: 'Studente', account: 9 },
+];
+const DEMO_PASSWORD = '12345678';
+const DEPARTMENTS = ['DEI', 'DMMM', 'DIF', 'DICATECH', 'ARCOD'];
+
+// Random, balanced order of the departments: the first five demo users get all
+// five departments, the next ones start a new cycle. Existing users keep the
+// department they already have, so restarts do not shuffle it.
+function shuffledDepartments() {
+  const list = [...DEPARTMENTS];
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
 
 async function seed() {
-  const { provider, chainId } = await adminFactory();
-  provider.destroy();
-  if (chainId !== HARDHAT_CHAIN_ID) throw new Error('seed only runs on the local Hardhat chain');
-  for (const [i, d] of DEMO.entries()) {
-    const wallet = hardhatAccount(d.account).address;
-    let user = await repo.findUserByEmail(d.email);
-    if (!user) {
-      user = await repo.createUser({
-        firstName: d.first,
-        lastName: d.last,
-        studentId: `DEMO-${String(i + 1).padStart(3, '0')}`,
-        email: d.email,
-        passwordHash: hashPassword(DEMO_PASSWORD),
-        role: d.role,
-      });
+  const { provider, chainId, factory } = await adminFactory();
+  try {
+    if (chainId !== HARDHAT_CHAIN_ID) throw new Error('seed only runs on the local Hardhat chain');
+
+    const oracles = (await factory.getOracleRegistry()).map((address) => getAddress(address));
+    if (new Set(oracles.map((address) => address.toLowerCase())).size !== 3) {
+      throw new Error('MarketFactory oracle registry must contain 3 distinct addresses');
     }
-    const owner = await repo.findUserByWallet(wallet);
-    if (owner && owner.id !== user.id) {
-      console.warn(`${d.email.padEnd(26)} wallet #${d.account} already paired to ${owner.email}: not paired`);
-      continue;
+    const representative = hardhatAccount(4).address;
+
+    // Oracle wallets come from the contract, the others from the Hardhat mnemonic.
+    const DEMO = [
+      ...ORACLE_DEMO.map((d, i) => ({ ...d, role: 'ORACLE_ADMIN', account: i + 1, wallet: oracles[i] })),
+      {
+        email: 'rappresentante@poliba.it',
+        first: 'Rita',
+        last: 'Rappresentante',
+        role: 'REPRESENTATIVE',
+        account: 4,
+        wallet: representative,
+      },
+      ...STUDENT_DEMO.map((d) => ({ ...d, role: 'STUDENT', wallet: hardhatAccount(d.account).address })),
+    ];
+
+    console.log(`MarketFactory admin: ${getAddress(await factory.admin())}`);
+    console.log(`Oracle registry from contracts: ${oracles.join(', ')}`);
+    console.log('');
+
+    const departments = shuffledDepartments();
+    for (const [i, d] of DEMO.entries()) {
+      let user = await repo.findUserByEmail(d.email);
+      const department = user?.department ?? departments[i % departments.length];
+      let created = false;
+
+      if (!user) {
+        user = await repo.createUser({
+          firstName: d.first,
+          lastName: d.last,
+          studentId: `DEMO-${String(i + 1).padStart(3, '0')}`,
+          email: d.email,
+          passwordHash: hashPassword(DEMO_PASSWORD),
+          role: d.role,
+          department,
+          walletAddress: d.wallet,
+        });
+        created = true;
+      } else {
+        user = await repo.updateUserAccess(user.id, {
+          role: d.role,
+          department,
+          passwordHash: hashPassword(DEMO_PASSWORD),
+        });
+      }
+
+      const owner = await repo.findUserByWallet(d.wallet);
+      if (owner && owner.id !== user.id) {
+        console.warn(`${d.email.padEnd(26)} wallet #${d.account} already paired to ${owner.email}: not paired`);
+      } else if (user.walletAddress?.toLowerCase() !== d.wallet.toLowerCase()) {
+        user = await repo.pairWallet(user.id, d.wallet);
+      }
+
+      console.log(
+        `${d.email.padEnd(26)} ${d.role.padEnd(15)} ${department.padEnd(9)} wallet #${d.account} ${d.wallet}${created ? ' (created)' : ''}`,
+      );
     }
-    if (!user.walletAddress) await repo.pairWallet(user.id, wallet);
-    console.log(`${d.email.padEnd(26)} ${d.role.padEnd(15)} wallet #${d.account} ${wallet}`);
+
+    await applyWhitelist(factory, representative, true);
+    console.log(`\nPassword of every demo account: ${DEMO_PASSWORD}`);
+  } finally {
+    provider.destroy();
   }
-  await whitelist(hardhatAccount(4).address, true);
-  console.log(`\nPassword of every demo account: ${DEMO_PASSWORD}`);
 }
 
 const [command, ...args] = process.argv.slice(2);

@@ -138,6 +138,20 @@ export async function setUserRole(userId, role, db = pool) {
 }
 
 /**
+ * Updates role, department and password in one statement (demo seeding).
+ * @param {{ role: UserRole, department: string, passwordHash: string }} input
+ * @returns {Promise<User | null>}
+ */
+export async function updateUserAccess(userId, { role, department, passwordHash }, db = pool) {
+  const { rows } = await db.query(
+    `UPDATE users SET role = $2, department = $3, password_hash = $4
+     WHERE id = $1 RETURNING ${COLUMNS}`,
+    [userId, role, department, passwordHash],
+  );
+  return mapUser(rows[0]);
+}
+
+/**
  * Users with the given role, ordered by last name (oracle page: representatives
  * to approve on-chain).
  * @param {UserRole} role
