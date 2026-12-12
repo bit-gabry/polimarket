@@ -125,6 +125,21 @@ describe('market events', () => {
       data: { state: 'PENDING', marketId: '12', txHash: TX, blockNumber: 7123456 },
     }]);
   });
+
+  test('forwardToSocketIo also broadcasts stake:confirmed to every client (live ticker)', () => {
+    const sent = [];
+    const io = {
+      to: (room) => ({ emit: (name, data) => sent.push({ room, name, data }) }),
+      emit: (name, data) => sent.push({ room: '*', name, data }),
+    };
+    const event = r.createMarketEvent('stake:confirmed', source, { userAddress: ADDR, outcome: 'IN_FAVOR', amount: '1' });
+    r.forwardToSocketIo(io)(event);
+    assert.deepEqual(sent.map(({ room, name }) => [room, name]), [
+      ['market:12', 'stake:confirmed'],
+      ['*', 'activity:stake'],
+    ]);
+    assert.deepEqual(sent[1].data, sent[0].data);
+  });
 });
 
 const url = process.env.TEST_REDIS_URL;

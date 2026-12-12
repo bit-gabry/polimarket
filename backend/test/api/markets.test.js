@@ -151,6 +151,58 @@ describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL a
     assert.equal((await call('GET', '/markets?category=cucina')).status, 400);
   });
 
+  test('GET /markets/activity lists the latest stakes of every market, newest first', async () => {
+    const base = Date.now() * 100; // block numbers above those of earlier runs
+    const hex = (n) => `0x${n.toString(16).padStart(64, '0')}`;
+    const deploy = async (n) => {
+      const { json } = await call('POST', '/markets', { body: draft() });
+      const d = json.draft;
+      const address = `0x${String(n).padStart(4, '0')}${tag.replace(/\D/g, '').slice(-12).padStart(36, 'e')}`;
+      await repo.createMarketFromEvent({
+        marketAddress: address,
+        creator: '0x' + 'a'.repeat(40),
+        metadataHash: d.metadataHash,
+        strategy: STRATEGY,
+        deadline: new Date(d.deadline),
+        trialStart: new Date(d.trialStart),
+        trialEnd: new Date(d.trialEnd),
+        resolutionDeadline: new Date(d.resolutionDeadline),
+        oracles: ['0x' + '1'.repeat(40), '0x' + '2'.repeat(40), '0x' + '3'.repeat(40)],
+        txHash: hex(base + 1000 + n),
+        blockNumber: 1,
+      });
+      return { address, title: d.title };
+    };
+    const markets = [await deploy(1), await deploy(2)];
+    for (let i = 0; i < 22; i++) {
+      await repo.insertStake({
+        contractAddress: markets[i % 2].address,
+        user: '0x' + 'b'.repeat(40),
+        position: i % 2 ? 'AGAINST' : 'IN_FAVOR',
+        amount: String(i + 1),
+        txHash: hex(base + i),
+        logIndex: 0,
+        blockNumber: base + i,
+        blockTime: new Date(),
+      });
+    }
+
+    const { status, json } = await call('GET', '/markets/activity');
+    assert.equal(status, 200);
+    assert.equal(json.stakes.length, 20, 'at most 20 stakes');
+    assert.deepEqual(
+      json.stakes.slice(0, 2).map((s) => [Number(s.blockNumber), s.marketTitle, s.outcome, s.amount]),
+      [
+        [base + 21, markets[1].title, 'AGAINST', '22'],
+        [base + 20, markets[0].title, 'IN_FAVOR', '21'],
+      ],
+    );
+    assert.equal((await call('GET', '/markets/activity?limit=5')).json.stakes.length, 5);
+    for (const q of ['limit=0', 'limit=21', 'limit=abc']) {
+      assert.equal((await call('GET', `/markets/activity?${q}`)).status, 400, q);
+    }
+  });
+
   test('errors are JSON: malformed body and unknown route', async () => {
     const malformed = await call('POST', '/auth/login', { raw: '{bad json' });
     assert.equal(malformed.status, 400);

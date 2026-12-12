@@ -1,23 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSocket } from '../../contexts/SocketContext';
+import { marketService } from '../../services/marketService';
 import { formatEthAddress, formatWeiToEth } from '../../utils/formatters';
+
+const MAX_TRADES = 20;
 
 export function LiveTicker() {
   const { socket, isConnected } = useSocket();
   const [trades, setTrades] = useState([]);
 
+  // Last stakes of the whole platform: loaded from the API and reloaded at every
+  // stake broadcast to all clients (activity:stake), not only those of the
+  // market rooms this client has joined.
   useEffect(() => {
-    if (!socket) return;
+    let active = true;
+    const loadTrades = () =>
+      marketService
+        .getRecentActivity(MAX_TRADES)
+        .then((data) => {
+          if (active) setTrades(data?.stakes ?? []);
+        })
+        .catch(() => {});
 
-    const handleNewStake = (payload) => {
-      if (!payload) return;
-      setTrades((prev) => [payload, ...prev.slice(0, 14)]);
-    };
-
-    socket.on('stake:confirmed', handleNewStake);
+    loadTrades();
+    socket?.on('activity:stake', loadTrades);
     return () => {
-      socket.off('stake:confirmed', handleNewStake);
+      active = false;
+      socket?.off('activity:stake', loadTrades);
     };
   }, [socket]);
 

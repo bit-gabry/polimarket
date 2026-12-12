@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { MARKET_STATES, MARKET_OUTCOMES } from '../../config/constants';
 import { useWeb3 } from '../../contexts/Web3Context';
+import { useAuth } from '../../contexts/AuthContext';
 import { web3Service } from '../../services/web3Service';
-import { formatWeiToEth, formatOddsMultiplier } from '../../utils/formatters';
+import { formatWeiToEth, formatOddsMultiplier, formatEthAddress } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
@@ -17,7 +18,8 @@ import {
 } from '../common/Icons';
 
 export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, onStakeSuccess }) {
-  const { signer, isConnected, isCorrectNetwork, connectWallet, switchNetwork } = useWeb3();
+  const { account, signer, isConnected, isCorrectNetwork, connectWallet, switchNetwork } = useWeb3();
+  const { isAuthenticated, user } = useAuth();
   const [step, setStep] = useState(1);
   const [side, setSide] = useState(initialSide);
   const [amount, setAmount] = useState('0.10');
@@ -26,6 +28,9 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
   const [error, setError] = useState(null);
 
   const isOpen = market.state === MARKET_STATES.OPEN;
+  // stakes are signed only by the wallet paired with the logged-in account
+  const pairedWallet = user?.walletAddress?.toLowerCase() ?? null;
+  const isPairedWallet = !!account && account.toLowerCase() === pairedWallet;
   const favorEth = parseFloat(formatWeiToEth(market.totalInFavor || '0')) || 0;
   const againstEth = parseFloat(formatWeiToEth(market.totalAgainst || '0')) || 0;
   const totalEth = favorEth + againstEth;
@@ -43,6 +48,11 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
     setIsPending(true);
     setError(null);
     try {
+      const signerAddress = (await signer.getAddress()).toLowerCase();
+      if (!pairedWallet || signerAddress !== pairedWallet) {
+        setError('Il wallet selezionato non è quello associato al tuo account.');
+        return;
+      }
       const positionCode = side === 'yes' ? 0 : 1;
       const receipt = await web3Service.stake(market.contractAddress, signer, positionCode, String(numAmt));
       setConfirmedTx(receipt?.hash || '0x');
@@ -280,7 +290,18 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
               </div>
             </div>
 
-            {!isConnected ? (
+            {!isAuthenticated || !pairedWallet ? (
+              <div className="space-y-2.5">
+                <Alert variant="warning">
+                  {!isAuthenticated
+                    ? 'Accedi al tuo account per puntare.'
+                    : 'Associa un wallet al tuo account per puntare.'}
+                </Alert>
+                <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
+                  Indietro
+                </Button>
+              </div>
+            ) : !isConnected ? (
               <div className="space-y-2.5">
                 <Button variant="primary" className="w-full" icon={WalletIcon} onClick={() => connectWallet().catch(() => {})}>
                   Collega Wallet per firmare
@@ -294,6 +315,16 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
                 <Button variant="danger" className="w-full" onClick={() => switchNetwork()}>
                   Cambia Rete Wallet
                 </Button>
+                <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
+                  Indietro
+                </Button>
+              </div>
+            ) : !isPairedWallet ? (
+              <div className="space-y-2.5">
+                <Alert variant="warning">
+                  Il wallet selezionato ({formatEthAddress(account || '')}) non è quello associato al tuo account (
+                  {formatEthAddress(user.walletAddress)}). Seleziona l'account corretto nel wallet.
+                </Alert>
                 <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
                   Indietro
                 </Button>

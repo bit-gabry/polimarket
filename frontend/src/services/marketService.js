@@ -16,6 +16,11 @@ export const marketService = {
     return apiClient.get(`/markets/${id}`);
   },
 
+  // Latest stakes on the whole platform (live ticker), newest first
+  async getRecentActivity(limit = 20) {
+    return apiClient.get(`/markets/activity?limit=${limit}`);
+  },
+
   // Creates an off-chain market draft proposal (for Student Representatives)
   async createMarketDraft(draftData) {
     return apiClient.post('/markets', draftData);

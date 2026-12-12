@@ -56,7 +56,7 @@ const odds = await cache.readOddsOrLoad(id, async (marketId) => {
 | `createMarketEvent(type, { marketId, blockNumber, txHash }, data)` | ingestion | builds the JSON envelope, validating `data` for each type |
 | `publishMarketEvent(event)` | ingestion | validates and publishes; returns the number of receivers |
 | `subscribeMarketEvents(handler, { onError })` | API gateway | opens a dedicated connection, parses and validates each message, returns `unsubscribe()` |
-| `forwardToSocketIo(io)` | API gateway | handler that emits `type` with `data` (plus `marketId`, `txHash`, `blockNumber`) to the room `market:{id}` |
+| `forwardToSocketIo(io)` | API gateway | handler that emits `type` with `data` (plus `marketId`, `txHash`, `blockNumber`) to the room `market:{id}`; `stake:confirmed` is also broadcast to every client as `activity:stake` (live ticker) |
 | `parseMarketEvent(message)` | anyone | parses a raw message, throws if invalid |
 
 | `type` | `data` |
