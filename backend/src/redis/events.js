@@ -166,14 +166,20 @@ export async function subscribeMarketEvents(
  * clients receive `type` as event name and `data` as payload, plus the
  * marketId, txHash and blockNumber of the envelope (to link and deduplicate).
  *
+ * stake:confirmed is also broadcast to every client as `activity:stake`, for
+ * the live ticker that lists the stakes of all markets.
+ *
  *   await subscribeMarketEvents(forwardToSocketIo(io));
  *   // client: socket.emit('join', marketId) -> server: socket.join(socketRoom(marketId))
  *
- * @param {{ to: (room: string) => { emit: (event: string, data: object) => void } }} io
+ * @param {{ to: (room: string) => { emit: (event: string, data: object) => void },
+ *           emit: (event: string, data: object) => void }} io
  */
 export function forwardToSocketIo(io) {
   return (event) => {
     const { marketId, txHash, blockNumber } = event;
-    io.to(socketRoom(marketId)).emit(event.type, { ...event.data, marketId, txHash, blockNumber });
+    const payload = { ...event.data, marketId, txHash, blockNumber };
+    io.to(socketRoom(marketId)).emit(event.type, payload);
+    if (event.type === 'stake:confirmed') io.emit('activity:stake', payload);
   };
 }

@@ -5,6 +5,7 @@ import {
   findMarketById,
   listAttestations,
   listStakesByMarket,
+  listRecentStakes,
   createDraft,
   deleteDraft,
   findDraftById,
@@ -21,6 +22,7 @@ const router = Router();
 const VALID_STATES = new Set(['OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
 const ETH_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 const MAX_PAGE_SIZE = 100;
+const MAX_ACTIVITY = 20; // stakes shown by the live ticker
 const MAX_THRESHOLD = 10_000; // basis points: 10000 = 100%
 
 /** Non-negative integer query parameter, or null if invalid. */
@@ -105,6 +107,19 @@ router.get('/', async (req, res) => {
 });
 
 // Get single deployed market details with read-through Redis odds, attestations and stakes
+// Latest stakes on the whole platform (live ticker), newest first
+router.get('/activity', async (req, res) => {
+  const limit = intParam(req.query.limit, MAX_ACTIVITY, MAX_ACTIVITY);
+  if (limit === null || limit === 0) {
+    return res.status(400).json({ error: `limit must be 1-${MAX_ACTIVITY}` });
+  }
+  try {
+    res.json({ stakes: await listRecentStakes(limit) });
+  } catch {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/:id', async (req, res) => {
   const marketId = Number(req.params.id);
   if (!Number.isInteger(marketId) || marketId <= 0) {

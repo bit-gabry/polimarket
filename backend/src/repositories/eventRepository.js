@@ -85,6 +85,32 @@ export async function listStakesByMarket(marketId, db = pool) {
   }));
 }
 
+/**
+ * Latest stakes on the whole platform, newest first (live ticker).
+ * @param {number} [limit]
+ */
+export async function listRecentStakes(limit = 20, db = pool) {
+  const { rows } = await db.query(
+    `SELECT s.market_id, d.title, s.user_address, s.outcome, s.amount_staked, s.tx_hash, s.block_number, s.block_time
+     FROM stakes s
+     JOIN markets m ON m.id = s.market_id
+     JOIN drafts d ON d.id = m.draft_id
+     ORDER BY s.block_number DESC, s.log_index DESC
+     LIMIT $1`,
+    [limit],
+  );
+  return rows.map((r) => ({
+    marketId: r.market_id,
+    marketTitle: r.title,
+    userAddress: r.user_address,
+    outcome: r.outcome,
+    amount: r.amount_staked,
+    txHash: r.tx_hash,
+    blockNumber: r.block_number,
+    blockTime: r.block_time,
+  }));
+}
+
 /** Attestations of a market (quorum progress in /markets/:id and /oracle). */
 export async function listAttestations(marketId, db = pool) {
   const { rows } = await db.query(
