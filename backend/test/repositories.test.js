@@ -227,6 +227,17 @@ if (!url) {
       assert.equal(position.claim.amount, (4n * ETH).toString());
       assert.equal((await repo.getPortfolio(BOB))[0].claim, null);
 
+      const movements = await repo.listMovements(ALICE);
+      assert.deepEqual(
+        movements.map((m) => [m.type, m.outcome, m.amount, m.marketState]),
+        [
+          ['CLAIM', null, (4n * ETH).toString(), 'RESOLVED'],
+          ['STAKE', 'IN_FAVOR', (3n * ETH).toString(), 'RESOLVED'],
+        ],
+      );
+      assert.ok(movements.every((m) => /^0x[0-9a-f]{64}$/.test(m.txHash) && m.blockTime instanceof Date && m.marketTitle));
+      assert.deepEqual((await repo.listMovements(BOB)).map((m) => m.type), ['STAKE']);
+
       const forOracle = await repo.listMarketsForOracle(ORACLES[2]);
       assert.equal(forOracle.length, 1);
       assert.equal(forOracle[0].hasAttested, false);

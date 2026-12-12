@@ -203,6 +203,13 @@ describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL a
     }
   });
 
+  test('GET /users/me/movements needs a login and is empty without a paired wallet', async () => {
+    assert.equal((await call('GET', '/users/me/movements', { auth: false })).status, 401);
+    const { status, json } = await call('GET', '/users/me/movements');
+    assert.equal(status, 200);
+    assert.deepEqual(json.movements, []);
+  });
+
   test('errors are JSON: malformed body and unknown route', async () => {
     const malformed = await call('POST', '/auth/login', { raw: '{bad json' });
     assert.equal(malformed.status, 400);
