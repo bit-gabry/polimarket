@@ -8,7 +8,6 @@ import { web3Service } from '../services/web3Service';
 import { configService } from '../services/configService';
 import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
-import { PortfolioChart } from '../components/charts/PortfolioChart';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
@@ -56,7 +55,7 @@ function hasEntitlement(position) {
 
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
-  const { account, signer } = useWeb3();
+  const { signer } = useWeb3();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('active');
@@ -70,7 +69,7 @@ export function ProfilePage() {
 
   // Balance of the wallet paired with the account, read from the node through a
   // read-only provider: it does not depend on the account active in the browser wallet.
-  const pairedWallet = user?.walletAddress;
+  const pairedWallet = user?.walletAddress || user?.wallet_address || '';
   const loadBalance = useCallback(async () => {
     if (!pairedWallet) {
       setWalletBalance('—');
@@ -110,7 +109,7 @@ export function ProfilePage() {
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
 
-  const displayAddress = user?.walletAddress || account || '';
+  const displayAddress = pairedWallet;
   const formattedFirstName = formatTitleCase(user?.firstName);
   const formattedLastName = formatTitleCase(user?.lastName);
   const fullName =
@@ -219,7 +218,7 @@ export function ProfilePage() {
           <div className="font-display text-2xl font-bold text-primary mt-1">
             {walletBalance} <span className="font-mono text-[13.5px] font-bold">ETH</span>
           </div>
-          <div className="text-xs text-ink-3 mt-1">Rete connessa</div>
+          <div className="text-xs text-ink-3 mt-1">Wallet collegato all&apos;account</div>
         </Card>
 
         <Card className="p-[18px]">
@@ -240,20 +239,8 @@ export function ProfilePage() {
 
       </div>
 
-      <Card className="p-5">
-        <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-          <div>
-            <div className="text-[13px] font-semibold text-ink-2">Andamento portfolio</div>
-            <div className="font-display text-[21px] font-bold text-primary mt-0.5">
-              {walletBalance} ETH
-            </div>
-          </div>
-        </div>
-        <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
-      </Card>
-
       <Card>
-        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#BDB7A6_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong">
+        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
           {[
             ['active', `Posizioni attive (${activePositions.length})`],
             ['history', `Storico & Riscossioni (${closedPositions.length})`],

@@ -1,14 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
 import { USER_ROLES } from '../../config/constants';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 import {
-  WalletIcon,
   LogOutIcon,
-  AlertTriangleIcon,
   SearchIcon,
 } from '../common/Icons';
 
@@ -28,7 +25,6 @@ function formatTitleCase(value) {
 }
 
 export function Navbar() {
-  const { isConnected, isConnecting, isCorrectNetwork, connectWallet, disconnectWallet, switchNetwork } = useWeb3();
   const { user, isAuthenticated, role, logout } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchRef = useRef(null);
@@ -145,39 +141,6 @@ export function Navbar() {
                 className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
               />
             </label>
-          )}
-
-          {isConnected && !isCorrectNetwork && (
-            <button
-              type="button"
-              onClick={() => switchNetwork()}
-              className="hidden sm:inline-flex items-center gap-1.5 h-[39px] px-3 rounded-control text-xs font-bold bg-against-light text-against border border-against-border border-b-2 hover:bg-against hover:text-surface transition-colors"
-            >
-              <AlertTriangleIcon className="w-3.5 h-3.5" />
-              Passa alla rete locale
-            </button>
-          )}
-
-          {isConnected ? (
-            <button
-              type="button"
-              onClick={disconnectWallet}
-              title="Disconnetti wallet"
-              className="inline-flex items-center justify-center w-[39px] h-[39px] rounded-control border border-line border-b-2 bg-surface text-ink-3 hover:text-ink hover:bg-surface-subtle transition-colors"
-            >
-              <WalletIcon className="w-4 h-4" />
-            </button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={WalletIcon}
-              isLoading={isConnecting}
-              onClick={() => connectWallet().catch(() => {})}
-              className="h-[39px]"
-            >
-              Collega Wallet
-            </Button>
           )}
 
           {isAuthenticated ? (
