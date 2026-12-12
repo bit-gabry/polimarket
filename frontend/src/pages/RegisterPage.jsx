@@ -9,6 +9,7 @@ import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/Icons';
+import { formatAppError } from '../utils/errorMessages';
 
 const STEPS = [
   [1, '1. Identità'],
@@ -103,12 +104,7 @@ export function RegisterPage() {
       showToast('Account creato e wallet collegato');
       navigate('/markets');
     } catch (err) {
-      const isRejected = err?.code === 4001 || err?.code === 'ACTION_REJECTED';
-      setError(
-        isRejected
-          ? 'Firma annullata dal wallet. Puoi riprovare quando vuoi.'
-          : err?.shortMessage || err?.message || 'Registrazione non riuscita.'
-      );
+      setError(formatAppError(err, 'Registrazione non riuscita.'));
     } finally {
       setIsLoading(false);
     }

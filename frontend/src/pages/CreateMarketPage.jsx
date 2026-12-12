@@ -13,6 +13,7 @@ import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ShieldIcon } from '../components/common/Icons';
+import { formatAppError } from '../utils/errorMessages';
 
 const WIZARD_STEPS = [
   [1, 'Fase 1', 'Proposta'],
@@ -127,13 +128,13 @@ export function CreateMarketPage() {
       showToast('Mercato pubblicato on-chain · comparirà nel catalogo tra pochi secondi');
       navigate('/markets');
     } catch (err) {
-      const reason = err.reason || err.shortMessage || err.message;
+      const reason = formatAppError(err, 'Impossibile pubblicare la proposta.');
       if (!draft) {
-        setError(reason || 'Impossibile pubblicare la proposta.');
+        setError(reason);
       } else if (publicationSurelyFailed(err)) {
         // no market was created: discard the saved proposal, nothing is kept as a draft
         await marketService.deleteDraft(draft.id).catch(() => {});
-        setError(`Pubblicazione non riuscita (${reason}). La proposta non è stata salvata: puoi riprovare.`);
+        setError(`Pubblicazione non riuscita: ${reason} La proposta non è stata salvata: puoi riprovare.`);
       } else {
         setError(
           `Esito della pubblicazione non confermato (${reason}). Controlla il catalogo tra qualche minuto prima di riprovare.`

@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { NETWORKS } from '../../config/constants';
 import { formatEthAddress } from '../../utils/formatters';
 import { ArrowRightIcon, CheckIcon, ShieldIcon } from '../common/Icons';
+import { formatAppError } from '../../utils/errorMessages';
 
 const WALLETS = [
   { code: 'RB', name: 'Rabby' },
@@ -37,7 +38,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await connectWallet(code);
       setStep(2);
     } catch (err) {
-      setError(err.message || 'Impossibile connettere il wallet.');
+      setError(formatAppError(err, 'Impossibile connettere il wallet.'));
     } finally {
       setIsProcessing(false);
     }
@@ -50,12 +51,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await signInWithEthereum(account, signer);
       setStep(3);
     } catch (err) {
-      const isRejected = err?.code === 4001 || err?.code === 'ACTION_REJECTED';
-      setError(
-        isRejected
-          ? 'Firma annullata dal wallet. Puoi riprovare quando vuoi.'
-          : err?.shortMessage || err?.message || 'Verifica SIWE non riuscita.'
-      );
+      setError(formatAppError(err, 'Verifica SIWE non riuscita.'));
     } finally {
       setIsProcessing(false);
     }

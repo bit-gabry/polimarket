@@ -13,6 +13,7 @@ import {
   CheckIcon,
   ShieldIcon,
 } from '../common/Icons';
+import { formatAppError } from '../../utils/errorMessages';
 
 export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
   const { signer, isConnected } = useWeb3();
@@ -52,7 +53,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
       setStep(3);
       if (onAttested) onAttested();
     } catch (err) {
-      setError(err.reason || err.message || 'Errore durante la firma dell’attestazione.');
+      setError(formatAppError(err, 'Errore durante la firma dell’attestazione.'));
     } finally {
       setIsSubmitting(false);
     }

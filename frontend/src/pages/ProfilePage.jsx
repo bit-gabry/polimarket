@@ -16,6 +16,7 @@ import { TxHash } from '../components/common/TxHash';
 import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { CopyIcon, CheckIcon } from '../components/common/Icons';
+import { formatAppError } from '../utils/errorMessages';
 
 const ROLE_LABELS = {
   ORACLE_ADMIN: 'ORACLE',
@@ -160,7 +161,7 @@ export function ProfilePage() {
       // the claim reaches the read model after a few blocks
       setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
-      showToast(err.reason || err.message || 'Errore durante la riscossione');
+      showToast(formatAppError(err, 'Errore durante la riscossione.'));
     } finally {
       setClaimingId(null);
     }
