@@ -16,6 +16,7 @@ import {
   ShieldIcon,
   WalletIcon,
 } from '../common/Icons';
+import { formatAppError } from '../../utils/errorMessages';
 
 export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, onStakeSuccess }) {
   const { account, signer, isConnected, isCorrectNetwork, connectWallet, switchNetwork } = useWeb3();
@@ -58,7 +59,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
       setConfirmedTx(receipt?.hash || '0x');
       if (onStakeSuccess) onStakeSuccess();
     } catch (err) {
-      setError(err.reason || err.message || 'Transazione di puntata non riuscita.');
+      setError(formatAppError(err, 'Transazione di puntata non riuscita.'));
     } finally {
       setIsPending(false);
     }

@@ -9,7 +9,6 @@ import { web3Service } from '../services/web3Service';
 import { configService } from '../services/configService';
 import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
-import { PortfolioChart } from '../components/charts/PortfolioChart';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
@@ -18,6 +17,22 @@ import { TxHash } from '../components/common/TxHash';
 import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { CopyIcon, CheckIcon } from '../components/common/Icons';
+import { formatAppError } from '../utils/errorMessages';
+
+const ROLE_LABELS = {
+  ORACLE_ADMIN: 'ORACLE',
+  REPRESENTATIVE: 'RAPPRESENTANTE',
+  STUDENT: 'STUDENT',
+};
+
+function formatTitleCase(value) {
+  return String(value || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
 
 function positionSummary(position) {
   const inFavor = BigInt(position.stakedInFavor || 0);
@@ -47,7 +62,7 @@ export function ProfilePage() {
   useMarketEvents(() => refreshProfile(), {
     types: ['stake:confirmed', 'odds:updated', 'market:stateChanged'],
   });
-  const { account, signer } = useWeb3();
+  const { signer } = useWeb3();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('active');
@@ -61,7 +76,7 @@ export function ProfilePage() {
 
   // Balance of the wallet paired with the account, read from the node through a
   // read-only provider: it does not depend on the account active in the browser wallet.
-  const pairedWallet = user?.walletAddress;
+  const pairedWallet = user?.walletAddress || user?.wallet_address || '';
   const loadBalance = useCallback(async () => {
     if (!pairedWallet) {
       setWalletBalance('—');
@@ -101,15 +116,18 @@ export function ProfilePage() {
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
 
-  const displayAddress = user?.walletAddress || account || '';
+  const displayAddress = pairedWallet;
+  const formattedFirstName = formatTitleCase(user?.firstName);
+  const formattedLastName = formatTitleCase(user?.lastName);
   const fullName =
-    user?.firstName && user?.lastName
-      ? `${user.firstName} ${user.lastName}`
+    formattedFirstName && formattedLastName
+      ? `${formattedFirstName} ${formattedLastName}`
       : user?.email?.split('@')[0] || 'Utente';
   const initials =
-    user?.firstName && user?.lastName
-      ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
+    formattedFirstName && formattedLastName
+      ? `${formattedFirstName[0]}${formattedLastName[0]}`
       : (user?.email?.[0] || 'U').toUpperCase();
+  const roleLabel = ROLE_LABELS[role] || role;
 
   const activePositions = positions.filter(
     (p) => p.state === MARKET_STATES.OPEN || p.state === MARKET_STATES.PENDING
@@ -149,7 +167,7 @@ export function ProfilePage() {
       // the claim reaches the read model after a few blocks
       setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
-      showToast(err.reason || err.message || 'Errore durante la riscossione');
+      showToast(formatAppError(err, 'Errore durante la riscossione.'));
     } finally {
       setClaimingId(null);
     }
@@ -169,7 +187,7 @@ export function ProfilePage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-display text-xl font-bold text-primary">{fullName}</span>
-              <Badge variant={role?.toLowerCase()}>{role}</Badge>
+              <Badge variant={role?.toLowerCase()}>{roleLabel}</Badge>
             </div>
             <div className="text-[13.5px] text-ink-2 mt-0.5">{user?.email || '—'}</div>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -207,7 +225,7 @@ export function ProfilePage() {
           <div className="font-display text-2xl font-bold text-primary mt-1">
             {walletBalance} <span className="font-mono text-[13.5px] font-bold">ETH</span>
           </div>
-          <div className="text-xs text-ink-3 mt-1">Rete connessa</div>
+          <div className="text-xs text-ink-3 mt-1">Wallet collegato all&apos;account</div>
         </Card>
 
         <Card className="p-[18px]">
@@ -228,20 +246,8 @@ export function ProfilePage() {
 
       </div>
 
-      <Card className="p-5">
-        <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-          <div>
-            <div className="text-[13px] font-semibold text-ink-2">Andamento portfolio</div>
-            <div className="font-display text-[21px] font-bold text-primary mt-0.5">
-              {walletBalance} ETH
-            </div>
-          </div>
-        </div>
-        <PortfolioChart history={[]} currentTotal={parseFloat(walletBalance) || 0} />
-      </Card>
-
       <Card>
-        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#BDB7A6_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong">
+        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
           {[
             ['active', `Posizioni attive (${activePositions.length})`],
             ['history', `Storico & Riscossioni (${closedPositions.length})`],

@@ -8,6 +8,7 @@ import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
 import { Spinner } from '../components/common/Spinner';
 import { Alert } from '../components/common/Alert';
+import { SelectDropdown } from '../components/common/SelectDropdown';
 import {
   LayoutGridIcon,
   BookOpenIcon,
@@ -16,7 +17,6 @@ import {
   BuildingIcon,
   LayersIcon,
   CalendarIcon,
-  ChevronDownIcon,
 } from '../components/common/Icons';
 
 const CAT_ICONS = {
@@ -35,6 +35,12 @@ const STATUS_FILTERS = [
   [MARKET_STATES.PENDING, 'In attesa'],
   [MARKET_STATES.RESOLVED, 'Risolti'],
   [MARKET_STATES.CANCELLED, 'Annullati'],
+];
+
+const SORT_OPTIONS = [
+  ['liquidity', 'Più liquidi'],
+  ['probability', 'Più probabili'],
+  ['closing', 'In scadenza'],
 ];
 
 export function MarketsPage() {
@@ -240,19 +246,14 @@ export function MarketsPage() {
             ))}
           </div>
 
-          <div className="relative inline-flex items-center">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Ordina mercati"
-              className="h-9 pl-3.5 pr-8 border border-line border-b-2 rounded-control bg-surface appearance-none text-[13.5px] font-semibold text-ink cursor-pointer transition-all duration-200 hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-            >
-              <option value="liquidity">Più liquidi</option>
-              <option value="probability">Più probabili</option>
-              <option value="closing">In scadenza</option>
-            </select>
-            <ChevronDownIcon className="w-4 h-4 absolute right-2.5 pointer-events-none text-ink-2" />
-          </div>
+          <SelectDropdown
+            value={sortBy}
+            onChange={setSortBy}
+            options={SORT_OPTIONS}
+            ariaLabel="Ordina mercati"
+            triggerClassName="h-9 min-w-[156px] px-3.5 border border-line border-b-2 rounded-control bg-surface text-[13.5px] font-semibold text-ink cursor-pointer transition-all duration-200 hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+            menuClassName="min-w-[172px]"
+          />
         </div>
 
         {error && (

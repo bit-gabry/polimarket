@@ -55,34 +55,24 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const login = async (email, password) => {
-    setIsLoading(true);
-    try {
-      const response = await authService.login(email, password);
-      // Expected response: { token, user }
-      if (response.token) {
-        localStorage.setItem('pm_auth_token', response.token);
-        setToken(response.token);
-      }
-      setUser(response.user || null);
-      return response;
-    } finally {
-      setIsLoading(false);
+    const response = await authService.login(email, password);
+    // Expected response: { token, user }
+    if (response.token) {
+      localStorage.setItem('pm_auth_token', response.token);
+      setToken(response.token);
     }
+    setUser(response.user || null);
+    return response;
   };
 
   const register = async (userData) => {
-    setIsLoading(true);
-    try {
-      const response = await authService.register(userData);
-      if (response.token) {
-        localStorage.setItem('pm_auth_token', response.token);
-        setToken(response.token);
-      }
-      setUser(response.user || null);
-      return response;
-    } finally {
-      setIsLoading(false);
+    const response = await authService.register(userData);
+    if (response.token) {
+      localStorage.setItem('pm_auth_token', response.token);
+      setToken(response.token);
     }
+    setUser(response.user || null);
+    return response;
   };
 
   const logout = () => {

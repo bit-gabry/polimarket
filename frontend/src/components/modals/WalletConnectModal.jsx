@@ -7,18 +7,19 @@ import { useAuth } from '../../contexts/AuthContext';
 import { NETWORKS } from '../../config/constants';
 import { formatEthAddress } from '../../utils/formatters';
 import { ArrowRightIcon, CheckIcon, ShieldIcon } from '../common/Icons';
+import { formatAppError } from '../../utils/errorMessages';
 
 const WALLETS = [
+  { code: 'RB', name: 'Rabby' },
   { code: 'MM', name: 'MetaMask' },
   { code: 'CB', name: 'Coinbase Wallet' },
-  { code: 'RB', name: 'Rabby' },
 ];
 
 export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
   const { account, signer, isConnected, connectWallet, chainId } = useWeb3();
   const { user, signInWithEthereum } = useAuth();
   const [step, setStep] = useState(1);
-  const [selectedProvider, setSelectedProvider] = useState('MM');
+  const [selectedProvider, setSelectedProvider] = useState('RB');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState(null);
 
@@ -37,7 +38,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await connectWallet(code);
       setStep(2);
     } catch (err) {
-      setError(err.message || 'Impossibile connettere il wallet.');
+      setError(formatAppError(err, 'Impossibile connettere il wallet.'));
     } finally {
       setIsProcessing(false);
     }
@@ -50,7 +51,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await signInWithEthereum(account, signer);
       setStep(3);
     } catch (err) {
-      setError(err.message || 'Verifica SIWE non riuscita.');
+      setError(formatAppError(err, 'Verifica SIWE non riuscita.'));
     } finally {
       setIsProcessing(false);
     }

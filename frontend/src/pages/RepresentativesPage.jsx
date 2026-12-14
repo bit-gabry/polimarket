@@ -14,6 +14,7 @@ import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatEthAddress } from '../utils/formatters';
 import { ArrowLeftIcon, ShieldIcon } from '../components/common/Icons';
+import { formatAppError } from '../utils/errorMessages';
 
 /**
  * Oracle page: the accounts registered as representatives are approved by
@@ -60,7 +61,7 @@ export function RepresentativesPage() {
         setIsOracleWallet(null);
       }
     } catch (err) {
-      setError(err.message || 'Impossibile caricare i rappresentanti.');
+      setError(formatAppError(err, 'Impossibile caricare i rappresentanti.'));
     } finally {
       setIsLoading(false);
     }
@@ -86,7 +87,7 @@ export function RepresentativesPage() {
           : `${rep.firstName} ${rep.lastName} non può più creare proposte`
       );
     } catch (err) {
-      showToast(err.reason || err.shortMessage || err.message || 'Transazione non riuscita');
+      showToast(formatAppError(err, 'Transazione non riuscita.'));
     } finally {
       setPendingId(null);
     }
