@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { marketService } from '../services/marketService';
+import { useMarketEvents } from '../contexts/SocketContext';
 import { MARKET_STATES } from '../config/constants';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { OracleAttestModal } from '../components/modals/OracleAttestModal';
@@ -18,22 +19,30 @@ export function OraclePage() {
   const [error, setError] = useState(null);
   const [selectedMarket, setSelectedMarket] = useState(null);
 
-  const loadMarkets = async () => {
+  // silent: live refresh without the loading spinner
+  const loadMarkets = async ({ silent = false } = {}) => {
     try {
-      setIsLoading(true);
-      setError(null);
+      if (!silent) {
+        setIsLoading(true);
+        setError(null);
+      }
       const data = await marketService.getOracleMarkets();
       setMarkets(Array.isArray(data) ? data : data?.markets || []);
     } catch (err) {
-      setError(err.message || 'Impossibile caricare le prove da valutare.');
+      if (!silent) setError(err.message || 'Impossibile caricare le prove da valutare.');
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     loadMarkets();
   }, []);
+
+  // markets closing, new attestations and resolutions appear without a manual refresh
+  useMarketEvents(() => loadMarkets({ silent: true }), {
+    types: ['market:stateChanged', 'oracle:attested'],
+  });
 
   const pending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
   const done = markets.filter(

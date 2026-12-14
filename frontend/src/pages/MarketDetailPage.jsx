@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useWeb3 } from '../contexts/Web3Context';
-import { useSocket } from '../contexts/SocketContext';
+import { useSocket, useMarketEvents } from '../contexts/SocketContext';
 import { marketService } from '../services/marketService';
 import { CAT_LABEL } from '../config/categories';
 import { MARKET_STATES } from '../config/constants';
@@ -36,9 +36,10 @@ export function MarketDetailPage() {
   const [timeframe, setTimeframe] = useState('1G');
   const [activeTab, setActiveTab] = useState('stakes');
 
-  const loadMarket = async () => {
+  // silent: reload without the full-page spinner (live refresh)
+  const loadMarket = async ({ silent = false } = {}) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       setError(null);
       const data = await marketService.getMarketById(id);
       setMarket(data.market);
@@ -49,15 +50,21 @@ export function MarketDetailPage() {
         setAttestations(data.attestations);
       }
     } catch (err) {
-      setError(err.message || 'Impossibile recuperare i dettagli del mercato.');
+      if (!silent) setError(err.message || 'Impossibile recuperare i dettagli del mercato.');
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     loadMarket();
   }, [id]);
+
+  // Room events update this page one by one (below); after a reconnection the
+  // events sent while offline are lost, so the market is reloaded once.
+  useMarketEvents((event) => {
+    if (event === null) loadMarket({ silent: true });
+  });
 
   useEffect(() => {
     if (!socket || !isConnected) return undefined;

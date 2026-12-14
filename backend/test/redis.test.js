@@ -114,16 +114,19 @@ describe('market events', () => {
     assert.throws(() => r.parseMarketEvent('null'), TypeError);
   });
 
-  test('forwardToSocketIo emits type and data to the market room', () => {
+  test('forwardToSocketIo emits type and data to the market room and broadcasts market:event', () => {
     const sent = [];
-    const io = { to: (room) => ({ emit: (name, data) => sent.push({ room, name, data }) }) };
+    const io = {
+      to: (room) => ({ emit: (name, data) => sent.push({ room, name, data }) }),
+      emit: (name, data) => sent.push({ room: '*', name, data }),
+    };
     const event = r.createMarketEvent('market:stateChanged', source, { state: 'PENDING' });
     r.forwardToSocketIo(io)(event);
-    assert.deepEqual(sent, [{
-      room: 'market:12',
-      name: 'market:stateChanged',
-      data: { state: 'PENDING', marketId: '12', txHash: TX, blockNumber: 7123456 },
-    }]);
+    const data = { state: 'PENDING', marketId: '12', txHash: TX, blockNumber: 7123456 };
+    assert.deepEqual(sent, [
+      { room: 'market:12', name: 'market:stateChanged', data },
+      { room: '*', name: 'market:event', data: { type: 'market:stateChanged', ...data } },
+    ]);
   });
 
   test('forwardToSocketIo also broadcasts stake:confirmed to every client (live ticker)', () => {
@@ -137,6 +140,7 @@ describe('market events', () => {
     assert.deepEqual(sent.map(({ room, name }) => [room, name]), [
       ['market:12', 'stake:confirmed'],
       ['*', 'activity:stake'],
+      ['*', 'market:event'],
     ]);
     assert.deepEqual(sent[1].data, sent[0].data);
   });

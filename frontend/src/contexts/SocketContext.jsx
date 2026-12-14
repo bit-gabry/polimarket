@@ -5,9 +5,11 @@
  * - stake:confirmed
  * - market:stateChanged
  * - oracle:attested
+ * sent to the room of each market, plus `market:event` (any of the above, with
+ * its `type`) broadcast to every client for pages that show many markets.
  */
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { SOCKET_URL } from '../config/constants';
 
@@ -16,17 +18,22 @@ const SocketContext = createContext(null);
 export function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
+  // market rooms this client wants: joined again after every reconnection,
+  // because the server forgets the rooms of a disconnected socket
+  const roomsRef = useRef(new Set());
 
   useEffect(() => {
     const socketInstance = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
-      reconnectionAttempts: 5,
+      // keep retrying while the backend restarts (no attempt limit)
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
 
     socketInstance.on('connect', () => {
       console.log('Socket.io connected:', socketInstance.id);
+      for (const marketId of roomsRef.current) socketInstance.emit('join', marketId);
       setIsConnected(true);
     });
 
@@ -49,20 +56,20 @@ export function SocketProvider({ children }) {
 
   const subscribeToMarket = useCallback(
     (marketId) => {
-      if (socket && isConnected) {
-        socket.emit('join', marketId);
-      }
+      const id = String(marketId);
+      roomsRef.current.add(id);
+      if (socket?.connected) socket.emit('join', id);
     },
-    [socket, isConnected]
+    [socket]
   );
 
   const unsubscribeFromMarket = useCallback(
     (marketId) => {
-      if (socket && isConnected) {
-        socket.emit('leave', marketId);
-      }
+      const id = String(marketId);
+      roomsRef.current.delete(id);
+      if (socket?.connected) socket.emit('leave', id);
     },
-    [socket, isConnected]
+    [socket]
   );
 
   const value = {
@@ -81,4 +88,51 @@ export function useSocket() {
     throw new Error('useSocket must be used within a SocketProvider');
   }
   return context;
+}
+
+/**
+ * Calls `onChange` when market data may have changed:
+ *  - for every `market:event` broadcast (optionally only some `types`);
+ *  - after a reconnection, since Pub/Sub messages sent while offline are lost.
+ * Bursts of events (e.g. several stakes in one block) are merged into one call
+ * after `debounceMs`. The handler receives the last event, or null after a
+ * reconnection.
+ *
+ * @param {(event: object | null) => void} onChange
+ * @param {{ types?: string[], debounceMs?: number }} [options]
+ */
+export function useMarketEvents(onChange, { types, debounceMs = 400 } = {}) {
+  const { socket } = useSocket();
+  const handlerRef = useRef(onChange);
+  handlerRef.current = onChange;
+  const typesKey = types ? types.join(',') : '';
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const wanted = typesKey ? new Set(typesKey.split(',')) : null;
+    let timer = null;
+    let lastEvent = null;
+    let connectedOnce = socket.connected;
+
+    const schedule = (event) => {
+      lastEvent = event;
+      clearTimeout(timer);
+      timer = setTimeout(() => handlerRef.current(lastEvent), debounceMs);
+    };
+    const onEvent = (event) => {
+      if (!wanted || wanted.has(event?.type)) schedule(event);
+    };
+    const onConnect = () => {
+      if (connectedOnce) schedule(null); // reconnection: reload what may have been missed
+      connectedOnce = true;
+    };
+
+    socket.on('market:event', onEvent);
+    socket.on('connect', onConnect);
+    return () => {
+      clearTimeout(timer);
+      socket.off('market:event', onEvent);
+      socket.off('connect', onConnect);
+    };
+  }, [socket, typesKey, debounceMs]);
 }
