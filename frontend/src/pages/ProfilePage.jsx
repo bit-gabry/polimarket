@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
@@ -9,11 +8,12 @@ import { useClipboard } from '../hooks/useClipboard';
 import { web3Service } from '../services/web3Service';
 import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
-import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { Card } from '../components/common/Card';
-import { Badge } from '../components/common/Badge';
-import { Button } from '../components/common/Button';
-import { TxHash } from '../components/common/TxHash';
+import { ProfileHeaderCard } from '../components/profile/ProfileHeaderCard';
+import { ProfileStatsGrid } from '../components/profile/ProfileStatsGrid';
+import { ActivePositionsTable } from '../components/profile/ActivePositionsTable';
+import { ClosedPositionsTable } from '../components/profile/ClosedPositionsTable';
+import { MovementsTable } from '../components/profile/MovementsTable';
 import {
   formatEthAddress,
   formatRoleLabel,
@@ -21,20 +21,11 @@ import {
   formatWeiToEth,
   getUserInitials,
 } from '../utils/formatters';
-import { formatDate } from '../utils/dateUtils';
-import { CopyIcon, CheckIcon } from '../components/common/Icons';
 import { formatAppError } from '../utils/errorMessages';
-import {
-  getPairedWallet,
-  hasEntitlement,
-  positionSummary,
-  resolveClosedPositionDisplay,
-  splitPositionsByStatus,
-} from '../domain/portfolio';
+import { getPairedWallet, splitPositionsByStatus } from '../domain/portfolio';
 
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
-
   const { signer } = useWeb3();
   const { showToast } = useToast();
 
@@ -62,7 +53,7 @@ export function ProfilePage() {
     },
     {
       types: ['stake:confirmed', 'odds:updated', 'market:stateChanged'],
-    },
+    }
   );
 
   // stakes and claims of the paired wallet, reloaded with the portfolio
@@ -81,16 +72,13 @@ export function ProfilePage() {
 
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
-
-  const displayAddress = pairedWallet;
   const fullName = formatUserDisplayName(user, 'Utente');
   const initials = getUserInitials(user);
   const roleLabel = formatRoleLabel(role);
-
   const { activePositions, closedPositions } = splitPositionsByStatus(positions);
 
   const handleCopyAddress = () => {
-    copy(displayAddress, {
+    copy(pairedWallet, {
       successMessage: 'Indirizzo copiato negli appunti',
       errorMessage: 'Impossibile copiare l’indirizzo',
     });
@@ -105,7 +93,10 @@ export function ProfilePage() {
     try {
       const { receipt, amount } = await web3Service.claim(position.contractAddress, signer);
       const paid = amount === null ? null : amount.toString();
-      setLocalClaims((prev) => ({ ...prev, [position.marketId]: { amount: paid, txHash: receipt.hash } }));
+      setLocalClaims((prev) => ({
+        ...prev,
+        [position.marketId]: { amount: paid, txHash: receipt.hash },
+      }));
       const isRefund = position.state === MARKET_STATES.CANCELLED;
       const what = paid === null ? '' : ` di ${formatWeiToEth(paid, 4)} ETH`;
       showToast(
@@ -127,72 +118,22 @@ export function ProfilePage() {
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profilo</h1>
       </div>
 
-      <Card className="p-[22px] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-primary border-2 border-brand-500 text-surface font-display text-[19px] font-bold flex items-center justify-center flex-none">
-            {initials}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-display text-xl font-bold text-primary">{fullName}</span>
-              <Badge variant={role?.toLowerCase()}>{roleLabel}</Badge>
-            </div>
-            <div className="text-[13.5px] text-ink-2 mt-0.5">{user?.email || '—'}</div>
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  displayAddress ? 'bg-favor' : 'bg-brand-500'
-                }`}
-              />
-              <span className="font-mono text-[13px] font-bold text-ink">
-                {displayAddress ? formatEthAddress(displayAddress, 6, 4) : 'Nessun wallet associato'}
-              </span>
-              {displayAddress && (
-                <button
-                  type="button"
-                  onClick={handleCopyAddress}
-                  className={`inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-control border text-xs font-semibold transition-colors ${
-                    copied
-                      ? 'bg-favor-light border-favor-border text-favor'
-                      : 'bg-canvas border-line text-ink-2 hover:border-line-strong hover:text-ink'
-                  }`}
-                >
-                  {copied ? <CheckIcon className="w-3.5 h-3.5" /> : <CopyIcon className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copiato' : 'Copia indirizzo'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+      <ProfileHeaderCard
+        fullName={fullName}
+        initials={initials}
+        role={role}
+        roleLabel={roleLabel}
+        email={user?.email}
+        displayAddress={pairedWallet}
+        copied={copied}
+        onCopyAddress={handleCopyAddress}
+      />
 
-      </Card>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        <Card className="p-[18px]">
-          <div className="text-[13px] font-semibold text-ink-2">Saldo wallet associato</div>
-          <div className="font-display text-2xl font-bold text-primary mt-1">
-            {walletBalance} <span className="font-mono text-[13.5px] font-bold">ETH</span>
-          </div>
-          <div className="text-xs text-ink-3 mt-1">Wallet collegato all&apos;account</div>
-        </Card>
-
-        <Card className="p-[18px]">
-          <div className="text-[13px] font-semibold text-ink-2">Posizioni attive</div>
-          <div className="font-display text-2xl font-bold text-primary mt-1">
-            {activePositions.length}
-          </div>
-          <div className="text-xs text-ink-3 mt-1">Mercati aperti o in verifica</div>
-        </Card>
-
-        <Card className="p-[18px]">
-          <div className="text-[13px] font-semibold text-ink-2">Posizioni chiuse</div>
-          <div className="font-display text-2xl font-bold text-primary mt-1">
-            {closedPositions.length}
-          </div>
-          <div className="text-xs text-ink-3 mt-1">Mercati risolti o annullati</div>
-        </Card>
-
-      </div>
+      <ProfileStatsGrid
+        walletBalance={walletBalance}
+        activeCount={activePositions.length}
+        closedCount={closedPositions.length}
+      />
 
       <Card>
         <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
@@ -216,172 +157,19 @@ export function ProfilePage() {
           ))}
         </div>
 
-        {activeTab === 'active' && (
-          activePositions.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-                    <th className="text-left py-2.5 px-[18px]">Mercato</th>
-                    <th className="text-left py-2.5 px-[18px]">Stato</th>
-                    <th className="text-left py-2.5 px-[18px]">Lato</th>
-                    <th className="text-right py-2.5 px-[18px]">Puntata</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-[13.5px]">
-                  {activePositions.map((position) => {
-                    const summary = positionSummary(position);
-                    return (
-                      <tr key={position.marketId} className="hover:bg-canvas">
-                        <td className="py-3 px-[18px]">
-                          <Link to={`/markets/${position.marketId}`} className="font-bold text-ink hover:text-primary">
-                            {position.title}
-                          </Link>
-                        </td>
-                        <td className="py-3 px-[18px]">
-                          <MarketStateBadge state={position.state} />
-                        </td>
-                        <td className="py-3 px-[18px]">
-                          <Badge variant={summary.variant}>{summary.label}</Badge>
-                        </td>
-                        <td className="py-3 px-[18px] text-right font-mono">
-                          {formatWeiToEth(summary.amount, 3)} ETH
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="py-12 px-5 text-center">
-              <div className="font-bold text-primary">Nessuna posizione attiva</div>
-              <p className="text-xs text-ink-3 mt-1">
-                Esplora i mercati aperti per registrare la tua prossima previsione.
-              </p>
-            </div>
-          )
-        )}
+        {activeTab === 'active' && <ActivePositionsTable positions={activePositions} />}
 
         {activeTab === 'history' && (
-          closedPositions.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-                    <th className="text-left py-2.5 px-[18px]">Mercato</th>
-                    <th className="text-left py-2.5 px-[18px]">Stato</th>
-                    <th className="text-left py-2.5 px-[18px]">Data</th>
-                    <th className="text-right py-2.5 px-[18px]">Importo</th>
-                    <th className="text-left py-2.5 px-[18px]">Tx</th>
-                    <th className="text-right py-2.5 px-[18px]">Azione</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-[13.5px]">
-                  {closedPositions.map((position) => {
-                    const { claim, amount, txHash } = resolveClosedPositionDisplay(
-                      position,
-                      localClaims,
-                      movements
-                    );
-                    return (
-                      <tr key={position.marketId} className="hover:bg-canvas">
-                        <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
-                        <td className="py-3 px-[18px]">
-                          <MarketStateBadge state={position.state} />
-                        </td>
-                        <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
-                        <td className="py-3 px-[18px] text-right font-mono">
-                          {amount ? `${formatWeiToEth(amount, 4)} ETH` : '—'}
-                        </td>
-                        <td className="py-3 px-[18px]">
-                          {txHash ? <TxHash hash={txHash} /> : <span className="text-ink-3">—</span>}
-                        </td>
-                        <td className="py-3 px-[18px] text-right">
-                          {claim ? (
-                            <Badge variant="cat">Riscossa</Badge>
-                          ) : !hasEntitlement(position) ? (
-                            <Badge variant="resolved-no">Persa</Badge>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="favor"
-                              isLoading={claimingId === position.marketId}
-                              onClick={() => handleClaim(position)}
-                            >
-                              Riscuoti
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="py-12 px-5 text-center">
-              <div className="font-bold text-primary">Nessuno storico disponibile</div>
-              <p className="text-xs text-ink-3 mt-1">
-                I mercati risolti o annullati a cui partecipi compariranno qui.
-              </p>
-            </div>
-          )
+          <ClosedPositionsTable
+            positions={closedPositions}
+            localClaims={localClaims}
+            movements={movements}
+            claimingId={claimingId}
+            onClaim={handleClaim}
+          />
         )}
 
-        {activeTab === 'movements' && (
-          movements.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-                    <th className="text-left py-2.5 px-[18px]">Data</th>
-                    <th className="text-left py-2.5 px-[18px]">Tipo</th>
-                    <th className="text-left py-2.5 px-[18px]">Mercato</th>
-                    <th className="text-right py-2.5 px-[18px]">Importo</th>
-                    <th className="text-left py-2.5 px-[18px]">Tx</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line text-[13.5px]">
-                  {movements.map((m) => {
-                    const isStake = m.type === 'STAKE';
-                    const label = isStake
-                      ? `Puntata ${m.outcome === 'IN_FAVOR' ? 'Sì' : 'No'}`
-                      : m.marketState === MARKET_STATES.CANCELLED
-                      ? 'Rimborso'
-                      : 'Vincita';
-                    const variant = isStake ? (m.outcome === 'IN_FAVOR' ? 'open' : 'resolved-no') : 'cat';
-                    return (
-                      <tr key={`${m.type}-${m.txHash}`} className="hover:bg-canvas">
-                        <td className="py-3 px-[18px] text-ink-3 whitespace-nowrap">{formatDate(m.blockTime)}</td>
-                        <td className="py-3 px-[18px]">
-                          <Badge variant={variant}>{label}</Badge>
-                        </td>
-                        <td className="py-3 px-[18px]">
-                          <Link to={`/markets/${m.marketId}`} className="font-bold text-ink hover:text-primary">
-                            {m.marketTitle}
-                          </Link>
-                        </td>
-                        <td className={`py-3 px-[18px] text-right font-mono whitespace-nowrap ${isStake ? 'text-ink' : 'text-favor'}`}>
-                          {isStake ? '−' : '+'}
-                          {formatWeiToEth(m.amount, 4)} ETH
-                        </td>
-                        <td className="py-3 px-[18px]">
-                          <TxHash hash={m.txHash} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="py-12 px-5 text-center">
-              <div className="font-bold text-primary">Nessun movimento</div>
-              <p className="text-xs text-ink-3 mt-1">Le tue puntate e riscossioni compariranno qui.</p>
-            </div>
-          )
-        )}
+        {activeTab === 'movements' && <MovementsTable movements={movements} />}
       </Card>
     </div>
   );
