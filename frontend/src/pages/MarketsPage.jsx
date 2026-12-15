@@ -1,46 +1,12 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MarketCard } from '../components/markets/MarketCard';
+import { CategoryPills, CategorySidebar } from '../components/markets/catalog/CategoryFilter';
+import { MarketsStatsBar } from '../components/markets/catalog/MarketsStatsBar';
+import { MarketsToolbar } from '../components/markets/catalog/MarketsToolbar';
 import { useMarketsCatalog } from '../hooks/useMarketsCatalog';
-import { MARKET_STATES } from '../config/constants';
-import { CATEGORIES, CAT_LABEL } from '../config/categories';
-import { formatWeiToEth } from '../utils/formatters';
 import { Spinner } from '../components/common/Spinner';
 import { Alert } from '../components/common/Alert';
-import { SelectDropdown } from '../components/common/SelectDropdown';
-import {
-  LayoutGridIcon,
-  BookOpenIcon,
-  UtensilsIcon,
-  BusIcon,
-  BuildingIcon,
-  LayersIcon,
-  CalendarIcon,
-} from '../components/common/Icons';
-
-const CAT_ICONS = {
-  tutti: LayoutGridIcon,
-  studio: BookOpenIcon,
-  mensa: UtensilsIcon,
-  trasporti: BusIcon,
-  residenze: BuildingIcon,
-  biblioteca: LayersIcon,
-  eventi: CalendarIcon,
-};
-
-const STATUS_FILTERS = [
-  ['ALL', 'Tutti'],
-  [MARKET_STATES.OPEN, 'Aperti'],
-  [MARKET_STATES.PENDING, 'In attesa'],
-  [MARKET_STATES.RESOLVED, 'Risolti'],
-  [MARKET_STATES.CANCELLED, 'Annullati'],
-];
-
-const SORT_OPTIONS = [
-  ['liquidity', 'Più liquidi'],
-  ['probability', 'Più probabili'],
-  ['closing', 'In scadenza'],
-];
 
 export function MarketsPage() {
   const [searchParams] = useSearchParams();
@@ -62,43 +28,11 @@ export function MarketsPage() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[228px_minmax(0,1fr)] gap-[30px] items-start">
-      <aside className="hidden lg:block sticky top-[136px] bg-surface border border-line border-b-2 rounded-card p-3.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3 mb-2.5 px-2.5">
-          Ambiti Campus Orabona
-        </div>
-        <div className="flex flex-col gap-1">
-          {CATEGORIES.map((c) => {
-            const Icon = CAT_ICONS[c] || LayoutGridIcon;
-            const count = categoryCounts[c] ?? 0;
-            const isActive = activeCat === c;
-
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setActiveCat(c)}
-                className={`flex items-center justify-between w-full px-3 py-2.5 rounded-control text-[14.5px] font-semibold transition-all ${
-                  isActive
-                    ? 'bg-primary text-surface'
-                    : 'text-ink-2 hover:bg-surface-subtle hover:text-ink hover:translate-x-0.5'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2.5 min-w-0">
-                  <Icon className={`w-[17px] h-[17px] flex-none ${isActive ? 'text-brand-100' : 'text-ink-3'}`} />
-                  <span>{CAT_LABEL[c]}</span>
-                </span>
-                <span
-                  className={`font-mono text-xs font-semibold px-2 py-0.5 rounded-pill ${
-                    isActive ? 'bg-white/15 text-surface' : 'bg-canvas text-ink-2'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </aside>
+      <CategorySidebar
+        activeCat={activeCat}
+        onSelectCategory={setActiveCat}
+        categoryCounts={categoryCounts}
+      />
 
       <section>
         <div className="mb-5">
@@ -113,87 +47,20 @@ export function MarketsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 bg-surface border border-line border-b-2 rounded-card mb-5 overflow-hidden">
-          <div className="px-5 py-3.5 border-b sm:border-b-0 sm:border-r border-line flex flex-col gap-0.5">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-              Volume totale in gioco
-            </span>
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-[23px] font-bold tracking-tight text-primary">
-                {formatWeiToEth(totalVolumeWei.toString(), 2)} ETH
-              </span>
-            </div>
-          </div>
-          <div className="px-5 py-3.5 border-b sm:border-b-0 sm:border-r border-line flex flex-col gap-0.5">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-              Mercati attivi
-            </span>
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-[23px] font-bold tracking-tight text-primary">
-                {openCount}
-              </span>
-            </div>
-          </div>
-          <div className="px-5 py-3.5 flex flex-col gap-0.5">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-              Partecipanti campus
-            </span>
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-[23px] font-bold tracking-tight text-primary">
-                {totalParticipants}
-              </span>
-            </div>
-          </div>
-        </div>
+        <MarketsStatsBar
+          totalVolumeWei={totalVolumeWei}
+          openCount={openCount}
+          totalParticipants={totalParticipants}
+        />
 
-        <div className="flex lg:hidden gap-2 overflow-x-auto pb-2 mb-3.5">
-          {CATEGORIES.map((c) => {
-            const Icon = CAT_ICONS[c] || LayoutGridIcon;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setActiveCat(c)}
-                className={`inline-flex items-center gap-1.5 h-9 px-3.5 border border-b-2 rounded-control text-[13.5px] font-semibold whitespace-nowrap ${
-                  activeCat === c
-                    ? 'bg-primary border-primary text-surface'
-                    : 'bg-surface border-line text-ink-2 hover:border-line-strong'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{CAT_LABEL[c]}</span>
-              </button>
-            );
-          })}
-        </div>
+        <CategoryPills activeCat={activeCat} onSelectCategory={setActiveCat} />
 
-        <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {STATUS_FILTERS.map(([status, label]) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setActiveStatus(status)}
-                className={`h-9 px-3.5 border border-b-2 rounded-control text-[13.5px] font-semibold whitespace-nowrap transition-all ${
-                  activeStatus === status
-                    ? 'bg-primary border-primary text-surface'
-                    : 'bg-surface border-line text-ink-2 hover:border-line-strong hover:text-ink hover:bg-surface-subtle'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <SelectDropdown
-            value={sortBy}
-            onChange={setSortBy}
-            options={SORT_OPTIONS}
-            ariaLabel="Ordina mercati"
-            triggerClassName="h-9 min-w-[156px] px-3.5 border border-line border-b-2 rounded-control bg-surface text-[13.5px] font-semibold text-ink cursor-pointer transition-all duration-200 hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-            menuClassName="min-w-[172px]"
-          />
-        </div>
+        <MarketsToolbar
+          activeStatus={activeStatus}
+          onSelectStatus={setActiveStatus}
+          sortBy={sortBy}
+          onChangeSort={setSortBy}
+        />
 
         {error && (
           <Alert variant="warning" title="Connessione backend non attiva" className="mb-5">
