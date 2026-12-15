@@ -3,24 +3,27 @@ pragma solidity ^0.8.20;
 
 import "./CampusMarket.sol";
 
-// Factory contract responsible for deploying and managing CampusMarket instances
+/// @title MarketFactory
+/// @notice Deploys CampusMarket instances (Factory pattern) and keeps the
+///         access-control lists: whitelisted representatives, allowlisted
+///         payout strategies and the oracle committee assigned to new markets.
 contract MarketFactory {
-    // Address of the contract administrator
-    address public admin;
+    /// @notice Deployer of the factory; manages strategies and the committee.
+    address public immutable admin;
 
-    // Mapping tracking whitelisted student representatives eligible to create markets
+    /// @notice Representatives allowed to create markets.
     mapping(address => bool) public isWhitelistedRepresentative;
 
-    // Mapping tracking allowlisted payout calculation strategies
+    /// @notice Payout strategies that new markets may use.
     mapping(address => bool) public isWhitelistedStrategy;
 
-    // Fixed array of 3 oracle addresses assigned to validate all markets
+    /// @notice Oracle committee copied into every new market.
     address[3] public oracleRegistry;
 
-    // List of all deployed market contract addresses
+    /// @notice Addresses of all markets deployed by this factory.
     address[] public deployedMarkets;
 
-    // Emitted when a new CampusMarket is created
+    /// @notice A new CampusMarket was deployed.
     event MarketCreated(
         address indexed marketAddress,
         address indexed creator,
@@ -33,58 +36,62 @@ contract MarketFactory {
         address[3] oracles
     );
 
-    // Emitted when the whitelist status of a representative is updated
     event RepresentativeStatusChanged(address indexed representative, bool status);
-
-    // Emitted when the allowlist status of a strategy is updated
     event StrategyStatusChanged(address indexed strategy, bool status);
-
-    // Emitted when the oracle registry is updated
     event OracleRegistryUpdated(address[3] newOracles);
 
-    // Restricts function call to the contract admin
     modifier onlyAdmin() {
         require(msg.sender == admin, "Only admin");
         _;
     }
 
-    // Restricts function call to the admin or to a member of the oracle registry
     modifier onlyAdminOrOracle() {
-        require(
-            msg.sender == admin ||
-            msg.sender == oracleRegistry[0] ||
-            msg.sender == oracleRegistry[1] ||
-            msg.sender == oracleRegistry[2],
-            "Only admin or oracle"
-        );
+        require(msg.sender == admin || _isRegisteredOracle(msg.sender), "Only admin or oracle");
         _;
     }
 
-    // Initializes MarketFactory setting deployer as admin and configuring oracles
+    /// @param _oracles Initial oracle committee.
     constructor(address[3] memory _oracles) {
         admin = msg.sender;
         oracleRegistry = _oracles;
     }
 
-    // Updates whitelist status of a student representative (admin or oracle committee)
+    // ---------------------------------------------------------------------
+    // Access-control lists
+    // ---------------------------------------------------------------------
+
+    /// @notice Adds or removes a representative. The admin and the oracle
+    ///         committee can both approve representatives.
     function setRepresentativeStatus(address rep, bool status) external onlyAdminOrOracle {
         isWhitelistedRepresentative[rep] = status;
         emit RepresentativeStatusChanged(rep, status);
     }
 
-    // Updates allowlist status of a payout strategy
+    /// @notice Allows or forbids a payout strategy for new markets.
     function setStrategyStatus(address strategy, bool status) external onlyAdmin {
         isWhitelistedStrategy[strategy] = status;
         emit StrategyStatusChanged(strategy, status);
     }
 
-    // Updates the registry of 3 authorized oracles
+    /// @notice Replaces the oracle committee. Markets already deployed keep
+    ///         the committee they were created with.
     function setOracleRegistry(address[3] memory _newOracles) external onlyAdmin {
         oracleRegistry = _newOracles;
         emit OracleRegistryUpdated(_newOracles);
     }
 
-    // Deploys a new CampusMarket instance after validating parameters
+    // ---------------------------------------------------------------------
+    // Market creation
+    // ---------------------------------------------------------------------
+
+    /// @notice Deploys a new market after validating the caller and its timeline.
+    /// @param metadataHash keccak256 of the off-chain proposal metadata.
+    /// @param strategy Allowlisted IPayoutStrategy used for payouts.
+    /// @param deadline End of staking; must not be after trialStart.
+    /// @param trialStart Start of the policy trial.
+    /// @param trialEnd End of the trial; oracles attest from here.
+    /// @param resolutionDeadline Last moment for attestations.
+    /// @return marketAddress Address of the deployed CampusMarket.
     function createMarket(
         bytes32 metadataHash,
         address strategy,
@@ -97,12 +104,7 @@ contract MarketFactory {
         require(isWhitelistedStrategy[strategy], "Strategy not allowlisted");
         require(deadline <= trialStart && trialStart < trialEnd, "Invalid trial timeline");
         require(resolutionDeadline > trialEnd, "Resolution deadline must be after trial end");
-        require(
-            msg.sender != oracleRegistry[0] &&
-            msg.sender != oracleRegistry[1] &&
-            msg.sender != oracleRegistry[2],
-            "Creator cannot be an oracle"
-        );
+        require(!_isRegisteredOracle(msg.sender), "Creator cannot be an oracle");
 
         CampusMarket market = new CampusMarket(
             msg.sender,
@@ -131,13 +133,19 @@ contract MarketFactory {
         );
     }
 
-    // Returns all deployed market contract addresses
+    // ---------------------------------------------------------------------
+    // Views
+    // ---------------------------------------------------------------------
+
     function getDeployedMarkets() external view returns (address[] memory) {
         return deployedMarkets;
     }
 
-    // Returns the registered oracle addresses
     function getOracleRegistry() external view returns (address[3] memory) {
         return oracleRegistry;
+    }
+
+    function _isRegisteredOracle(address account) private view returns (bool) {
+        return account == oracleRegistry[0] || account == oracleRegistry[1] || account == oracleRegistry[2];
     }
 }
