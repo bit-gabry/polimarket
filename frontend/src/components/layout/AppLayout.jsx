@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { Modal } from '../common/Modal';
 import { Alert } from '../common/Alert';
-import { Button } from '../common/Button';
 import { formatEthAddress } from '../../utils/formatters';
 import { LiveTicker } from './LiveTicker';
 import { Navbar } from './Navbar';
@@ -17,31 +16,27 @@ export function AppLayout() {
   const mismatch = Boolean(
     account && pairedWallet && account.toLowerCase() !== pairedWallet.toLowerCase()
   );
-  const mismatchKey = mismatch ? `${account.toLowerCase()}:${pairedWallet.toLowerCase()}` : null;
-  const [dismissedKey, setDismissedKey] = useState(null);
-
-  // A new login or a different active wallet shows the warning again.
-  useEffect(() => {
-    if (!mismatchKey) setDismissedKey(null);
-  }, [mismatchKey]);
-
-  const showMismatchWarning = Boolean(mismatchKey) && dismissedKey !== mismatchKey;
-  const closeMismatchWarning = () => setDismissedKey(mismatchKey);
 
   return (
-    <div className="flex flex-col min-h-screen bg-canvas text-ink">
-      <div className="sticky top-0 z-50 bg-surface">
-        <LiveTicker />
-        <Navbar />
+    <>
+      <div
+        className="flex flex-col min-h-screen bg-canvas text-ink"
+        inert={mismatch ? true : undefined}
+        aria-hidden={mismatch || undefined}
+      >
+        <div className="sticky top-0 z-50 bg-surface">
+          <LiveTicker />
+          <Navbar />
+        </div>
+        <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-7 py-8">
+          <Outlet />
+        </main>
       </div>
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-7 py-8">
-        <Outlet />
-      </main>
 
       <Modal
-        isOpen={showMismatchWarning}
-        onClose={closeMismatchWarning}
+        isOpen={mismatch}
         size="sm"
+        dismissible={false}
         title="Wallet non associato"
         subtitle={`Accesso effettuato come ${user?.email || 'utente'}`}
       >
@@ -57,14 +52,11 @@ export function AppLayout() {
             </div>
           </div>
           <p className="mt-2">
-            Per operare con il wallet corretto, selezionalo nel provider del browser oppure associa
-            il wallet attivo dal profilo.
+            Seleziona nel wallet del browser l&apos;indirizzo associato all&apos;account oppure associa
+            il wallet attivo dal profilo. L&apos;avviso scompare quando i due indirizzi coincidono.
           </p>
         </Alert>
-        <Button variant="primary" className="w-full" onClick={closeMismatchWarning}>
-          Ho capito
-        </Button>
       </Modal>
-    </div>
+    </>
   );
 }
