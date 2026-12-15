@@ -1,4 +1,5 @@
 // Conversions between JS / Ethers.js values and the column formats of the schema.
+import { OUTCOMES } from '../domain/market.js';
 
 const ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const BYTES32_RE = /^0x[0-9a-f]{64}$/;
@@ -35,8 +36,6 @@ export function toDate(value) {
   if (Number.isNaN(date.getTime())) throw new TypeError(`Invalid date: ${value}`);
   return date;
 }
-
-const OUTCOMES = ['IN_FAVOR', 'AGAINST'];
 
 /** CampusMarket.Outcome (0 = IN_FAVOR, 1 = AGAINST) or its name. */
 export function toOutcome(value) {
