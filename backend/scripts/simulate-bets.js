@@ -16,7 +16,7 @@
 //   BET_HIGH_CHANCE=0.12     probabilità di una puntata alta
 //   BET_HIGH_MIN_ETH=1       importo minimo delle puntate alte
 //   BET_HIGH_MAX_ETH=3       importo massimo delle puntate alte
-//   BET_WALLETS=15           quanti account Hardhat usare (#5..#19)
+//   BET_WALLETS=14           quanti account Hardhat usare (#5..#18)
 //   MARKET_REFRESH_MS=5000   ogni quanto rileggere i mercati dal database
 //   RUN_ONCE=1               fa una sola puntata e termina
 //
@@ -58,7 +58,8 @@ const config = {
   highChance: Math.min(1, Math.max(0, Number(process.env.BET_HIGH_CHANCE ?? 0.12))),
   highMinEth,
   highMaxEth,
-  walletCount: Math.min(15, Math.max(1, Number(process.env.BET_WALLETS ?? 15))),
+  // #19 è il keeper: usarlo anche qui causerebbe collisioni di nonce.
+  walletCount: Math.min(14, Math.max(1, Number(process.env.BET_WALLETS ?? 14))),
   runOnce: process.env.RUN_ONCE === '1',
 };
 
@@ -159,6 +160,7 @@ function chooseSide(market, profile) {
 async function makeWallets(provider) {
   return Array.from({ length: config.walletCount }, (_, i) => {
     // #0 admin, #1-#3 oracoli, #4 rappresentante: non possono puntare.
+    // #19 è riservato al keeper, quindi il massimo è #18.
     const index = 5 + i;
     return HDNodeWallet.fromPhrase(
       HARDHAT_MNEMONIC,
