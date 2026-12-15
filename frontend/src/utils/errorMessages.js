@@ -118,6 +118,10 @@ export function formatAppError(err, fallback = 'Operazione non riuscita. Riprova
     return 'Saldo ETH insufficiente nel wallet per completare l’operazione.';
   }
 
+  if (/nonce too high/i.test(err.message || '')) {
+    return 'Nonce del wallet non allineato alla chain locale. Reimposta l’account nel wallet (Rabby: Clear Pending Locally) e riprova.';
+  }
+
   if (err.code === 'NONCE_EXPIRED' || /nonce too low/i.test(err.message || '')) {
     return 'Transazione non sincronizzata con il wallet. Riprova.';
   }
