@@ -3,10 +3,12 @@ pragma solidity ^0.8.20;
 
 import "../interfaces/IPayoutStrategy.sol";
 
-// Implements parimutuel payout calculation using exact integer arithmetic in Wei
+/// @title ParimutuelStrategy
+/// @notice Parimutuel payout: winners share the whole pool in proportion to
+///         their stakes. Exact integer arithmetic in Wei, rounded down; the
+///         rounding dust stays in the market contract.
 contract ParimutuelStrategy is IPayoutStrategy {
-    
-    // Calculates proportional parimutuel payout for a winning stake
+    /// @inheritdoc IPayoutStrategy
     function payout(
         uint256 stake,
         uint256 winningPool,
