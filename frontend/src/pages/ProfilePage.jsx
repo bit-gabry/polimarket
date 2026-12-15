@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { useMarketEvents } from '../contexts/SocketContext';
+import { useWalletBalance } from '../hooks/useWalletBalance';
+import { useClipboard } from '../hooks/useClipboard';
 import { web3Service } from '../services/web3Service';
 import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
@@ -40,30 +42,14 @@ export function ProfilePage() {
   // claims sent from this page (marketId -> { amount, txHash }), shown at once:
   // the read model catches up later
   const [localClaims, setLocalClaims] = useState({});
-  const [walletBalance, setWalletBalance] = useState('—');
   const [movements, setMovements] = useState([]);
-  const [copied, setCopied] = useState(false);
   const [claimingId, setClaimingId] = useState(null);
 
   // Balance of the wallet paired with the account, read from the node through a
   // read-only provider: it does not depend on the account active in the browser wallet.
   const pairedWallet = getPairedWallet(user);
-  const loadBalance = useCallback(async () => {
-    if (!pairedWallet) {
-      setWalletBalance('—');
-      return;
-    }
-    try {
-      const bal = await web3Service.getWalletBalance(pairedWallet);
-      setWalletBalance(formatWeiToEth(bal.toString(), 4));
-    } catch {
-      setWalletBalance('—');
-    }
-  }, [pairedWallet]);
-
-  useEffect(() => {
-    loadBalance();
-  }, [loadBalance]);
+  const { balance: walletBalance, refreshBalance: loadBalance } = useWalletBalance(pairedWallet);
+  const { copied, copy } = useClipboard();
 
   // positions, pools, market states and the paired wallet balance follow the chain
   useMarketEvents(
@@ -103,16 +89,11 @@ export function ProfilePage() {
 
   const { activePositions, closedPositions } = splitPositionsByStatus(positions);
 
-  const handleCopyAddress = async () => {
-    if (!displayAddress) return;
-    try {
-      await navigator.clipboard.writeText(displayAddress);
-      setCopied(true);
-      showToast('Indirizzo copiato negli appunti');
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      showToast('Impossibile copiare l’indirizzo');
-    }
+  const handleCopyAddress = () => {
+    copy(displayAddress, {
+      successMessage: 'Indirizzo copiato negli appunti',
+      errorMessage: 'Impossibile copiare l’indirizzo',
+    });
   };
 
   const handleClaim = async (position) => {

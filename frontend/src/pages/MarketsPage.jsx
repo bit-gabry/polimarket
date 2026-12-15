@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MarketCard } from '../components/markets/MarketCard';
-import { marketService } from '../services/marketService';
-import { useMarketEvents } from '../contexts/SocketContext';
+import { useMarketsCatalog } from '../hooks/useMarketsCatalog';
 import { MARKET_STATES } from '../config/constants';
 import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
-import { computeCatalogStats, filterAndSortMarkets } from '../domain/market';
 import { Spinner } from '../components/common/Spinner';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
@@ -48,53 +46,19 @@ export function MarketsPage() {
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get('q') || '').toLowerCase();
 
-  const [markets, setMarkets] = useState([]);
-  const [activeCat, setActiveCat] = useState('tutti');
-  const [activeStatus, setActiveStatus] = useState('ALL');
-  const [sortBy, setSortBy] = useState('liquidity');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // silent: live refresh without the loading spinner
-  const fetchMarkets = useCallback(async ({ silent = false } = {}) => {
-    try {
-      if (!silent) {
-        setIsLoading(true);
-        setError(null);
-      }
-      const data = await marketService.getMarkets();
-      const list = Array.isArray(data) ? data : data?.markets || [];
-      // category comes from the draft (default 'studio' in the database)
-      setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
-    } catch (err) {
-      if (!silent) setError(err.message || 'Impossibile caricare i mercati dal server.');
-    } finally {
-      if (!silent) setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchMarkets();
-  }, [fetchMarkets]);
-
-  // new markets, stakes, odds and state changes appear without a manual refresh
-  useMarketEvents(() => fetchMarkets({ silent: true }));
-
-  const filteredMarkets = useMemo(
-    () =>
-      filterAndSortMarkets(markets, {
-        category: activeCat,
-        status: activeStatus,
-        searchQuery,
-        sortBy,
-      }),
-    [markets, activeCat, activeStatus, searchQuery, sortBy]
-  );
-
-  const { totalVolumeWei, openCount, totalParticipants, categoryCounts } = useMemo(
-    () => computeCatalogStats(markets),
-    [markets]
-  );
+  const {
+    markets,
+    filteredMarkets,
+    stats: { totalVolumeWei, openCount, totalParticipants, categoryCounts },
+    activeCat,
+    setActiveCat,
+    activeStatus,
+    setActiveStatus,
+    sortBy,
+    setSortBy,
+    isLoading,
+    error,
+  } = useMarketsCatalog(searchQuery);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[228px_minmax(0,1fr)] gap-[30px] items-start">
