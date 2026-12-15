@@ -143,6 +143,16 @@ describe('auth API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL and 
     assert.equal(otherChain.status, 401);
   });
 
+  test('SIWE routes answer 400 when the request has no body at all', async () => {
+    const { json } = await call('POST', '/auth/register', { body: student() });
+    for (const [path, token] of [['/auth/siwe/login'], ['/auth/siwe/pair', json.token]]) {
+      // no content-type and no body: express.json() leaves req.body undefined
+      const res = await fetch(base + path, { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {} });
+      assert.equal(res.status, 400, path);
+      assert.equal((await res.json()).error, 'message and signature are required');
+    }
+  });
+
   test('CORS allows only the frontend origins', async () => {
     const ok = await call('GET', '/health', { origin: 'http://localhost' });
     assert.equal(ok.headers.get('access-control-allow-origin'), 'http://localhost');

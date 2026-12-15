@@ -210,6 +210,19 @@ describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL a
     assert.deepEqual(json.movements, []);
   });
 
+  test('GET /oracle/markets validates the state filter before anything else', async () => {
+    const oracle = { first_name: 'Olga', last_name: 'Oracolo', student_id: `O${tag}`, email: `o${tag}@poliba.it`, password: 'password123' };
+    const { json } = await call('POST', '/auth/register', { body: oracle, auth: false });
+    await repo.setUserRole(json.user.id, 'ORACLE_ADMIN');
+    const oracleToken = (await call('POST', '/auth/login', { body: oracle, auth: false })).json.token;
+    const get = async (query) => {
+      const res = await fetch(`${base}/oracle/markets${query}`, { headers: { authorization: `Bearer ${oracleToken}` } });
+      return { status: res.status, error: (await res.json()).error };
+    };
+    assert.deepEqual(await get('?state=FOO'), { status: 400, error: 'Invalid state filter' });
+    assert.deepEqual(await get('?state=PENDING'), { status: 400, error: 'Pair an Ethereum wallet before accessing oracle markets' });
+  });
+
   test('errors are JSON: malformed body and unknown route', async () => {
     const malformed = await call('POST', '/auth/login', { raw: '{bad json' });
     assert.equal(malformed.status, 400);
