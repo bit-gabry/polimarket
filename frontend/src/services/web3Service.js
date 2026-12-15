@@ -1,7 +1,36 @@
 // Web3 Ethers.js v6 service layer for direct on-chain contract interactions
 
-import { Contract, parseEther } from 'ethers';
+import { Contract, JsonRpcProvider, parseEther } from 'ethers';
 import { MARKET_FACTORY_ABI, CAMPUS_MARKET_ABI, STRATEGY_ABI } from '../config/abis';
+import { configService } from './configService';
+
+let readProvider = null;
+let readProviderUrl = null;
+
+async function getReadProvider() {
+  const { rpcUrl } = await configService.get();
+  if (!readProvider || readProviderUrl !== rpcUrl) {
+    readProvider?.destroy();
+    readProvider = new JsonRpcProvider(rpcUrl, undefined, { cacheTimeout: -1 });
+    readProviderUrl = rpcUrl;
+  }
+  return readProvider;
+}
+
+// Reads the nonce directly from the node instead of relying on the injected
+// wallet cache: transactions sent by scripts/keeper or a chain reset can leave
+// Rabby/MetaMask with a stale nonce ("nonce too high" / "nonce too low").
+async function withFreshNonce(signer, overrides = {}) {
+  const address = await signer.getAddress();
+  let nonce;
+  try {
+    const provider = await getReadProvider();
+    nonce = await provider.getTransactionCount(address, 'pending');
+  } catch {
+    nonce = await signer.provider.getTransactionCount(address, 'pending');
+  }
+  return { ...overrides, nonce };
+}
 
 export const web3Service = {
   // Returns a MarketFactory contract instance
@@ -13,7 +42,15 @@ export const web3Service = {
   // and returns the address announced by MarketCreated
   async createMarket(factoryAddress, signer, { metadataHash, strategy, deadline, trialStart, trialEnd, resolutionDeadline }) {
     const factory = this.getFactoryContract(factoryAddress, signer);
-    const tx = await factory.createMarket(metadataHash, strategy, deadline, trialStart, trialEnd, resolutionDeadline);
+    const tx = await factory.createMarket(
+      metadataHash,
+      strategy,
+      deadline,
+      trialStart,
+      trialEnd,
+      resolutionDeadline,
+      await withFreshNonce(signer),
+    );
     const receipt = await tx.wait();
     const created = receipt.logs
       .map((log) => {
@@ -31,7 +68,11 @@ export const web3Service = {
   // whitelist; the factory accepts the call from its admin or from an oracle
   async setRepresentativeStatus(factoryAddress, signer, representative, status) {
     const factory = this.getFactoryContract(factoryAddress, signer);
-    const tx = await factory.setRepresentativeStatus(representative, status);
+    const tx = await factory.setRepresentativeStatus(
+      representative,
+      status,
+      await withFreshNonce(signer),
+    );
     return tx.wait();
   },
 
@@ -49,17 +90,18 @@ export const web3Service = {
   async stake(marketAddress, signer, position, etherAmount) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const value = parseEther(etherAmount.toString());
+    const overrides = { ...(await withFreshNonce(signer)), value };
     // The contract exposes two payable entry points instead of a position arg.
     const tx = position === 0
-      ? await contract.stakeInFavor({ value })
-      : await contract.stakeAgainst({ value });
+      ? await contract.stakeInFavor(overrides)
+      : await contract.stakeAgainst(overrides);
     return tx.wait();
   },
 
   // Submits an oracle attestation (authorized committee member only)
   async attest(marketAddress, signer, isAboveThreshold) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
-    const tx = await contract.attest(isAboveThreshold);
+    const tx = await contract.attest(isAboveThreshold, await withFreshNonce(signer));
     return tx.wait();
   },
 
@@ -68,7 +110,7 @@ export const web3Service = {
   // PayoutClaimed event of the receipt (null if not found).
   async claim(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
-    const tx = await contract.claim();
+    const tx = await contract.claim(await withFreshNonce(signer));
     const receipt = await tx.wait();
     const user = (await signer.getAddress()).toLowerCase();
     let amount = null;
@@ -87,14 +129,14 @@ export const web3Service = {
   // Closes market if deadline passed (permissionless keeper or student)
   async closeMarket(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
-    const tx = await contract.closeMarket();
+    const tx = await contract.closeMarket(await withFreshNonce(signer));
     return tx.wait();
   },
 
   // Cancels market if resolution deadline passed without 2-of-3 quorum
   async cancelMarketDueToTimeout(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
-    const tx = await contract.cancelMarketDueToTimeout();
+    const tx = await contract.cancelMarketDueToTimeout(await withFreshNonce(signer));
     return tx.wait();
   },
 };
