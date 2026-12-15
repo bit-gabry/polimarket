@@ -2,6 +2,18 @@ import { useState, useEffect, useCallback } from 'react';
 import { marketService } from '../services/marketService';
 import { useSocket, useMarketEvents } from '../contexts/SocketContext';
 
+/**
+ * Loads a single market's detail, stakes, and attestations and subscribes to live Socket.IO room updates.
+ * @param {string|number} marketId
+ * @returns {{
+ *   market: object | null,
+ *   stakes: object[],
+ *   attestations: object[],
+ *   isLoading: boolean,
+ *   error: string | null,
+ *   reloadMarket: (options?: { silent?: boolean }) => Promise<void>
+ * }}
+ */
 export function useMarketDetail(marketId) {
   const { socket, isConnected, subscribeToMarket, unsubscribeFromMarket } = useSocket();
 

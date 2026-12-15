@@ -2,8 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { web3Service } from '../services/web3Service';
 import { formatWeiToEth } from '../utils/formatters';
 
-// Reads the ETH balance exclusively for the given address (paired account wallet)
-// through a read-only JsonRpcProvider, independent of the active browser wallet.
+/**
+ * Reads the ETH balance exclusively for the given address (paired account wallet)
+ * through a read-only `JsonRpcProvider`, independent of the active browser wallet.
+ * @param {string} walletAddress
+ * @returns {{ balance: string, refreshBalance: () => Promise<void> }}
+ */
 export function useWalletBalance(walletAddress) {
   const [balance, setBalance] = useState('—');
 

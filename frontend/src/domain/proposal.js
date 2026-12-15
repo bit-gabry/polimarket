@@ -5,7 +5,12 @@ import { keccak256, toUtf8Bytes } from 'ethers';
 export const ZERO_BYTES32 =
   '0x0000000000000000000000000000000000000000000000000000000000000000';
 
-// Matches backend/src/domain/proposal.js and QA1 metadata integrity check.
+/**
+ * Computes the canonical Keccak-256 metadata hash stored on-chain in `CampusMarket`.
+ * Matches `backend/src/domain/proposal.js` and the QA1 integrity check.
+ * @param {{ title: string, description: string, targetThreshold: number|string }} proposal
+ * @returns {string} 0x-prefixed bytes32 hex digest
+ */
 export function proposalMetadataHash({ title, description, targetThreshold }) {
   return keccak256(
     toUtf8Bytes(
@@ -18,6 +23,13 @@ export function proposalMetadataHash({ title, description, targetThreshold }) {
   );
 }
 
+/**
+ * Validates the chronological ordering of a proposal schedule:
+ * `now < deadline <= trialStart < trialEnd < resolutionDeadline`.
+ * @param {{ deadline: string, trialStart: string, trialEnd: string, resolutionDeadline: string }} dates
+ * @param {number} [now]
+ * @returns {{ valid: true, timestamps: { deadlineTs: number, startTs: number, endTs: number, resTs: number } } | { valid: false, error: string }}
+ */
 export function validateMarketSchedule(
   { deadline, trialStart, trialEnd, resolutionDeadline },
   now = Date.now()

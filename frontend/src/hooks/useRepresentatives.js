@@ -8,6 +8,10 @@ import { useToast } from '../contexts/ToastContext';
 import { NETWORKS } from '../config/constants';
 import { formatAppError } from '../utils/errorMessages';
 
+/**
+ * Loads registered representatives, reconciles their on-chain whitelist status,
+ * checks whether the active wallet belongs to the oracle registry, and toggles status.
+ */
 export function useRepresentatives() {
   const { account, signer, provider, connectWallet } = useWeb3();
   const { showToast } = useToast();

@@ -3,6 +3,23 @@ import { marketService } from '../services/marketService';
 import { useMarketEvents } from '../contexts/SocketContext';
 import { computeCatalogStats, filterAndSortMarkets } from '../domain/market';
 
+/**
+ * Fetches, filters, sorts, and live-updates the campus markets catalog.
+ * @param {string} [searchQuery='']
+ * @returns {{
+ *   markets: object[],
+ *   filteredMarkets: object[],
+ *   stats: { totalVolumeWei: bigint, openCount: number, totalParticipants: number, categoryCounts: Record<string, number> },
+ *   activeCat: string,
+ *   setActiveCat: (cat: string) => void,
+ *   activeStatus: string,
+ *   setActiveStatus: (status: string) => void,
+ *   sortBy: string,
+ *   setSortBy: (sort: string) => void,
+ *   isLoading: boolean,
+ *   error: string | null
+ * }}
+ */
 export function useMarketsCatalog(searchQuery = '') {
   const [markets, setMarkets] = useState([]);
   const [activeCat, setActiveCat] = useState('tutti');

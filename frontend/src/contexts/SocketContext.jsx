@@ -15,6 +15,10 @@ import { SOCKET_URL } from '../config/constants';
 
 const SocketContext = createContext(null);
 
+/**
+ * Manages the Socket.IO connection and tracks joined market rooms across reconnects.
+ * @param {{ children: import('react').ReactNode }} props
+ */
 export function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -82,6 +86,9 @@ export function SocketProvider({ children }) {
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 }
 
+/**
+ * Returns the Socket.IO client, connection state, and room subscription helpers.
+ */
 export function useSocket() {
   const context = useContext(SocketContext);
   if (!context) {

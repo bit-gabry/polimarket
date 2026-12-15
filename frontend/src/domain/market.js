@@ -4,6 +4,11 @@ import { MARKET_STATES } from '../config/constants.js';
 import { CATEGORIES } from '../config/categories.js';
 import { formatWeiToEth, formatOddsMultiplier } from '../utils/formatters.js';
 
+/**
+ * Computes normalized ETH pool totals, implied probabilities, and parimutuel multipliers for a market.
+ * @param {{ totalInFavor?: string|bigint, totalAgainst?: string|bigint, totalPool?: string|bigint } | null} market
+ * @returns {{ favorEth: number, againstEth: number, totalEth: number, pctYes: number, pctNo: number, multYes: string, multNo: string }}
+ */
 export function computeMarketOdds(market) {
   const totalInFavor = market?.totalInFavor || '0';
   const totalAgainst = market?.totalAgainst || '0';
@@ -25,10 +30,20 @@ export function computeMarketOdds(market) {
   };
 }
 
+/**
+ * Parses a decimal ETH input string (accepting both `.` and `,` separators).
+ * @param {string|number} rawAmount
+ * @returns {number}
+ */
 export function parseStakeAmount(rawAmount) {
   return parseFloat(String(rawAmount ?? '').replace(',', '.')) || 0;
 }
 
+/**
+ * Estimates parimutuel payout and net profit after adding `amountEth` to the chosen pool.
+ * @param {{ winPoolEth: number, totalPoolEth: number, amountEth: string|number }} params
+ * @returns {{ amount: number, estPayout: number, netProfit: number }}
+ */
 export function estimateStakePayout({ winPoolEth, totalPoolEth, amountEth }) {
   const amt = typeof amountEth === 'number' ? amountEth : parseStakeAmount(amountEth);
   const estPayout =
@@ -39,6 +54,12 @@ export function estimateStakePayout({ winPoolEth, totalPoolEth, amountEth }) {
   return { amount: amt, estPayout, netProfit };
 }
 
+/**
+ * Filters and sorts market items by category, state, text query, and sort criterion.
+ * @param {object[]} markets
+ * @param {{ category?: string, status?: string, searchQuery?: string, sortBy?: 'liquidity'|'probability'|'closing' }} [criteria]
+ * @returns {object[]}
+ */
 export function filterAndSortMarkets(
   markets,
   { category = 'tutti', status = 'ALL', searchQuery = '', sortBy = 'liquidity' } = {}
@@ -70,6 +91,11 @@ export function filterAndSortMarkets(
   });
 }
 
+/**
+ * Aggregates catalog-wide volume, open market count, participant total, and category counts.
+ * @param {object[]} markets
+ * @returns {{ totalVolumeWei: bigint, openCount: number, totalParticipants: number, categoryCounts: Record<string, number> }}
+ */
 export function computeCatalogStats(markets) {
   const totalVolumeWei = markets.reduce((sum, m) => sum + BigInt(m.totalPool || 0), 0n);
   const openCount = markets.filter((m) => m.state === MARKET_STATES.OPEN).length;

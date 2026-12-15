@@ -13,6 +13,10 @@ import { proposalMetadataHash, validateMarketSchedule, ZERO_BYTES32 } from '../d
 // the only payout strategy allow-listed on the MarketFactory
 const DISTRIBUTION_LABEL = 'Parimutuel (proporzionale al pool)';
 
+/**
+ * State machine and on-chain publication workflow for the 4-step market proposal wizard.
+ * Handles draft creation, `MarketFactory.createMarket()`, and rollback deletion on failure.
+ */
 export function useCreateMarketForm() {
   const navigate = useNavigate();
   const { showToast } = useToast();

@@ -4,7 +4,11 @@ import { getAddress } from 'ethers';
 import { authService } from '../services/authService';
 import { DEFAULT_CHAIN_ID } from '../config/constants';
 
-/** SIWE requires an EIP-55 address, while some providers return lowercase. */
+/**
+ * Normalizes an address to EIP-55 checksum format, throwing on invalid input.
+ * @param {string} account
+ * @returns {string}
+ */
 export function toChecksumAddress(account) {
   try {
     return getAddress(account);
@@ -13,6 +17,12 @@ export function toChecksumAddress(account) {
   }
 }
 
+/**
+ * Builds an ERC-4361 Sign-In with Ethereum plaintext message.
+ * @param {string} account
+ * @param {string} nonce
+ * @returns {string}
+ */
 export function buildSiweMessage(account, nonce) {
   const domain = window.location.host;
   const origin = window.location.origin;
@@ -37,6 +47,9 @@ export function buildSiweMessage(account, nonce) {
 
 /**
  * Requests a fresh nonce and signs the SIWE message with the wallet.
+ * @param {string} account
+ * @param {import('ethers').Signer} signer
+ * @param {{ anonymous?: boolean }} [options]
  * @returns {Promise<{ account: string, message: string, signature: string }>}
  */
 export async function signSiwe(account, signer, { anonymous = false } = {}) {

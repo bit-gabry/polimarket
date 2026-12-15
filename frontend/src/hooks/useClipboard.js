@@ -1,6 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useToast } from '../contexts/ToastContext';
 
+/**
+ * Copies text to the browser clipboard and manages transient feedback + toast notification.
+ * @param {number} [feedbackMs=1800]
+ * @returns {{ copied: boolean, copy: (text: string, messages?: { successMessage?: string, errorMessage?: string }) => Promise<boolean> }}
+ */
 export function useClipboard(feedbackMs = 1800) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
