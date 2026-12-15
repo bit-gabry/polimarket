@@ -295,6 +295,10 @@ if (!url) {
       assert.equal((await repo.listMarkets({ states: ['OPEN'] })).length, 1);
       assert.equal((await repo.listMarkets({ states: ['RESOLVED'] })).length, 0);
       assert.equal((await repo.listMarkets({ search: 'study room' })).length, 1);
+      // LIKE wildcards in the search text are matched literally
+      for (const search of ['%', '_', 'study%room', '\\']) {
+        assert.equal((await repo.listMarkets({ search })).length, 0, search);
+      }
       const [active] = await repo.listActiveMarkets();
       assert.equal(active.contractAddress, MARKET);
       const [totals] = await repo.listPoolTotals();
