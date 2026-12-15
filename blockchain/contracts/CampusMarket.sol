@@ -4,9 +4,12 @@ pragma solidity ^0.8.20;
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "./interfaces/IPayoutStrategy.sol";
 
-// Decentralized prediction market contract for campus initiatives
+/// @title CampusMarket
+/// @notice Prediction market on the outcome of a single campus policy trial.
+/// @dev Lifecycle (State pattern): OPEN -> PENDING -> RESOLVED | CANCELLED.
+///      Payouts are delegated to an IPayoutStrategy (Strategy pattern) and
+///      withdrawn by each participant with claim() (Pull Payment + CEI).
 contract CampusMarket is ReentrancyGuard {
-
     enum State {
         OPEN,
         PENDING,
@@ -14,90 +17,86 @@ contract CampusMarket is ReentrancyGuard {
         CANCELLED
     }
 
-
     enum Outcome {
         IN_FAVOR,
         AGAINST
     }
 
+    /// @notice Concordant attestations needed to resolve the market (2 of 3).
+    uint8 private constant QUORUM = 2;
+
+    // ---------------------------------------------------------------------
+    // Configuration, fixed at deployment
+    // ---------------------------------------------------------------------
 
     address public immutable factory;
-
     address public immutable creator;
-
     address[3] public oracles;
-
     bytes32 public immutable metadataHash;
-
     uint256 public immutable deadline;
-
     uint256 public immutable trialStart;
-
     uint256 public immutable trialEnd;
-
     uint256 public immutable resolutionDeadline;
-
     IPayoutStrategy public immutable payoutStrategy;
 
-    State public currentState;
+    // ---------------------------------------------------------------------
+    // Market state
+    // ---------------------------------------------------------------------
 
+    State public currentState;
     Outcome public winningOutcome;
 
     uint256 public totalInFavor;
-
     uint256 public totalAgainst;
-
     uint256 public totalPool;
 
     mapping(address => uint256) public stakesInFavor;
-
     mapping(address => uint256) public stakesAgainst;
-
     mapping(address => bool) public hasClaimed;
 
     mapping(address => bool) public hasAttested;
-
     mapping(address => bool) public oracleVotes;
-
     uint8 public countInFavor;
-
     uint8 public countAgainst;
 
-    // Emitted when a participant places a stake
+    // ---------------------------------------------------------------------
+    // Events
+    // ---------------------------------------------------------------------
+
+    /// @notice A participant placed a stake on one side.
     event StakePlaced(address indexed user, Outcome position, uint256 amount);
 
+    /// @notice The staking window ended: the market moved to PENDING.
     event MarketClosed();
 
-    // Emitted when an oracle submits an attestation
+    /// @notice An oracle submitted its attestation.
     event AttestSubmitted(address indexed oracle, bool isAboveThreshold);
 
-    // Emitted when the market reaches consensus and resolves
+    /// @notice The oracles reached quorum on a non-empty winning side.
     event MarketResolved(Outcome winningOutcome);
 
-    // Emitted when the market is cancelled
+    /// @notice The market was cancelled: every stake can be refunded.
     event MarketCancelled(string reason);
 
-    // Emitted when a participant claims their payout or refund
+    /// @notice A participant withdrew a payout or a refund.
     event PayoutClaimed(address indexed user, uint256 amount);
 
-    // Restricts function execution to authorized oracles
+    // ---------------------------------------------------------------------
+    // Modifiers
+    // ---------------------------------------------------------------------
+
+    /// @dev Restricts a function to the three oracles of this market.
     modifier onlyOracle() {
-        require(
-            msg.sender == oracles[0] ||
-            msg.sender == oracles[1] ||
-            msg.sender == oracles[2],
-            "Not an authorized oracle"
-        );
+        require(_isOracle(msg.sender), "Not an authorized oracle");
         _;
     }
 
-    // Enforces that the market is in a specific state
+    /// @dev Restricts a function to a given lifecycle state.
     modifier inState(State _state) {
         require(currentState == _state, "Invalid state transition");
         _;
     }
 
-    // Initializes the CampusMarket with configuration parameters
     constructor(
         address _creator,
         address[3] memory _oracles,
@@ -120,47 +119,22 @@ contract CampusMarket is ReentrancyGuard {
         currentState = State.OPEN;
     }
 
-    // Places a stake in favor of the proposal
+    // ---------------------------------------------------------------------
+    // OPEN: staking
+    // ---------------------------------------------------------------------
+
+    /// @notice Stakes msg.value on the proposal reaching its target.
     function stakeInFavor() external payable {
-        require(currentState == State.OPEN, "Market closed");
-        require(block.timestamp < deadline, "Deadline elapsed");
-        require(msg.value > 0, "Zero stake");
-        require(
-            msg.sender != creator &&
-            msg.sender != oracles[0] &&
-            msg.sender != oracles[1] &&
-            msg.sender != oracles[2],
-            "Creator/Oracles cannot stake"
-        );
-
-        stakesInFavor[msg.sender] += msg.value;
-        totalInFavor += msg.value;
-        totalPool += msg.value;
-
-        emit StakePlaced(msg.sender, Outcome.IN_FAVOR, msg.value);
+        _stake(Outcome.IN_FAVOR);
     }
 
-    // Places a stake against the proposal
+    /// @notice Stakes msg.value on the proposal missing its target.
     function stakeAgainst() external payable {
-        require(currentState == State.OPEN, "Market closed");
-        require(block.timestamp < deadline, "Deadline elapsed");
-        require(msg.value > 0, "Zero stake");
-        require(
-            msg.sender != creator &&
-            msg.sender != oracles[0] &&
-            msg.sender != oracles[1] &&
-            msg.sender != oracles[2],
-            "Creator/Oracles cannot stake"
-        );
-
-        stakesAgainst[msg.sender] += msg.value;
-        totalAgainst += msg.value;
-        totalPool += msg.value;
-
-        emit StakePlaced(msg.sender, Outcome.AGAINST, msg.value);
+        _stake(Outcome.AGAINST);
     }
 
-    // Transitions market from OPEN to PENDING after the staking deadline
+    /// @notice Moves the market from OPEN to PENDING once the deadline has
+    ///         passed. Anyone can call it (the off-chain Keeper does).
     function closeMarket() external {
         require(currentState == State.OPEN, "Not open");
         require(block.timestamp >= deadline, "Deadline not passed");
@@ -170,7 +144,13 @@ contract CampusMarket is ReentrancyGuard {
         emit MarketClosed();
     }
 
-    // Submits oracle attestation and evaluates 2-of-3 quorum
+    // ---------------------------------------------------------------------
+    // PENDING: attestation and timeout
+    // ---------------------------------------------------------------------
+
+    /// @notice Records an oracle vote after the trial and resolves the market
+    ///         as soon as one side reaches the 2-of-3 quorum.
+    /// @param isAboveThreshold true if the trial reached its target.
     function attest(bool isAboveThreshold) external onlyOracle inState(State.PENDING) {
         require(block.timestamp >= trialEnd, "Trial not ended");
         require(block.timestamp < resolutionDeadline, "Resolution deadline passed");
@@ -181,43 +161,29 @@ contract CampusMarket is ReentrancyGuard {
 
         if (isAboveThreshold) {
             countInFavor++;
-            if (countInFavor == 2) {
-                if (totalInFavor == 0) {
-                    currentState = State.CANCELLED;
-                    emit MarketCancelled("Empty winning pool");
-                } else {
-                    winningOutcome = Outcome.IN_FAVOR;
-                    currentState = State.RESOLVED;
-                    emit MarketResolved(Outcome.IN_FAVOR);
-                }
-            }
+            if (countInFavor == QUORUM) _resolve(Outcome.IN_FAVOR, totalInFavor);
         } else {
             countAgainst++;
-            if (countAgainst == 2) {
-                if (totalAgainst == 0) {
-                    currentState = State.CANCELLED;
-                    emit MarketCancelled("Empty winning pool");
-                } else {
-                    winningOutcome = Outcome.AGAINST;
-                    currentState = State.RESOLVED;
-                    emit MarketResolved(Outcome.AGAINST);
-                }
-            }
+            if (countAgainst == QUORUM) _resolve(Outcome.AGAINST, totalAgainst);
         }
 
         emit AttestSubmitted(msg.sender, isAboveThreshold);
     }
 
-    // Cancels market if oracles fail to reach quorum before resolution deadline
+    /// @notice Cancels the market when the oracles did not reach quorum
+    ///         before the resolution deadline. Anyone can call it.
     function cancelMarketDueToTimeout() external inState(State.PENDING) {
         require(block.timestamp > resolutionDeadline, "Resolution deadline not reached");
 
-        currentState = State.CANCELLED;
-
-        emit MarketCancelled("Resolution timeout expired");
+        _cancel("Resolution timeout expired");
     }
 
-    // Claims winning payout or stake refund following CEI pattern
+    // ---------------------------------------------------------------------
+    // RESOLVED / CANCELLED: withdrawals
+    // ---------------------------------------------------------------------
+
+    /// @notice Withdraws the caller's payout (RESOLVED) or refund (CANCELLED).
+    /// @dev Checks-Effects-Interactions plus ReentrancyGuard.
     function claim() external nonReentrant {
         require(
             currentState == State.RESOLVED || currentState == State.CANCELLED,
@@ -225,22 +191,7 @@ contract CampusMarket is ReentrancyGuard {
         );
         require(!hasClaimed[msg.sender], "Already claimed");
 
-        uint256 entitlement;
-
-        if (currentState == State.CANCELLED) {
-            entitlement = stakesInFavor[msg.sender] + stakesAgainst[msg.sender];
-        } else if (currentState == State.RESOLVED) {
-            if (winningOutcome == Outcome.IN_FAVOR) {
-                entitlement = stakesInFavor[msg.sender] > 0
-                    ? payoutStrategy.payout(stakesInFavor[msg.sender], totalInFavor, totalPool)
-                    : 0;
-            } else {
-                entitlement = stakesAgainst[msg.sender] > 0
-                    ? payoutStrategy.payout(stakesAgainst[msg.sender], totalAgainst, totalPool)
-                    : 0;
-            }
-        }
-
+        uint256 entitlement = _entitlement(msg.sender);
         require(entitlement > 0, "No entitlement");
 
         hasClaimed[msg.sender] = true;
@@ -251,8 +202,74 @@ contract CampusMarket is ReentrancyGuard {
         emit PayoutClaimed(msg.sender, entitlement);
     }
 
-    // Returns the list of all 3 authorized oracles
+    // ---------------------------------------------------------------------
+    // Views
+    // ---------------------------------------------------------------------
+
+    /// @notice Returns the three oracles of this market.
     function getOracles() external view returns (address[3] memory) {
         return oracles;
+    }
+
+    // ---------------------------------------------------------------------
+    // Internal helpers
+    // ---------------------------------------------------------------------
+
+    /// @dev Shared body of stakeInFavor() and stakeAgainst().
+    function _stake(Outcome position) private {
+        require(currentState == State.OPEN, "Market closed");
+        require(block.timestamp < deadline, "Deadline elapsed");
+        require(msg.value > 0, "Zero stake");
+        require(msg.sender != creator && !_isOracle(msg.sender), "Creator/Oracles cannot stake");
+
+        if (position == Outcome.IN_FAVOR) {
+            stakesInFavor[msg.sender] += msg.value;
+            totalInFavor += msg.value;
+        } else {
+            stakesAgainst[msg.sender] += msg.value;
+            totalAgainst += msg.value;
+        }
+        totalPool += msg.value;
+
+        emit StakePlaced(msg.sender, position, msg.value);
+    }
+
+    /// @dev Closes the market on a quorum. An empty winning side would leave
+    ///      nobody to pay, so the market is cancelled and every stake refunded.
+    function _resolve(Outcome outcome, uint256 winningPool) private {
+        if (winningPool == 0) {
+            _cancel("Empty winning pool");
+            return;
+        }
+        winningOutcome = outcome;
+        currentState = State.RESOLVED;
+        emit MarketResolved(outcome);
+    }
+
+    function _cancel(string memory reason) private {
+        currentState = State.CANCELLED;
+        emit MarketCancelled(reason);
+    }
+
+    /// @dev Amount owed to `user`: the whole stake if the market was cancelled,
+    ///      the strategy payout on the winning stake if it was resolved.
+    function _entitlement(address user) private view returns (uint256) {
+        if (currentState == State.CANCELLED) {
+            return stakesInFavor[user] + stakesAgainst[user];
+        }
+        uint256 winningStake;
+        uint256 winningPool;
+        if (winningOutcome == Outcome.IN_FAVOR) {
+            winningStake = stakesInFavor[user];
+            winningPool = totalInFavor;
+        } else {
+            winningStake = stakesAgainst[user];
+            winningPool = totalAgainst;
+        }
+        return winningStake > 0 ? payoutStrategy.payout(winningStake, winningPool, totalPool) : 0;
+    }
+
+    function _isOracle(address account) private view returns (bool) {
+        return account == oracles[0] || account == oracles[1] || account == oracles[2];
     }
 }
