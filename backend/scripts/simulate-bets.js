@@ -12,7 +12,10 @@
 // Variabili opzionali:
 //   BET_INTERVAL_MS=700      pausa base tra due puntate
 //   BET_MIN_ETH=0.01         importo minimo
-//   BET_MAX_ETH=0.40         importo massimo
+//   BET_MAX_ETH=0.40         importo massimo ordinario
+//   BET_HIGH_CHANCE=0.12     probabilità di una puntata alta
+//   BET_HIGH_MIN_ETH=1       importo minimo delle puntate alte
+//   BET_HIGH_MAX_ETH=3       importo massimo delle puntate alte
 //   BET_WALLETS=15           quanti account Hardhat usare (#5..#19)
 //   MARKET_REFRESH_MS=5000   ogni quanto rileggere i mercati dal database
 //   RUN_ONCE=1               fa una sola puntata e termina
@@ -41,12 +44,20 @@ const PROFILES = [
   { key: 'NO', pYes: 0.35, label: 'NO' },
 ];
 
+const minEth = Math.max(0.0001, Number(process.env.BET_MIN_ETH ?? 0.01));
+const maxEth = Math.max(minEth + 0.0001, Number(process.env.BET_MAX_ETH ?? 0.4));
+const highMinEth = Math.max(maxEth, Number(process.env.BET_HIGH_MIN_ETH ?? 1));
+const highMaxEth = Math.max(highMinEth, Number(process.env.BET_HIGH_MAX_ETH ?? 3));
+
 const config = {
   rpcUrl: process.env.RPC_URL ?? 'http://localhost:8545',
   intervalMs: Math.max(100, Number(process.env.BET_INTERVAL_MS ?? 700)),
   refreshMs: Math.max(1000, Number(process.env.MARKET_REFRESH_MS ?? 5000)),
-  minEth: Math.max(0.0001, Number(process.env.BET_MIN_ETH ?? 0.01)),
-  maxEth: Math.max(0.0002, Number(process.env.BET_MAX_ETH ?? 0.4)),
+  minEth,
+  maxEth,
+  highChance: Math.min(1, Math.max(0, Number(process.env.BET_HIGH_CHANCE ?? 0.12))),
+  highMinEth,
+  highMaxEth,
   walletCount: Math.min(15, Math.max(1, Number(process.env.BET_WALLETS ?? 15))),
   runOnce: process.env.RUN_ONCE === '1',
 };
@@ -72,11 +83,17 @@ function truncate(text, length) {
   return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
 
-/** Importo con distribuzione sbilanciata verso le puntate piccole. */
+/**
+ * Importo con distribuzione sbilanciata verso le puntate piccole; ogni tanto
+ * (BET_HIGH_CHANCE) esce una puntata alta nell'intervallo dedicato.
+ */
 function randomAmount() {
+  const high = Math.random() < config.highChance;
+  const min = high ? config.highMinEth : config.minEth;
+  const max = high ? config.highMaxEth : config.maxEth;
   const r = Math.random();
-  const eth = config.minEth + (config.maxEth - config.minEth) * r * r;
-  return parseEther(eth.toFixed(3));
+  const eth = min + (max - min) * r * r;
+  return { amount: parseEther(eth.toFixed(3)), high };
 }
 
 /** Legge i mercati realmente aperto e con deadline futura. */
@@ -163,7 +180,7 @@ async function placeBet(markets, wallets) {
   if (candidates.length === 0) return false;
 
   const wallet = pick(candidates);
-  const amount = randomAmount();
+  const { amount, high } = randomAmount();
   const contract = new Contract(market.address, MARKET_ABI, wallet);
 
   const tx = yes
@@ -180,6 +197,7 @@ async function placeBet(markets, wallets) {
 
   console.log(
     `[sim] ${yes ? 'SÌ' : 'NO'} ${Number(formatEther(amount)).toFixed(3)} ETH` +
+      `${high ? ' (alta)' : ''}` +
       ` · ${shortAddress(wallet.address)}` +
       ` · ${profile.label.padEnd(9)}` +
       ` · #${market.id} "${truncate(market.title, 40)}"` +
@@ -199,7 +217,8 @@ async function main() {
     const wallets = await makeWallets(provider);
     console.log(
       `[sim] attivo: ${wallets.length} wallet (#5..#${4 + config.walletCount}), ` +
-        `intervallo ${config.intervalMs} ms, importi ${config.minEth}-${config.maxEth} ETH`,
+        `intervallo ${config.intervalMs} ms, importi ${config.minEth}-${config.maxEth} ETH, ` +
+        `alte ${config.highMinEth}-${config.highMaxEth} ETH (${Math.round(config.highChance * 100)}%)`,
     );
     console.log(`[sim] RPC ${config.rpcUrl}`);
 
