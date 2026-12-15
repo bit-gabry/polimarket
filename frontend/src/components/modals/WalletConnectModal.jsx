@@ -6,14 +6,9 @@ import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
 import { NETWORKS } from '../../config/constants';
 import { formatEthAddress } from '../../utils/formatters';
+import { SUPPORTED_WALLETS } from '../../utils/walletProviders';
 import { ArrowRightIcon, CheckIcon, ShieldIcon } from '../common/Icons';
 import { formatAppError } from '../../utils/errorMessages';
-
-const WALLETS = [
-  { code: 'RB', name: 'Rabby' },
-  { code: 'MM', name: 'MetaMask' },
-  { code: 'CB', name: 'Coinbase Wallet' },
-];
 
 export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
   const { account, signer, isConnected, connectWallet, chainId } = useWeb3();
@@ -105,7 +100,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
 
       {step === 1 && (
         <div className="space-y-2.5">
-          {WALLETS.map((w) => (
+          {SUPPORTED_WALLETS.map((w) => (
             <button
               key={w.code}
               type="button"

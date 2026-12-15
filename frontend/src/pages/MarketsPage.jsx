@@ -6,6 +6,7 @@ import { useMarketEvents } from '../contexts/SocketContext';
 import { MARKET_STATES } from '../config/constants';
 import { CATEGORIES, CAT_LABEL } from '../config/categories';
 import { formatWeiToEth } from '../utils/formatters';
+import { computeCatalogStats, filterAndSortMarkets } from '../domain/market';
 import { Spinner } from '../components/common/Spinner';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
@@ -79,42 +80,19 @@ export function MarketsPage() {
   // new markets, stakes, odds and state changes appear without a manual refresh
   useMarketEvents(() => fetchMarkets({ silent: true }));
 
-  const filteredMarkets = useMemo(() => {
-    const list = markets.filter((m) => {
-      const catMatch = activeCat === 'tutti' || (m.category || '').toLowerCase() === activeCat;
-      const statusMatch = activeStatus === 'ALL' || m.state === activeStatus;
-      const searchMatch =
-        !searchQuery ||
-        (m.title || '').toLowerCase().includes(searchQuery) ||
-        (m.description || '').toLowerCase().includes(searchQuery);
-      return catMatch && statusMatch && searchMatch;
-    });
-
-    return [...list].sort((a, b) => {
-      if (sortBy === 'probability') {
-        const aFav = Number(a.totalInFavor || 0) / Math.max(1, Number(a.totalPool || 1));
-        const bFav = Number(b.totalInFavor || 0) / Math.max(1, Number(b.totalPool || 1));
-        return bFav - aFav;
-      }
-      if (sortBy === 'closing') {
-        const aTime = a.state === MARKET_STATES.OPEN ? new Date(a.deadline).getTime() : Infinity;
-        const bTime = b.state === MARKET_STATES.OPEN ? new Date(b.deadline).getTime() : Infinity;
-        return aTime - bTime;
-      }
-      return Number(b.totalPool || 0) - Number(a.totalPool || 0);
-    });
-  }, [markets, activeCat, activeStatus, searchQuery, sortBy]);
-
-  const totalVolumeWei = useMemo(
-    () => markets.reduce((sum, m) => sum + BigInt(m.totalPool || 0), 0n),
-    [markets]
+  const filteredMarkets = useMemo(
+    () =>
+      filterAndSortMarkets(markets, {
+        category: activeCat,
+        status: activeStatus,
+        searchQuery,
+        sortBy,
+      }),
+    [markets, activeCat, activeStatus, searchQuery, sortBy]
   );
-  const openCount = useMemo(
-    () => markets.filter((m) => m.state === MARKET_STATES.OPEN).length,
-    [markets]
-  );
-  const totalParticipants = useMemo(
-    () => markets.reduce((sum, m) => sum + (Number(m.participants) || 0), 0),
+
+  const { totalVolumeWei, openCount, totalParticipants, categoryCounts } = useMemo(
+    () => computeCatalogStats(markets),
     [markets]
   );
 
@@ -127,10 +105,7 @@ export function MarketsPage() {
         <div className="flex flex-col gap-1">
           {CATEGORIES.map((c) => {
             const Icon = CAT_ICONS[c] || LayoutGridIcon;
-            const count =
-              c === 'tutti'
-                ? markets.length
-                : markets.filter((m) => (m.category || '').toLowerCase() === c).length;
+            const count = categoryCounts[c] ?? 0;
             const isActive = activeCat === c;
 
             return (

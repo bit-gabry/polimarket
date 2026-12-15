@@ -32,10 +32,37 @@ async function withFreshNonce(signer, overrides = {}) {
   return { ...overrides, nonce };
 }
 
+function parseReceiptEvents(contract, receipt, eventName, contractAddress = null) {
+  const target = contractAddress?.toLowerCase();
+  const matches = [];
+  for (const log of receipt.logs) {
+    if (target && log.address.toLowerCase() !== target) continue;
+    try {
+      const parsed = contract.interface.parseLog(log);
+      if (parsed?.name === eventName) matches.push(parsed);
+    } catch {
+      // not an event of this ABI
+    }
+  }
+  return matches;
+}
+
 export const web3Service = {
   // Returns a MarketFactory contract instance
   getFactoryContract(address, runner) {
     return new Contract(address, MARKET_FACTORY_ABI, runner);
+  },
+
+  // Reads an address's ETH balance using a transient read-only provider configured
+  // from GET /config (independent of whichever wallet is active in the browser).
+  async getWalletBalance(address) {
+    const { rpcUrl } = await configService.get();
+    const provider = new JsonRpcProvider(rpcUrl);
+    try {
+      return await provider.getBalance(address);
+    } finally {
+      provider.destroy();
+    }
   },
 
   // Deploys a market through the factory (whitelisted representative only)
@@ -52,15 +79,7 @@ export const web3Service = {
       await withFreshNonce(signer),
     );
     const receipt = await tx.wait();
-    const created = receipt.logs
-      .map((log) => {
-        try {
-          return factory.interface.parseLog(log);
-        } catch {
-          return null;
-        }
-      })
-      .find((event) => event?.name === 'MarketCreated');
+    const [created] = parseReceiptEvents(factory, receipt, 'MarketCreated');
     return created?.args.marketAddress;
   },
 
@@ -113,16 +132,10 @@ export const web3Service = {
     const tx = await contract.claim(await withFreshNonce(signer));
     const receipt = await tx.wait();
     const user = (await signer.getAddress()).toLowerCase();
-    let amount = null;
-    for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== marketAddress.toLowerCase()) continue;
-      try {
-        const parsed = contract.interface.parseLog(log);
-        if (parsed?.name === 'PayoutClaimed' && parsed.args.user.toLowerCase() === user) amount = parsed.args.amount;
-      } catch {
-        // not an event of this ABI
-      }
-    }
+    const claimed = parseReceiptEvents(contract, receipt, 'PayoutClaimed', marketAddress).find(
+      (parsed) => parsed.args.user.toLowerCase() === user
+    );
+    const amount = claimed ? claimed.args.amount : null;
     return { receipt, amount };
   },
 

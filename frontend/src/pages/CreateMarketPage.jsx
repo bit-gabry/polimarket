@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { keccak256, toUtf8Bytes } from 'ethers';
 import { marketService } from '../services/marketService';
 import { configService } from '../services/configService';
 import { assertCanPublish, publishDraft, publicationSurelyFailed } from '../services/publishDraft';
@@ -14,6 +13,8 @@ import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ShieldIcon } from '../components/common/Icons';
 import { formatAppError } from '../utils/errorMessages';
+import { formatLocalDateTime, toLocalDateTimeInput } from '../utils/dateUtils';
+import { proposalMetadataHash, validateMarketSchedule, ZERO_BYTES32 } from '../domain/proposal';
 
 const WIZARD_STEPS = [
   [1, 'Fase 1', 'Proposta'],
@@ -21,17 +22,6 @@ const WIZARD_STEPS = [
   [3, 'Fase 3', 'Calendario'],
   [4, 'Fase 4', 'Revisione & Firma'],
 ];
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/** Value for <input type="datetime-local"> (local time, minutes), `days` from now. */
-const toLocalInput = (days) => {
-  const d = new Date(Date.now() + days * 864e5);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-const formatLocal = (value) =>
-  value ? new Date(value).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 
 export function CreateMarketPage() {
   const navigate = useNavigate();
@@ -46,26 +36,18 @@ export function CreateMarketPage() {
   const [thresholdPct, setThresholdPct] = useState('70');
   // the only payout strategy allow-listed on the MarketFactory
   const distribution = 'Parimutuel (proporzionale al pool)';
-  const [deadline, setDeadline] = useState(() => toLocalInput(7));
-  const [trialStart, setTrialStart] = useState(() => toLocalInput(9));
-  const [trialEnd, setTrialEnd] = useState(() => toLocalInput(23));
-  const [resolutionDeadline, setResolutionDeadline] = useState(() => toLocalInput(27));
+  const [deadline, setDeadline] = useState(() => toLocalDateTimeInput(7));
+  const [trialStart, setTrialStart] = useState(() => toLocalDateTimeInput(9));
+  const [trialEnd, setTrialEnd] = useState(() => toLocalDateTimeInput(23));
+  const [resolutionDeadline, setResolutionDeadline] = useState(() => toLocalDateTimeInput(27));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
   const targetThreshold = Math.round((Number(thresholdPct) || 70) * 100);
   const computedHash =
     title && description
-      ? keccak256(
-          toUtf8Bytes(
-            JSON.stringify({
-              title: title.trim(),
-              description: description.trim(),
-              target_threshold: targetThreshold,
-            })
-          )
-        )
-      : '0x0000000000000000000000000000000000000000000000000000000000000000';
+      ? proposalMetadataHash({ title, description, targetThreshold })
+      : ZERO_BYTES32;
 
   const previewMarket = {
     id: 'preview',
@@ -82,23 +64,17 @@ export function CreateMarketPage() {
 
   const handlePublish = async () => {
     setError(null);
-    const deadlineTs = new Date(deadline).getTime();
-    const startTs = new Date(trialStart).getTime();
-    const endTs = new Date(trialEnd).getTime();
-    const resTs = new Date(resolutionDeadline).getTime();
-
-    if ([deadlineTs, startTs, endTs, resTs].some(Number.isNaN)) {
-      setError('Compila data e ora di tutte le scadenze.');
+    const schedule = validateMarketSchedule({
+      deadline,
+      trialStart,
+      trialEnd,
+      resolutionDeadline,
+    });
+    if (!schedule.valid) {
+      setError(schedule.error);
       return;
     }
-    if (deadlineTs <= Date.now()) {
-      setError('La chiusura delle puntate deve essere nel futuro.');
-      return;
-    }
-    if (deadlineTs > startTs || startTs >= endTs || endTs >= resTs) {
-      setError('Verifica la sequenza temporale: chiusura ≤ inizio prova < fine prova < scadenza esito.');
-      return;
-    }
+    const { deadlineTs, startTs, endTs, resTs } = schedule.timestamps;
 
     if (!signer || !account) {
       setError('Collega il wallet del rappresentante: la pubblicazione va firmata on-chain.');
@@ -443,11 +419,11 @@ export function CreateMarketPage() {
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Chiusura puntate</span>
-                  <b className="font-mono text-ink">{formatLocal(deadline)}</b>
+                  <b className="font-mono text-ink">{formatLocalDateTime(deadline)}</b>
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Finestra prova</span>
-                  <b className="font-mono text-ink">{formatLocal(trialStart)} → {formatLocal(trialEnd)}</b>
+                  <b className="font-mono text-ink">{formatLocalDateTime(trialStart)} → {formatLocalDateTime(trialEnd)}</b>
                 </div>
                 <div className="flex justify-between py-2.5 text-ink-2">
                   <span>Hash metadati</span>

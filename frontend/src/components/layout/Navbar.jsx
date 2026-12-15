@@ -2,27 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { USER_ROLES } from '../../config/constants';
+import {
+  formatRoleLabel,
+  formatUserDisplayName,
+  getUserInitials,
+} from '../../utils/formatters';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
 import {
   LogOutIcon,
   SearchIcon,
 } from '../common/Icons';
-
-const ROLE_LABELS = {
-  ORACLE_ADMIN: 'ORACLE',
-  REPRESENTATIVE: 'RAPPRESENTANTE',
-  STUDENT: 'STUDENT',
-};
-
-function formatTitleCase(value) {
-  return String(value || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ');
-}
 
 export function Navbar() {
   const { user, isAuthenticated, role, logout } = useAuth();
@@ -72,17 +62,9 @@ export function Navbar() {
         : 'text-ink-2 hover:bg-surface-subtle hover:text-ink'
     }`;
 
-  const formattedFirstName = formatTitleCase(user?.firstName);
-  const formattedLastName = formatTitleCase(user?.lastName);
-  const displayName =
-    [formattedFirstName, formattedLastName].filter(Boolean).join(' ') ||
-    user?.email?.split('@')[0] ||
-    'Profilo';
-  const initials =
-    formattedFirstName && formattedLastName
-      ? `${formattedFirstName[0]}${formattedLastName[0]}`
-      : (user?.email?.[0] || 'U').toUpperCase();
-  const roleLabel = ROLE_LABELS[role] || role;
+  const displayName = formatUserDisplayName(user, 'Profilo');
+  const initials = getUserInitials(user);
+  const roleLabel = formatRoleLabel(role);
 
   return (
     <header className="bg-surface border-b border-line">

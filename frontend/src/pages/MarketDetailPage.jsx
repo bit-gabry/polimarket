@@ -16,6 +16,7 @@ import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth, formatBasisPoints, formatEthAddress } from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { buildProbabilityHistory } from '../utils/marketHistory';
+import { computeMarketOdds } from '../domain/market';
 import { ArrowLeftIcon } from '../components/common/Icons';
 
 const TIMEFRAMES = ['6H', '1G', '1S', 'MAX'];
@@ -130,10 +131,7 @@ export function MarketDetailPage() {
     );
   }
 
-  const favorEth = parseFloat(formatWeiToEth(market.totalInFavor || '0')) || 0;
-  const againstEth = parseFloat(formatWeiToEth(market.totalAgainst || '0')) || 0;
-  const sumEth = favorEth + againstEth;
-  const pctYes = sumEth > 0 ? Math.round((favorEth / sumEth) * 100) : 50;
+  const { pctYes } = computeMarketOdds(market);
   const totalEth = formatWeiToEth(market.totalPool || '0', 2);
 
   const isCreator =

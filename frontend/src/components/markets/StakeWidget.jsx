@@ -3,8 +3,10 @@ import { MARKET_STATES, MARKET_OUTCOMES } from '../../config/constants';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
 import { web3Service } from '../../services/web3Service';
-import { formatWeiToEth, formatOddsMultiplier, formatEthAddress } from '../../utils/formatters';
+import { formatEthAddress } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
+import { computeMarketOdds, estimateStakePayout } from '../../domain/market';
+import { getPairedWallet } from '../../domain/portfolio';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Alert } from '../common/Alert';
@@ -30,19 +32,15 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
 
   const isOpen = market.state === MARKET_STATES.OPEN;
   // stakes are signed only by the wallet paired with the logged-in account
-  const pairedWallet = user?.walletAddress?.toLowerCase() ?? null;
+  const pairedWallet = getPairedWallet(user).toLowerCase() || null;
   const isPairedWallet = !!account && account.toLowerCase() === pairedWallet;
-  const favorEth = parseFloat(formatWeiToEth(market.totalInFavor || '0')) || 0;
-  const againstEth = parseFloat(formatWeiToEth(market.totalAgainst || '0')) || 0;
-  const totalEth = favorEth + againstEth;
-  const pctYes = totalEth > 0 ? Math.round((favorEth / totalEth) * 100) : 50;
-
-  const multYes = formatOddsMultiplier(market.totalInFavor, market.totalPool);
-  const multNo = formatOddsMultiplier(market.totalAgainst, market.totalPool);
+  const { favorEth, againstEth, totalEth, pctYes, multYes, multNo } = computeMarketOdds(market);
   const winPool = side === 'yes' ? favorEth : againstEth;
-  const numAmt = parseFloat(amount.replace(',', '.')) || 0;
-  const estPayout = numAmt > 0 && winPool > 0 ? (numAmt * (totalEth + numAmt)) / (winPool + numAmt) : numAmt;
-  const netProfit = Math.max(0, estPayout - numAmt);
+  const { amount: numAmt, estPayout, netProfit } = estimateStakePayout({
+    winPoolEth: winPool,
+    totalPoolEth: totalEth,
+    amountEth: amount,
+  });
 
   const handleConfirmStake = async () => {
     if (!signer || !isConnected || !isCorrectNetwork) return;

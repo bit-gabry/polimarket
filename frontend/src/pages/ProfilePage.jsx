@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { JsonRpcProvider } from 'ethers';
 import { useAuth } from '../contexts/AuthContext';
 import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { useMarketEvents } from '../contexts/SocketContext';
 import { web3Service } from '../services/web3Service';
-import { configService } from '../services/configService';
 import { authService } from '../services/authService';
 import { MARKET_STATES } from '../config/constants';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
@@ -14,46 +12,23 @@ import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { TxHash } from '../components/common/TxHash';
-import { formatEthAddress, formatWeiToEth } from '../utils/formatters';
+import {
+  formatEthAddress,
+  formatRoleLabel,
+  formatUserDisplayName,
+  formatWeiToEth,
+  getUserInitials,
+} from '../utils/formatters';
 import { formatDate } from '../utils/dateUtils';
 import { CopyIcon, CheckIcon } from '../components/common/Icons';
 import { formatAppError } from '../utils/errorMessages';
-
-const ROLE_LABELS = {
-  ORACLE_ADMIN: 'ORACLE',
-  REPRESENTATIVE: 'RAPPRESENTANTE',
-  STUDENT: 'STUDENT',
-};
-
-function formatTitleCase(value) {
-  return String(value || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ');
-}
-
-function positionSummary(position) {
-  const inFavor = BigInt(position.stakedInFavor || 0);
-  const against = BigInt(position.stakedAgainst || 0);
-  const side = inFavor > 0n && against > 0n ? 'both' : inFavor > 0n ? 'yes' : 'no';
-  return {
-    side,
-    amount: (inFavor + against).toString(),
-    label: side === 'both' ? 'Misto' : side === 'yes' ? 'Sì' : 'No',
-    variant: side === 'both' ? 'cat' : side === 'yes' ? 'open' : 'resolved-no',
-  };
-}
-
-/** What claim() would pay: winning side if RESOLVED, everything if CANCELLED. */
-function hasEntitlement(position) {
-  const inFavor = BigInt(position.stakedInFavor || 0);
-  const against = BigInt(position.stakedAgainst || 0);
-  if (position.state === MARKET_STATES.CANCELLED) return inFavor + against > 0n;
-  if (position.state !== MARKET_STATES.RESOLVED) return false;
-  return position.winningOutcome === 'IN_FAVOR' ? inFavor > 0n : against > 0n;
-}
+import {
+  getPairedWallet,
+  hasEntitlement,
+  positionSummary,
+  resolveClosedPositionDisplay,
+  splitPositionsByStatus,
+} from '../domain/portfolio';
 
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
@@ -72,22 +47,17 @@ export function ProfilePage() {
 
   // Balance of the wallet paired with the account, read from the node through a
   // read-only provider: it does not depend on the account active in the browser wallet.
-  const pairedWallet = user?.walletAddress || user?.wallet_address || '';
+  const pairedWallet = getPairedWallet(user);
   const loadBalance = useCallback(async () => {
     if (!pairedWallet) {
       setWalletBalance('—');
       return;
     }
-    let readProvider;
     try {
-      const { rpcUrl } = await configService.get();
-      readProvider = new JsonRpcProvider(rpcUrl);
-      const bal = await readProvider.getBalance(pairedWallet);
+      const bal = await web3Service.getWalletBalance(pairedWallet);
       setWalletBalance(formatWeiToEth(bal.toString(), 4));
     } catch {
       setWalletBalance('—');
-    } finally {
-      readProvider?.destroy();
     }
   }, [pairedWallet]);
 
@@ -127,24 +97,11 @@ export function ProfilePage() {
   const positions = portfolio;
 
   const displayAddress = pairedWallet;
-  const formattedFirstName = formatTitleCase(user?.firstName);
-  const formattedLastName = formatTitleCase(user?.lastName);
-  const fullName =
-    formattedFirstName && formattedLastName
-      ? `${formattedFirstName} ${formattedLastName}`
-      : user?.email?.split('@')[0] || 'Utente';
-  const initials =
-    formattedFirstName && formattedLastName
-      ? `${formattedFirstName[0]}${formattedLastName[0]}`
-      : (user?.email?.[0] || 'U').toUpperCase();
-  const roleLabel = ROLE_LABELS[role] || role;
+  const fullName = formatUserDisplayName(user, 'Utente');
+  const initials = getUserInitials(user);
+  const roleLabel = formatRoleLabel(role);
 
-  const activePositions = positions.filter(
-    (p) => p.state === MARKET_STATES.OPEN || p.state === MARKET_STATES.PENDING
-  );
-  const closedPositions = positions.filter(
-    (p) => p.state === MARKET_STATES.RESOLVED || p.state === MARKET_STATES.CANCELLED
-  );
+  const { activePositions, closedPositions } = splitPositionsByStatus(positions);
 
   const handleCopyAddress = async () => {
     if (!displayAddress) return;
@@ -341,22 +298,11 @@ export function ProfilePage() {
                 </thead>
                 <tbody className="divide-y divide-line text-[13.5px]">
                   {closedPositions.map((position) => {
-                    const claim = position.claim ?? localClaims[position.marketId] ?? null;
-                    const isCancelled = position.state === MARKET_STATES.CANCELLED;
-                    // Before the refund is claimed, a cancelled market still shows the
-                    // reimbursable stake and the transaction of the original stake.
-                    const refundAmount = isCancelled
-                      ? (
-                          BigInt(position.stakedInFavor || 0) + BigInt(position.stakedAgainst || 0)
-                        ).toString()
-                      : null;
-                    const stakeTxHash = isCancelled
-                      ? movements.find(
-                          (m) => m.type === 'STAKE' && m.marketId === position.marketId,
-                        )?.txHash
-                      : null;
-                    const amount = claim?.amount || refundAmount;
-                    const txHash = claim?.txHash || stakeTxHash;
+                    const { claim, amount, txHash } = resolveClosedPositionDisplay(
+                      position,
+                      localClaims,
+                      movements
+                    );
                     return (
                       <tr key={position.marketId} className="hover:bg-canvas">
                         <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>

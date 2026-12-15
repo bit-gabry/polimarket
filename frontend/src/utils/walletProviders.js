@@ -10,11 +10,15 @@ const RDNS_BY_CODE = {
   CB: ['com.coinbase.wallet', 'io.coinbase'],
 };
 
-export const WALLET_LABELS = {
-  MM: 'MetaMask',
-  RB: 'Rabby',
-  CB: 'Coinbase Wallet',
-};
+export const SUPPORTED_WALLETS = [
+  { code: 'RB', name: 'Rabby' },
+  { code: 'MM', name: 'MetaMask' },
+  { code: 'CB', name: 'Coinbase Wallet' },
+];
+
+export const WALLET_LABELS = Object.fromEntries(
+  SUPPORTED_WALLETS.map((w) => [w.code, w.name])
+);
 
 const announced = new Map();
 let listening = false;

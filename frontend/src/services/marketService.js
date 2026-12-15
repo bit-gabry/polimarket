@@ -2,13 +2,17 @@
 
 import { apiClient } from './apiClient';
 
+function buildEndpoint(path, params = {}, defaults = {}) {
+  const merged = { ...defaults, ...params };
+  const query = new URLSearchParams(merged).toString();
+  return query ? `${path}?${query}` : path;
+}
+
 export const marketService = {
   // Fetches list of markets with optional filters (state, search)
   async getMarkets(params = {}) {
     // the API pages 20 markets by default: ask for the maximum (100)
-    const query = new URLSearchParams({ limit: 100, ...params }).toString();
-    const endpoint = query ? `/markets?${query}` : '/markets';
-    return apiClient.get(endpoint);
+    return apiClient.get(buildEndpoint('/markets', params, { limit: 100 }));
   },
 
   // Fetches full market details by ID (including read model & oracle committee)
@@ -38,8 +42,6 @@ export const marketService = {
 
   // Lists the markets assigned to the authenticated oracle's wallet
   async getOracleMarkets(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    const endpoint = query ? `/oracle/markets?${query}` : '/oracle/markets';
-    return apiClient.get(endpoint);
+    return apiClient.get(buildEndpoint('/oracle/markets', params));
   },
 };
