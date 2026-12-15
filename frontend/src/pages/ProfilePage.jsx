@@ -58,10 +58,6 @@ function hasEntitlement(position) {
 export function ProfilePage() {
   const { user, role, portfolio, refreshProfile } = useAuth();
 
-  // positions, pools and market states follow the chain without a manual refresh
-  useMarketEvents(() => refreshProfile(), {
-    types: ['stake:confirmed', 'odds:updated', 'market:stateChanged'],
-  });
   const { signer } = useWeb3();
   const { showToast } = useToast();
 
@@ -98,6 +94,20 @@ export function ProfilePage() {
   useEffect(() => {
     loadBalance();
   }, [loadBalance]);
+
+  // positions, pools, market states and the paired wallet balance follow the chain
+  useMarketEvents(
+    (event) => {
+      refreshProfile();
+      const isOwnStake =
+        event?.type === 'stake:confirmed' &&
+        String(event.userAddress || '').toLowerCase() === pairedWallet.toLowerCase();
+      if (!event || isOwnStake) loadBalance();
+    },
+    {
+      types: ['stake:confirmed', 'odds:updated', 'market:stateChanged'],
+    },
+  );
 
   // stakes and claims of the paired wallet, reloaded with the portfolio
   useEffect(() => {
@@ -332,6 +342,21 @@ export function ProfilePage() {
                 <tbody className="divide-y divide-line text-[13.5px]">
                   {closedPositions.map((position) => {
                     const claim = position.claim ?? localClaims[position.marketId] ?? null;
+                    const isCancelled = position.state === MARKET_STATES.CANCELLED;
+                    // Before the refund is claimed, a cancelled market still shows the
+                    // reimbursable stake and the transaction of the original stake.
+                    const refundAmount = isCancelled
+                      ? (
+                          BigInt(position.stakedInFavor || 0) + BigInt(position.stakedAgainst || 0)
+                        ).toString()
+                      : null;
+                    const stakeTxHash = isCancelled
+                      ? movements.find(
+                          (m) => m.type === 'STAKE' && m.marketId === position.marketId,
+                        )?.txHash
+                      : null;
+                    const amount = claim?.amount || refundAmount;
+                    const txHash = claim?.txHash || stakeTxHash;
                     return (
                       <tr key={position.marketId} className="hover:bg-canvas">
                         <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
@@ -340,10 +365,10 @@ export function ProfilePage() {
                         </td>
                         <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
                         <td className="py-3 px-[18px] text-right font-mono">
-                          {claim?.amount ? `${formatWeiToEth(claim.amount, 4)} ETH` : '—'}
+                          {amount ? `${formatWeiToEth(amount, 4)} ETH` : '—'}
                         </td>
                         <td className="py-3 px-[18px]">
-                          {claim?.txHash ? <TxHash hash={claim.txHash} /> : <span className="text-ink-3">—</span>}
+                          {txHash ? <TxHash hash={txHash} /> : <span className="text-ink-3">—</span>}
                         </td>
                         <td className="py-3 px-[18px] text-right">
                           {claim ? (
