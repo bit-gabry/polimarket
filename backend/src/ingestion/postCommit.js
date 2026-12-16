@@ -4,60 +4,27 @@
  *
  * Redis is a rebuildable cache: every value written here is recomputed from
  * PostgreSQL, so writing it twice (e.g. after a replay) gives the same result.
+ * Keys, odds and message envelopes come from the Redis layer (src/redis), the
+ * same code the API gateway uses to read them.
  */
 import { scheduleCreatedMarkets } from '../keeper/jobs.js';
+import { INGESTION_STREAM } from '../config/constants.js';
+import { toOutcome } from '../db/convert.js';
+import { computeOdds, createMarketEvent, publishMarketEvent, rebuildOdds, writeOdds } from '../redis/index.js';
 
-export const ODDS_KEY = (marketId) => `market:${marketId}:odds`;
-export const EVENTS_CHANNEL = 'market-events';
-
-const WEI = 10n ** 18n;
-
-/**
- * Fields of market:{id}:odds. Multipliers are the payout per 1 Wei staked,
- * scaled by 1e18, with the same integer arithmetic as ParimutuelStrategy:
- * totalPool * 1e18 / totalSide, "0" if the side is empty.
- * @param {{ totalInFavor: string, totalAgainst: string, participants: number }} totals
- * @param {number} updatedBlock
- */
-export function computeOdds(totals, updatedBlock) {
-  const inFavor = BigInt(totals.totalInFavor);
-  const against = BigInt(totals.totalAgainst);
-  const pool = inFavor + against;
-  const multiplier = (side) => (side === 0n ? 0n : (pool * WEI) / side);
-  return {
-    totalInFavor: inFavor.toString(),
-    totalAgainst: against.toString(),
-    totalPool: pool.toString(),
-    participants: String(totals.participants),
-    multiplierInFavor: multiplier(inFavor).toString(),
-    multiplierAgainst: multiplier(against).toString(),
-    updatedBlock: String(updatedBlock),
-  };
-}
-
-/** JSON envelope of every market-events message. */
-export function envelope(type, applied, data) {
-  return {
-    type,
-    marketId: String(applied.marketId),
-    blockNumber: applied.event.blockNumber,
-    txHash: applied.event.txHash,
-    data,
-  };
-}
-
-const OUTCOMES = ['IN_FAVOR', 'AGAINST'];
-const outcomeName = (value) => (OUTCOMES.includes(value) ? value : OUTCOMES[Number(value)]);
-
-const STATE_BY_EVENT = {
+const STATE_BY_EVENT = Object.freeze({
   MarketCreated: 'OPEN',
   MarketClosed: 'PENDING',
   MarketResolved: 'RESOLVED',
   MarketCancelled: 'CANCELLED',
-};
+});
 
 // Only events that changed the read model, with an indexed market.
 const changed = (applied) => applied.filter((a) => a.applied && a.marketId !== null);
+
+/** Validated market-events message for an applied event. */
+const messageFor = (type, applied, data) =>
+  createMarketEvent(type, { marketId: applied.marketId, ...applied.event }, data);
 
 /**
  * Odds cache: after every range with new stakes (or new markets), recomputes
@@ -66,18 +33,48 @@ const changed = (applied) => applied.filter((a) => a.applied && a.marketId !== n
  */
 export function createOddsListener({ repo, redis }) {
   return async function updateOdds(applied) {
-    const lastBlock = new Map(); // marketId -> last relevant applied event
+    const lastEvent = new Map(); // marketId -> last relevant applied event
     for (const a of changed(applied)) {
-      if (a.name === 'StakePlaced' || a.name === 'MarketCreated') lastBlock.set(a.marketId, a);
+      if (a.name === 'StakePlaced' || a.name === 'MarketCreated') lastEvent.set(a.marketId, a);
     }
-    for (const [marketId, last] of lastBlock) {
+    for (const [marketId, last] of lastEvent) {
       const market = await repo.findMarketById(marketId);
       if (!market) continue;
-      const odds = computeOdds(market, last.event.blockNumber);
-      await redis.hset(ODDS_KEY(marketId), odds);
-      await redis.publish(EVENTS_CHANNEL, JSON.stringify(envelope('odds:updated', last, odds)));
+      const odds = await writeOdds(marketId, computeOdds(market, last.event.blockNumber), redis);
+      await publishMarketEvent(messageFor('odds:updated', last, odds), { redis });
     }
   };
+}
+
+/**
+ * Data of the market-events message of an applied event, or null if the event
+ * has no message (PayoutClaimed).
+ * @param {(marketId: number) => number} attestationCount count after this attestation
+ */
+function messageData(a, attestationCount) {
+  const args = a.event.args;
+  if (a.name === 'StakePlaced') {
+    return {
+      type: 'stake:confirmed',
+      data: { userAddress: args.user, outcome: toOutcome(args.position), amount: args.amount },
+    };
+  }
+  if (a.name === 'AttestSubmitted') {
+    return {
+      type: 'oracle:attested',
+      data: {
+        oracleAddress: args.oracle,
+        isAboveThreshold: Boolean(args.isAboveThreshold),
+        attestationCount: attestationCount(a.marketId),
+      },
+    };
+  }
+  const state = STATE_BY_EVENT[a.name];
+  if (!state) return null;
+  const data = { state };
+  if (a.name === 'MarketResolved') data.winningOutcome = toOutcome(args.winningOutcome);
+  if (a.name === 'MarketCancelled') data.cancelReason = args.reason;
+  return { type: 'market:stateChanged', data };
 }
 
 /**
@@ -98,31 +95,15 @@ export function createPubSubListener({ repo, redis }) {
     for (const marketId of attestsLeft.keys()) {
       finalCount.set(marketId, (await repo.findMarketById(marketId))?.attestationCount ?? 0);
     }
+    const nextAttestationCount = (marketId) => {
+      const left = attestsLeft.get(marketId);
+      attestsLeft.set(marketId, left - 1);
+      return finalCount.get(marketId) - left + 1;
+    };
 
     for (const a of events) {
-      const args = a.event.args;
-      let message = null;
-      if (a.name === 'StakePlaced') {
-        message = envelope('stake:confirmed', a, {
-          userAddress: args.user.toLowerCase(),
-          outcome: outcomeName(args.position),
-          amount: BigInt(args.amount).toString(),
-        });
-      } else if (a.name === 'AttestSubmitted') {
-        const left = attestsLeft.get(a.marketId);
-        attestsLeft.set(a.marketId, left - 1);
-        message = envelope('oracle:attested', a, {
-          oracleAddress: args.oracle.toLowerCase(),
-          isAboveThreshold: Boolean(args.isAboveThreshold),
-          attestationCount: finalCount.get(a.marketId) - left + 1,
-        });
-      } else if (STATE_BY_EVENT[a.name]) {
-        const data = { state: STATE_BY_EVENT[a.name] };
-        if (a.name === 'MarketResolved') data.winningOutcome = outcomeName(args.winningOutcome);
-        if (a.name === 'MarketCancelled') data.cancelReason = args.reason;
-        message = envelope('market:stateChanged', a, data);
-      }
-      if (message) await redis.publish(EVENTS_CHANNEL, JSON.stringify(message));
+      const message = messageData(a, nextAttestationCount);
+      if (message) await publishMarketEvent(messageFor(message.type, a, message.data), { redis });
     }
   };
 }
@@ -137,11 +118,7 @@ export function createKeeperListener({ queue }) {
  * market_pool_totals view. updatedBlock is set to the current checkpoint.
  * @returns {Promise<number>} number of hashes written
  */
-export async function rebuildOddsCache({ repo, redis, stream = 'campus-markets' }) {
+export async function rebuildOddsCache({ repo, redis, stream = INGESTION_STREAM }) {
   const checkpoint = (await repo.getCheckpoint(stream)) ?? 0;
-  const totals = await repo.listPoolTotals();
-  for (const t of totals) {
-    await redis.hset(ODDS_KEY(t.marketId), computeOdds(t, checkpoint));
-  }
-  return totals.length;
+  return rebuildOdds(await repo.listPoolTotals(), checkpoint, redis);
 }

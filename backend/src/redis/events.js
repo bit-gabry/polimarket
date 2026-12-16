@@ -6,6 +6,7 @@ import { toAddress, toBytes32, toOutcome } from '../db/convert.js';
 import { createRedis, getRedis } from './client.js';
 import { MARKET_EVENTS_CHANNEL, socketRoom, toMarketId } from './keys.js';
 import { normalizeOdds } from './odds.js';
+import { MARKET_STATES } from '../domain/market.js';
 
 /**
  * @typedef {'stake:confirmed' | 'odds:updated' | 'oracle:attested' | 'market:stateChanged'} MarketEventType
@@ -18,7 +19,7 @@ import { normalizeOdds } from './odds.js';
  * @property {object} data               payload, depends on type (see DATA below)
  */
 
-export const MARKET_STATES = Object.freeze(['OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
+export { MARKET_STATES };
 
 function toBlockNumber(value) {
   const n = Number(value);

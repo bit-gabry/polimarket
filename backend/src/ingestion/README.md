@@ -25,7 +25,7 @@ chain ──► Adapter ──► catch-up ──► ingestBlockRange (one SQL t
 | `adapter/InMemoryChainAdapter.js` | Adapter (test double) | same interface without a node, for unit tests |
 | `catchUp.js` | — | idempotent catch-up from `last_processed_block + 1` up to the safe block, in ranges stored atomically by `repo.ingestBlockRange` |
 | `observer.js` | Observer | in-process subject notified after each commit; awaits listeners in order and isolates their failures |
-| `postCommit.js` | listeners | `market-events` messages, `market:{id}:odds` hash, Keeper jobs, startup cache rebuild |
+| `postCommit.js` | listeners | `market-events` messages, `market:{id}:odds` hash, Keeper jobs, startup cache rebuild; keys, odds and envelopes come from the Redis layer (`src/redis`) |
 | `../keeper/jobs.js` | — | `close-market` / `cancel-timeout` jobs with fixed `jobId`s, startup recovery |
 | `../keeper/processor.js` | — | reads `currentState` on-chain, simulates, then sends the transaction |
 

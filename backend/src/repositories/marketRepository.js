@@ -141,8 +141,12 @@ export async function findMarketByContractAddress(contractAddress, db = pool) {
   return mapMarket(rows[0]);
 }
 
+/** Escapes the LIKE wildcards (% and _) and the escape character itself. */
+const escapeLike = (text) => text.replace(/[\\%_]/g, '\\$&');
+
 /**
  * Market catalogue (GET /markets), newest deadline first.
+ * `search` matches the title as plain text, case-insensitively.
  * @param {{ states?: MarketState[], search?: string, category?: string, limit?: number, offset?: number }} [filters]
  * @returns {Promise<Market[]>}
  */
@@ -154,7 +158,7 @@ export async function listMarkets({ states, search, category, limit = 20, offset
     where.push(`m.current_state = ANY($${values.length}::market_state[])`);
   }
   if (search) {
-    values.push(`%${search}%`);
+    values.push(`%${escapeLike(search)}%`);
     where.push(`d.title ILIKE $${values.length}`);
   }
   if (category) {

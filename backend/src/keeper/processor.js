@@ -1,7 +1,5 @@
 import { JOB } from './jobs.js';
-
-/** CampusMarket.State, in declaration order. */
-export const STATES = Object.freeze(['OPEN', 'PENDING', 'RESOLVED', 'CANCELLED']);
+import { MARKET_STATES } from '../domain/market.js';
 
 /** What each job does, and the only state in which it makes sense. */
 const ACTIONS = Object.freeze({
@@ -34,7 +32,7 @@ export function createProcessor({ getMarket, logger = console }) {
     const { contractAddress, marketId } = job.data;
     const market = getMarket(contractAddress);
 
-    const state = STATES[Number(await market.currentState())];
+    const state = MARKET_STATES[Number(await market.currentState())];
     if (state !== action.requiredState) {
       logger.info(`[keeper] ${job.name} market ${marketId}: already ${state}, nothing to do`);
       return { skipped: true, state };

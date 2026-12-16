@@ -1,7 +1,8 @@
 # Data Access layer
 
-The only place that runs SQL. API, ingestion engine and Keeper import from
-`src/repositories/index.js`; schema and migrations are in `backend/db/`.
+The only place that runs SQL. The API services (`src/services`), the ingestion
+engine and the Keeper import from `src/repositories/index.js`; schema and
+migrations are in `backend/db/`.
 
 ```js
 import 'dotenv/config';                 // DATABASE_URL must be set before the import below

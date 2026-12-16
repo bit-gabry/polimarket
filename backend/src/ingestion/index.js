@@ -12,10 +12,12 @@
 //   POLL_INTERVAL_MS  pause between passes (default 12000, one Sepolia slot)
 //   REDIS_URL         Redis for the Keeper job queue (default redis://localhost:6379)
 import 'dotenv/config';
-import { readFileSync } from 'node:fs';
 import { Queue } from 'bullmq';
 import IORedis from 'ioredis';
 import * as repo from '../repositories/index.js';
+import { env } from '../config/env.js';
+import { readDeployment } from '../config/deployment.js';
+import { DEFAULT_REDIS_URL, DEFAULT_RPC_URL } from '../config/constants.js';
 import { EthersChainAdapter } from './adapter/EthersChainAdapter.js';
 import { CAMPUS_MARKET_ABI, MARKET_FACTORY_ABI } from './adapter/abis.js';
 import { startIngestion } from './catchUp.js';
@@ -28,20 +30,12 @@ import {
   rebuildOddsCache,
 } from './postCommit.js';
 
-const env = (name, fallback) => {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined) throw new Error(`Missing environment variable ${name}`);
-  return value;
-};
-
 const rangeSize = Number(env('RANGE_SIZE', 2000));
 
 // FACTORY_ADDRESS and START_BLOCK win over the deployment file
-const deployment = process.env.DEPLOYMENT_FILE
-  ? JSON.parse(readFileSync(process.env.DEPLOYMENT_FILE, 'utf8'))
-  : {};
+const deployment = process.env.DEPLOYMENT_FILE ? readDeployment(process.env.DEPLOYMENT_FILE) : {};
 
-const redis = new IORedis(env('REDIS_URL', 'redis://localhost:6379'), { maxRetriesPerRequest: null });
+const redis = new IORedis(env('REDIS_URL', DEFAULT_REDIS_URL), { maxRetriesPerRequest: null });
 const keeperQueue = new Queue(QUEUE_NAME, { connection: redis });
 
 // Observer: the catch-up loop notifies, the listeners react (in this order)
@@ -55,7 +49,7 @@ const rebuilt = await rebuildOddsCache({ repo, redis });
 console.info(`[ingestion] odds cache rebuilt for ${rebuilt} markets`);
 
 const adapter = new EthersChainAdapter({
-  rpcUrl: env('RPC_URL', 'http://localhost:8545'),
+  rpcUrl: env('RPC_URL', DEFAULT_RPC_URL),
   factoryAddress: env('FACTORY_ADDRESS', deployment.marketFactory),
   factoryAbi: MARKET_FACTORY_ABI,
   marketAbi: CAMPUS_MARKET_ABI,

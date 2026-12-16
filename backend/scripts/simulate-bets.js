@@ -23,11 +23,11 @@
 // Si ferma con Ctrl+C.
 
 import 'dotenv/config';
-import { Contract, HDNodeWallet, JsonRpcProvider, formatEther, getAddress, parseEther } from 'ethers';
+import { Contract, JsonRpcProvider, formatEther, getAddress, parseEther } from 'ethers';
 import { closePool, pool } from '../src/db/pool.js';
-
-const HARDHAT_CHAIN_ID = 31337n;
-const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
+import { DEFAULT_RPC_URL } from '../src/config/constants.js';
+import { assertHardhat, hardhatAccount } from './lib/hardhat.js';
+import { shortAddress, sleep, truncate } from './lib/helpers.js';
 
 // Solo le funzioni usate: evita di dipendere dal file ABI condiviso.
 const MARKET_ABI = [
@@ -50,7 +50,7 @@ const highMinEth = Math.max(maxEth, Number(process.env.BET_HIGH_MIN_ETH ?? 1));
 const highMaxEth = Math.max(highMinEth, Number(process.env.BET_HIGH_MAX_ETH ?? 3));
 
 const config = {
-  rpcUrl: process.env.RPC_URL ?? 'http://localhost:8545',
+  rpcUrl: process.env.RPC_URL ?? DEFAULT_RPC_URL,
   intervalMs: Math.max(100, Number(process.env.BET_INTERVAL_MS ?? 700)),
   refreshMs: Math.max(1000, Number(process.env.MARKET_REFRESH_MS ?? 5000)),
   minEth,
@@ -63,7 +63,6 @@ const config = {
   runOnce: process.env.RUN_ONCE === '1',
 };
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const randomInt = (max) => Math.floor(Math.random() * max);
 const pick = (items) => items[randomInt(items.length)];
 
@@ -74,14 +73,6 @@ function shuffle(items) {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-function shortAddress(address) {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
-
-function truncate(text, length) {
-  return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
 
 /**
@@ -157,17 +148,10 @@ function chooseSide(market, profile) {
   return yes;
 }
 
-async function makeWallets(provider) {
-  return Array.from({ length: config.walletCount }, (_, i) => {
-    // #0 admin, #1-#3 oracoli, #4 rappresentante: non possono puntare.
-    // #19 è riservato al keeper, quindi il massimo è #18.
-    const index = 5 + i;
-    return HDNodeWallet.fromPhrase(
-      HARDHAT_MNEMONIC,
-      undefined,
-      `m/44'/60'/0'/0/${index}`,
-    ).connect(provider);
-  });
+function makeWallets(provider) {
+  // #0 admin, #1-#3 oracoli, #4 rappresentante: non possono puntare.
+  // #19 è riservato al keeper, quindi il massimo è #18.
+  return Array.from({ length: config.walletCount }, (_, i) => hardhatAccount(5 + i).connect(provider));
 }
 
 async function placeBet(markets, wallets) {
@@ -211,12 +195,12 @@ async function placeBet(markets, wallets) {
 async function main() {
   const provider = new JsonRpcProvider(config.rpcUrl, undefined, { cacheTimeout: -1 });
   try {
-    const { chainId } = await provider.getNetwork();
-    if (chainId !== HARDHAT_CHAIN_ID) {
-      throw new Error(`Questo simulatore usa le chiavi Hardhat: serve chainId 31337 (trovato ${chainId}).`);
-    }
+    await assertHardhat(
+      provider,
+      (chainId) => `Questo simulatore usa le chiavi Hardhat: serve chainId 31337 (trovato ${chainId}).`,
+    );
 
-    const wallets = await makeWallets(provider);
+    const wallets = makeWallets(provider);
     console.log(
       `[sim] attivo: ${wallets.length} wallet (#5..#${4 + config.walletCount}), ` +
         `intervallo ${config.intervalMs} ms, importi ${config.minEth}-${config.maxEth} ETH, ` +

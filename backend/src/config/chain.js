@@ -1,12 +1,13 @@
 // Contracts the API works with, from the deployment written by
 // blockchain/scripts/deploy.js (DEPLOYMENT_FILE, mounted in docker-compose).
-import { readFileSync } from 'node:fs';
+import { readDeployment } from './deployment.js';
+import { DEFAULT_RPC_URL } from './constants.js';
 
 function loadDeployment() {
   const file = process.env.DEPLOYMENT_FILE;
   if (!file) return null;
   try {
-    return JSON.parse(readFileSync(file, 'utf8'));
+    return readDeployment(file);
   } catch (err) {
     console.warn(`[config] cannot read DEPLOYMENT_FILE ${file}: ${err.message}`);
     return null;
@@ -21,7 +22,7 @@ export const chainConfig = Object.freeze({
   marketFactory: deployment?.marketFactory ?? null,
   parimutuelStrategy: deployment?.parimutuelStrategy ?? null,
   // the browser reaches the node through the published port, not through RPC_URL
-  rpcUrl: process.env.PUBLIC_RPC_URL || 'http://localhost:8545',
+  rpcUrl: process.env.PUBLIC_RPC_URL || DEFAULT_RPC_URL,
 });
 
 /**

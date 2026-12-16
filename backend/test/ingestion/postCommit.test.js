@@ -2,28 +2,44 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IngestionEvents } from '../../src/ingestion/observer.js';
 import {
-  EVENTS_CHANNEL,
-  computeOdds,
   createKeeperListener,
   createOddsListener,
   createPubSubListener,
   rebuildOddsCache,
 } from '../../src/ingestion/postCommit.js';
+import { MARKET_EVENTS_CHANNEL as EVENTS_CHANNEL } from '../../src/redis/index.js';
 
 const M = '0x' + 'a'.repeat(40);
 const U = '0x' + 'C'.repeat(40);
 const E18 = 10n ** 18n;
 
+// Records HSET (flat field/value list, as ioredis) and PUBLISH, also inside a pipeline.
 class FakeRedis {
   constructor() {
     this.hashes = new Map();
     this.messages = [];
   }
-  async hset(key, fields) {
+  async hset(key, ...args) {
+    const fields = {};
+    for (let i = 0; i < args.length; i += 2) fields[args[i]] = args[i + 1];
     this.hashes.set(key, { ...(this.hashes.get(key) ?? {}), ...fields });
   }
   async publish(channel, message) {
     this.messages.push({ channel, ...JSON.parse(message) });
+  }
+  pipeline() {
+    const ops = [];
+    const pipeline = {
+      hset: (...args) => {
+        ops.push(() => this.hset(...args));
+        return pipeline;
+      },
+      exec: async () => {
+        for (const op of ops) await op();
+        return ops.map(() => [null, 1]);
+      },
+    };
+    return pipeline;
   }
 }
 
@@ -51,8 +67,10 @@ const ev = (name, args = {}, { marketId = 12, applied = true, blockNumber = 10 }
 
 // ---------------------------------------------------------------- odds
 
-test('computeOdds matches the REDIS.md example', () => {
-  assert.deepEqual(computeOdds(market(), 7123456), {
+test('the odds hash matches the REDIS.md example', async () => {
+  const redis = new FakeRedis();
+  await createOddsListener({ repo: fakeRepo({ 12: market() }), redis })([ev('StakePlaced', {}, { blockNumber: 7123456 })]);
+  assert.deepEqual(redis.hashes.get('market:12:odds'), {
     totalInFavor: '3000000000000000000',
     totalAgainst: '1000000000000000000',
     totalPool: '4000000000000000000',
@@ -63,8 +81,10 @@ test('computeOdds matches the REDIS.md example', () => {
   });
 });
 
-test('an empty side has multiplier "0"', () => {
-  const odds = computeOdds(market({ totalAgainst: '0' }), 1);
+test('an empty side has multiplier "0"', async () => {
+  const redis = new FakeRedis();
+  await createOddsListener({ repo: fakeRepo({ 12: market({ totalAgainst: '0' }) }), redis })([ev('StakePlaced')]);
+  const odds = redis.hashes.get('market:12:odds');
   assert.equal(odds.multiplierAgainst, '0');
   assert.equal(odds.multiplierInFavor, E18.toString());
 });
