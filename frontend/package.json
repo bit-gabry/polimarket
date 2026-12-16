@@ -11,7 +11,8 @@
     "build": "node scripts/build-html.js && npm run build:js && npm run build:css",
     "build:js": "esbuild src/main.jsx --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=dist/main.js",
     "build:css": "tailwindcss -i ./src/index.css -o ./dist/styles.css --minify",
-    "build:html": "node scripts/build-html.js"
+    "build:html": "node scripts/build-html.js",
+    "test": "node --test test/unit/*.test.js"
   },
   "dependencies": {
     "ethers": "^6.13.5",

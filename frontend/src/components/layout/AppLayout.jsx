@@ -5,6 +5,7 @@ import { useWeb3 } from '../../contexts/Web3Context';
 import { Modal } from '../common/Modal';
 import { Alert } from '../common/Alert';
 import { formatEthAddress } from '../../utils/formatters';
+import { getPairedWallet } from '../../domain/portfolio';
 import { LiveTicker } from './LiveTicker';
 import { Navbar } from './Navbar';
 
@@ -12,7 +13,7 @@ export function AppLayout() {
   const { user } = useAuth();
   const { account } = useWeb3();
 
-  const pairedWallet = user?.walletAddress || user?.wallet_address || '';
+  const pairedWallet = getPairedWallet(user);
   const mismatch = Boolean(
     account && pairedWallet && account.toLowerCase() !== pairedWallet.toLowerCase()
   );

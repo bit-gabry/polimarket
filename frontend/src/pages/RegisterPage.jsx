@@ -5,6 +5,7 @@ import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { DEPARTMENTS } from '../config/categories';
 import { signSiwe } from '../utils/siwe';
+import { SUPPORTED_WALLETS } from '../utils/walletProviders';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
@@ -15,12 +16,6 @@ const STEPS = [
   [1, '1. Identità'],
   [2, '2. Sicurezza'],
   [3, '3. Wallet Web3'],
-];
-
-const WALLETS = [
-  ['RB', 'Rabby'],
-  ['MM', 'MetaMask'],
-  ['CB', 'Coinbase Wallet'],
 ];
 
 const ROLES = [
@@ -306,7 +301,7 @@ export function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            {WALLETS.map(([code, name]) => (
+            {SUPPORTED_WALLETS.map(({ code, name }) => (
               <button
                 key={code}
                 type="button"

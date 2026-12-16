@@ -95,6 +95,13 @@ function mapContractReason(raw) {
   return cleaned;
 }
 
+/**
+ * Normalizes API, JSON, wallet (EIP-1193), and smart-contract revert errors into
+ * user-friendly Italian messages.
+ * @param {unknown} err
+ * @param {string} [fallback='Operazione non riuscita. Riprova.']
+ * @returns {string}
+ */
 export function formatAppError(err, fallback = 'Operazione non riuscita. Riprova.') {
   if (!err) return fallback;
 

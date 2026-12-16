@@ -10,11 +10,15 @@ const RDNS_BY_CODE = {
   CB: ['com.coinbase.wallet', 'io.coinbase'],
 };
 
-export const WALLET_LABELS = {
-  MM: 'MetaMask',
-  RB: 'Rabby',
-  CB: 'Coinbase Wallet',
-};
+export const SUPPORTED_WALLETS = [
+  { code: 'RB', name: 'Rabby' },
+  { code: 'MM', name: 'MetaMask' },
+  { code: 'CB', name: 'Coinbase Wallet' },
+];
+
+export const WALLET_LABELS = Object.fromEntries(
+  SUPPORTED_WALLETS.map((w) => [w.code, w.name])
+);
 
 const announced = new Map();
 let listening = false;
@@ -44,8 +48,10 @@ function matchesLegacy(provider, code) {
 }
 
 /**
- * Returns the injected provider for a wallet code ('MM' | 'RB' | 'CB').
+ * Returns the injected EIP-1193 provider for a wallet code (`'MM' | 'RB' | 'CB'`).
  * Without a code it returns the first available provider.
+ * @param {'MM'|'RB'|'CB'} [code]
+ * @returns {object | null}
  */
 export function getInjectedProvider(code) {
   if (typeof window === 'undefined') return null;

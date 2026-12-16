@@ -9,6 +9,10 @@ import { signSiwe } from '../utils/siwe';
 
 const AuthContext = createContext(null);
 
+/**
+ * Provides authentication state, user portfolio, and SIWE/email session actions.
+ * @param {{ children: import('react').ReactNode }} props
+ */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [portfolio, setPortfolio] = useState([]);
@@ -136,6 +140,9 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/**
+ * Returns the active authentication context (`user`, `portfolio`, `login`, `register`, `logout`, `signInWithEthereum`, `refreshProfile`).
+ */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

@@ -1,21 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Contract, JsonRpcProvider, keccak256, toUtf8Bytes } from 'ethers';
+import { Contract, JsonRpcProvider } from 'ethers';
 import { configService } from '../../services/configService';
+import { proposalMetadataHash } from '../../domain/proposal';
 
-// QA1: the text shown by the backend must hash to the metadataHash stored in
-// the contract, otherwise someone changed the proposal after its deployment.
-// The hash is recomputed in the browser and compared with a direct chain read.
-export function proposalHash({ title, description, targetThreshold }) {
-  return keccak256(
-    toUtf8Bytes(
-      JSON.stringify({
-        title: String(title ?? '').trim(),
-        description: String(description ?? '').trim(),
-        target_threshold: Number(targetThreshold),
-      })
-    )
-  );
-}
+export const proposalHash = proposalMetadataHash;
 
 const ABI = ['function metadataHash() view returns (bytes32)'];
 

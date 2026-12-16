@@ -38,6 +38,8 @@ export async function assertCanPublish(proposal, { signer, account }) {
  * True when a failed publication certainly created no market, so the saved
  * proposal can be discarded: the user refused the signature, the transaction
  * reverted, or a check failed before anything was sent.
+ * @param {unknown} err
+ * @returns {boolean}
  */
 export function publicationSurelyFailed(err) {
   return !err?.code || err.code === 'ACTION_REJECTED' || err.code === 'CALL_EXCEPTION';

@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 
 const ToastContext = createContext(null);
 
+/**
+ * Global transient toast notification provider (auto-dismisses after 3s).
+ * @param {{ children: import('react').ReactNode }} props
+ */
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
 
@@ -28,6 +32,9 @@ export function ToastProvider({ children }) {
   );
 }
 
+/**
+ * Returns `{ showToast }` from `ToastContext`.
+ */
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error('useToast must be used within a ToastProvider');
