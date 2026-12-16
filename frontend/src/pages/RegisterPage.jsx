@@ -5,6 +5,7 @@ import { useWeb3 } from '../contexts/Web3Context';
 import { useToast } from '../contexts/ToastContext';
 import { DEPARTMENTS } from '../config/categories';
 import { signSiwe } from '../utils/siwe';
+import { SUPPORTED_WALLETS } from '../utils/walletProviders';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
@@ -15,12 +16,6 @@ const STEPS = [
   [1, '1. Identità'],
   [2, '2. Sicurezza'],
   [3, '3. Wallet Web3'],
-];
-
-const WALLETS = [
-  ['RB', 'Rabby'],
-  ['MM', 'MetaMask'],
-  ['CB', 'Coinbase Wallet'],
 ];
 
 const ROLES = [
@@ -69,7 +64,7 @@ export function RegisterPage() {
       return;
     }
     if (!acceptedTerms) {
-      setError('Accetta il regolamento delle prove policy per proseguire.');
+      setError('Accetta il regolamento e la privacy policy per proseguire.');
       return;
     }
     setStep(3);
@@ -159,7 +154,7 @@ export function RegisterPage() {
               Identità universitaria
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 1 di 3 · Dati anagrafici e affiliazione
+              Passaggio 1 di 3: Dati anagrafici e affiliazione
             </p>
           </div>
 
@@ -247,7 +242,7 @@ export function RegisterPage() {
               Sicurezza account
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 2 di 3 · Proteggi il tuo profilo <b className="text-ink">{email}</b>
+              Passaggio 2 di 3: Proteggi il tuo profilo <b className="text-ink">{email}</b>
             </p>
           </div>
 
@@ -280,7 +275,7 @@ export function RegisterPage() {
               onChange={(e) => setAcceptedTerms(e.target.checked)}
               className="mt-1 accent-brand-500"
             />
-            <span>Accetto il regolamento delle prove policy.</span>
+            <span>Accetto il regolamento e la privacy policy.</span>
           </label>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5 pt-1">
@@ -301,12 +296,12 @@ export function RegisterPage() {
               Collega il wallet Web3
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 3 di 3 · Obbligatorio: il wallet viene associato al profilo con una firma
+              Passaggio 3 di 3: obbligatorio, il wallet viene associato al profilo con una firma
             </p>
           </div>
 
           <div className="space-y-2">
-            {WALLETS.map(([code, name]) => (
+            {SUPPORTED_WALLETS.map(({ code, name }) => (
               <button
                 key={code}
                 type="button"

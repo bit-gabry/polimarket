@@ -23,11 +23,11 @@ chain ──► Adapter ──► catch-up ──► ingestBlockRange (one SQL t
 | --- | --- | --- |
 | `adapter/EthersChainAdapter.js` | Adapter | JSON-RPC via Ethers.js v6: safe block (`finalized` tag, or tip − N on Hardhat), batched `eth_getLogs`, event decoding |
 | `adapter/InMemoryChainAdapter.js` | Adapter (test double) | same interface without a node, for unit tests |
-| `catchUp.js` | — | idempotent catch-up from `last_processed_block + 1` up to the safe block, in ranges stored atomically by `repo.ingestBlockRange` |
+| `catchUp.js` | - | idempotent catch-up from `last_processed_block + 1` up to the safe block, in ranges stored atomically by `repo.ingestBlockRange` |
 | `observer.js` | Observer | in-process subject notified after each commit; awaits listeners in order and isolates their failures |
-| `postCommit.js` | listeners | `market-events` messages, `market:{id}:odds` hash, Keeper jobs, startup cache rebuild |
-| `../keeper/jobs.js` | — | `close-market` / `cancel-timeout` jobs with fixed `jobId`s, startup recovery |
-| `../keeper/processor.js` | — | reads `currentState` on-chain, simulates, then sends the transaction |
+| `postCommit.js` | listeners | `market-events` messages, `market:{id}:odds` hash, Keeper jobs, startup cache rebuild; keys, odds and envelopes come from the Redis layer (`src/redis`) |
+| `../keeper/jobs.js` | - | `close-market` / `cancel-timeout` jobs with fixed `jobId`s, startup recovery |
+| `../keeper/processor.js` | - | reads `currentState` on-chain, simulates, then sends the transaction |
 
 Key and message formats follow [`backend/db/REDIS.md`](../../db/REDIS.md).
 
@@ -52,16 +52,16 @@ Run **one** ingestion process per database.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | — | PostgreSQL |
+| `DATABASE_URL` | - | PostgreSQL |
 | `REDIS_URL` | `redis://localhost:6379` | odds cache, Pub/Sub, BullMQ |
 | `RPC_URL` | `http://localhost:8545` | JSON-RPC endpoint |
-| `FACTORY_ADDRESS` | — | deployed `MarketFactory` |
+| `FACTORY_ADDRESS` | - | deployed `MarketFactory` |
 | `START_BLOCK` | `0` | factory deployment block |
-| `DEPLOYMENT_FILE` | — | instead of the two above: JSON written by `blockchain/scripts/deploy.js` (docker-compose) |
+| `DEPLOYMENT_FILE` | - | instead of the two above: JSON written by `blockchain/scripts/deploy.js` (docker-compose) |
 | `CONFIRMATIONS` | `0` | `0` = `finalized` tag (Sepolia); `N` = tip − N (Hardhat: use `1`) |
 | `RANGE_SIZE` | `2000` | blocks per SQL transaction |
 | `POLL_INTERVAL_MS` | `12000` | pause between passes |
-| `KEEPER_PRIVATE_KEY` | — | Keeper gas wallet |
+| `KEEPER_PRIVATE_KEY` | - | Keeper gas wallet |
 
 ## Running locally
 

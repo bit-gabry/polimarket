@@ -11,6 +11,10 @@ import { getInjectedProvider, WALLET_LABELS } from '../utils/walletProviders';
 
 const Web3Context = createContext(null);
 
+/**
+ * Manages EIP-1193/EIP-6963 browser wallet detection, Hardhat network switching, and ethers `BrowserProvider`/`Signer`.
+ * @param {{ children: import('react').ReactNode }} props
+ */
 export function Web3Provider({ children }) {
   const [account, setAccount] = useState(null);
   const [chainId, setChainId] = useState(null);
@@ -228,6 +232,9 @@ export function Web3Provider({ children }) {
   return <Web3Context.Provider value={value}>{children}</Web3Context.Provider>;
 }
 
+/**
+ * Returns browser wallet state and actions (`connectWallet`, `disconnectWallet`, `switchNetwork`).
+ */
 export function useWeb3() {
   const context = useContext(Web3Context);
   if (!context) {

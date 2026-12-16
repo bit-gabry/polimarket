@@ -28,7 +28,7 @@ Run `export:shared` again after changing a contract or after a new deploy.
 
 ## Using it
 
-Backend (Node, ESM) — read the files with paths relative to the module:
+Backend (Node, ESM): read the files with paths relative to the module:
 
 ```js
 import { readFileSync } from 'node:fs';
@@ -37,7 +37,7 @@ const MARKET_FACTORY_ABI = sharedFile('abis/MarketFactory.json');
 const { marketFactory, deployBlock } = sharedFile('deployments/localhost.json');
 ```
 
-Frontend (Vite) — JSON files can be imported directly:
+Frontend (Vite): JSON files can be imported directly:
 
 ```js
 import marketFactoryAbi from '../../../shared/abis/MarketFactory.json';

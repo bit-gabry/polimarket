@@ -107,7 +107,7 @@ export function PortfolioChart({ history = [], currentTotal = 0 }) {
           <span className="text-ink-3 font-semibold">
             {lastIdx - hoverIdx === 0 ? 'Oggi' : `${lastIdx - hoverIdx}g fa`}
           </span>{' '}
-          · <b className="font-mono">{Number(series[hoverIdx]).toFixed(2)} ETH</b>
+          : <b className="font-mono">{Number(series[hoverIdx]).toFixed(2)} ETH</b>
         </div>
       )}
     </div>

@@ -10,66 +10,50 @@
 // that PostgreSQL and Redis follow the chain. It refuses to run on any network
 // other than Hardhat (chainId 31337).
 import 'dotenv/config';
-import { existsSync, readFileSync } from 'node:fs';
-import { Contract, HDNodeWallet, JsonRpcProvider, NonceManager, keccak256, parseEther, toUtf8Bytes } from 'ethers';
+import { Contract, JsonRpcProvider, NonceManager, parseEther } from 'ethers';
 import IORedis from 'ioredis';
 import * as repo from '../src/repositories/index.js';
 import { CAMPUS_MARKET_ABI, MARKET_FACTORY_ABI } from '../src/ingestion/adapter/abis.js';
+import { DEFAULT_REDIS_URL, DEFAULT_RPC_URL } from '../src/config/constants.js';
+import { LOCAL_DEPLOYMENT_FILES, findDeployment } from '../src/config/deployment.js';
+import { proposalMetadataHash } from '../src/domain/proposal.js';
+import { assertHardhat, hardhatAccount } from './lib/hardhat.js';
+import { waitFor, waitForChainTime as waitForChainClock } from './lib/helpers.js';
 
-const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
-const provider = new JsonRpcProvider(process.env.RPC_URL ?? 'http://localhost:8545');
-const account = (i) =>
-  new NonceManager(HDNodeWallet.fromPhrase(HARDHAT_MNEMONIC, undefined, `m/44'/60'/0'/0/${i}`).connect(provider));
+const provider = new JsonRpcProvider(process.env.RPC_URL ?? DEFAULT_RPC_URL);
+const account = (i) => new NonceManager(hardhatAccount(i).connect(provider));
+const waitForChainTime = (timestamp) => waitForChainClock(provider, timestamp);
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = (msg) => console.log(`\n▶ ${msg}`);
 const ok = (msg) => console.log(`  ✓ ${msg}`);
 
-/** Polls fn() until it returns a truthy value, or fails after timeoutMs. */
-async function waitFor(label, fn, timeoutMs = 120_000) {
-  const start = Date.now();
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() - start > timeoutMs) throw new Error(`Timed out waiting for: ${label}`);
-    await sleep(2000);
-  }
-}
+await assertHardhat(provider);
 
-/** Waits until the chain clock reaches `timestamp`, mining a block now and then. */
-async function waitForChainTime(timestamp) {
-  for (;;) {
-    const { timestamp: now } = await provider.getBlock('latest');
-    if (now >= timestamp) return;
-    await sleep(Math.min(5000, (timestamp - now) * 1000));
-    await provider.send('evm_mine', []); // Hardhat mines only on transactions
-  }
-}
-
-const { chainId } = await provider.getNetwork();
-if (chainId !== 31337n) throw new Error(`Refusing to run on chainId ${chainId}: Hardhat only`);
-
-// written by `npm run deploy:local`; with docker-compose the deployment stays in
-// its volume, and the addresses on a new local chain are the ones in shared/
-const localDeployment = new URL('../../blockchain/deployments/localhost.json', import.meta.url);
-const deployment = JSON.parse(
-  readFileSync(existsSync(localDeployment) ? localDeployment : new URL('../../shared/deployments/localhost.json', import.meta.url)),
-);
+// DEPLOYMENT_FILE, else the file of `npm run deploy:local`; with docker-compose
+// the deployment stays in its volume, and the addresses on a new local chain
+// are the ones in shared/
+const deployment = findDeployment({ fallbacks: LOCAL_DEPLOYMENT_FILES });
+if (!deployment) throw new Error('Deployment not found: set DEPLOYMENT_FILE');
 const [admin, representative, alice, bob] = [account(0), account(4), account(5), account(6)];
 const oracles = [account(1), account(2), account(3)];
 const factory = new Contract(deployment.marketFactory, MARKET_FACTORY_ABI, admin);
-const redis = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379');
+const redis = new IORedis(process.env.REDIS_URL ?? DEFAULT_REDIS_URL);
 
 try {
   step('Draft in PostgreSQL');
-  await provider.send("evm_mine", []); // fresh block: its timestamp is "now"
+  await provider.send('evm_mine', []); // fresh block: its timestamp is "now"
   const { timestamp: chainNow } = await provider.getBlock('latest');
   const deadline = chainNow + 90;
   const trialStart = deadline;
   const trialEnd = trialStart + 30;
   const resolutionDeadline = trialEnd + 120;
-  const metadataHash = keccak256(toUtf8Bytes(`e2e-${Date.now()}`));
   const tag = Date.now();
+  const proposal = {
+    title: `E2E ${tag}: aula studio aperta fino a mezzanotte`,
+    description: 'Created by scripts/e2e-local.js',
+    targetThreshold: 7000,
+  };
+  const metadataHash = proposalMetadataHash(proposal);
   const { rows: [user] } = await repo.pool.query(
     `INSERT INTO users (first_name, last_name, student_id, email, password_hash, role)
      VALUES ('E2E', 'Representative', $1, $2, 'not-a-real-hash', 'REPRESENTATIVE') RETURNING id`,
@@ -77,9 +61,7 @@ try {
   );
   await repo.createDraft({
     creatorId: user.id,
-    title: 'E2E: aula studio aperta fino a mezzanotte',
-    description: 'Created by scripts/e2e-local.js',
-    targetThreshold: 7000,
+    ...proposal,
     metadataHash,
     strategyAddress: deployment.parimutuelStrategy,
     deadline,
@@ -102,8 +84,9 @@ try {
   const created = receipt.logs.map((l) => factory.interface.parseLog(l)).find((e) => e?.name === 'MarketCreated');
   const marketAddress = created.args.marketAddress;
   ok(`CampusMarket at ${marketAddress}`);
-  await provider.send("evm_mine", []); // let the creation block pass the confirmation depth
-  await provider.send("evm_mine", []); // let the creation block pass the confirmation depth
+  // let the creation block pass the confirmation depth
+  await provider.send('evm_mine', []);
+  await provider.send('evm_mine', []);
 
   const market = await waitFor('MarketCreated ingested', () => repo.findMarketByContractAddress(marketAddress));
   ok(`ingested as market ${market.id}, state ${market.state}, ${market.oracles.length} oracles`);

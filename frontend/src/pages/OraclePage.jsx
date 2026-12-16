@@ -59,7 +59,7 @@ export function OraclePage() {
           Oracle
         </h1>
         <p className="text-ink-2 text-[14.5px] mt-1">
-          Prove concluse in attesa di attestazione · quorum richiesto 2 su 3
+          Prove concluse in attesa di attestazione. Quorum richiesto 2 su 3
         </p>
       </div>
 
@@ -93,7 +93,7 @@ export function OraclePage() {
                         {m.title}
                       </div>
                       <div className="text-[13px] text-ink-2 mt-1">
-                        Soglia ≥ {formatBasisPoints(m.targetThreshold)} · scadenza{' '}
+                        Soglia ≥ {formatBasisPoints(m.targetThreshold)}, scadenza{' '}
                         {formatDate(m.resolutionDeadline)}
                       </div>
                     </div>

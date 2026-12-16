@@ -14,7 +14,10 @@
  *    remove events that were already stored.
  */
 
-export const DEFAULT_STREAM = 'campus-markets';
+import { INGESTION_STREAM } from '../config/constants.js';
+
+/** sync_state key used when no stream is given. */
+export const DEFAULT_STREAM = INGESTION_STREAM;
 
 /**
  * Runs one catch-up pass, up to the current safe block.

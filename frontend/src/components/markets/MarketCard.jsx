@@ -6,7 +6,8 @@ import { MarketStateBadge } from './MarketStateBadge';
 import { SparklineChart } from '../charts/SparklineChart';
 import { MARKET_STATES } from '../../config/constants';
 import { CAT_LABEL } from '../../config/categories';
-import { formatWeiToEth, formatBasisPoints, formatOddsMultiplier } from '../../utils/formatters';
+import { formatWeiToEth, formatBasisPoints } from '../../utils/formatters';
+import { computeMarketOdds } from '../../domain/market';
 
 export function MarketCard({ market, isPreview = false }) {
   const navigate = useNavigate();
@@ -26,14 +27,12 @@ export function MarketCard({ market, isPreview = false }) {
   } = market;
 
   const isLive = state === MARKET_STATES.OPEN;
-  const favorEth = parseFloat(formatWeiToEth(totalInFavor)) || 0;
-  const againstEth = parseFloat(formatWeiToEth(totalAgainst)) || 0;
   const poolEth = formatWeiToEth(totalPool || '0', 2);
-  const sum = favorEth + againstEth;
-  const pctYes = sum > 0 ? Math.round((favorEth / sum) * 100) : 50;
-
-  const multYes = formatOddsMultiplier(totalInFavor, totalPool);
-  const multNo = formatOddsMultiplier(totalAgainst, totalPool);
+  const { pctYes, multYes, multNo } = computeMarketOdds({
+    totalInFavor,
+    totalAgainst,
+    totalPool,
+  });
 
   const handleQuickSide = (e, side) => {
     e.preventDefault();
@@ -60,8 +59,8 @@ export function MarketCard({ market, isPreview = false }) {
 
       <div className="text-[13px] font-medium text-ink-2 truncate">
         {metric
-          ? `${metric} · ${thresholdLabel || ''}`
-          : `Soglia obiettivo · ≥ ${formatBasisPoints(targetThreshold)}`}
+          ? `${metric}: ${thresholdLabel || ''}`
+          : `Soglia obiettivo ≥ ${formatBasisPoints(targetThreshold)}`}
       </div>
 
       <div className="flex flex-col gap-1.5">

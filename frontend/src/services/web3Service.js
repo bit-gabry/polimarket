@@ -32,14 +32,59 @@ async function withFreshNonce(signer, overrides = {}) {
   return { ...overrides, nonce };
 }
 
+function parseReceiptEvents(contract, receipt, eventName, contractAddress = null) {
+  const target = contractAddress?.toLowerCase();
+  const matches = [];
+  for (const log of receipt.logs) {
+    if (target && log.address.toLowerCase() !== target) continue;
+    try {
+      const parsed = contract.interface.parseLog(log);
+      if (parsed?.name === eventName) matches.push(parsed);
+    } catch {
+      // not an event of this ABI
+    }
+  }
+  return matches;
+}
+
+/**
+ * Ethers.js v6 service layer for direct on-chain contract interactions and node-synced nonces.
+ */
 export const web3Service = {
-  // Returns a MarketFactory contract instance
+  /**
+   * Returns a MarketFactory contract instance.
+   * @param {string} address
+   * @param {import('ethers').ContractRunner} runner
+   * @returns {Contract}
+   */
   getFactoryContract(address, runner) {
     return new Contract(address, MARKET_FACTORY_ABI, runner);
   },
 
-  // Deploys a market through the factory (whitelisted representative only)
-  // and returns the address announced by MarketCreated
+  /**
+   * Reads an address's ETH balance using a transient read-only provider configured
+   * from GET /config (independent of whichever wallet is active in the browser).
+   * @param {string} address
+   * @returns {Promise<bigint>}
+   */
+  async getWalletBalance(address) {
+    const { rpcUrl } = await configService.get();
+    const provider = new JsonRpcProvider(rpcUrl);
+    try {
+      return await provider.getBalance(address);
+    } finally {
+      provider.destroy();
+    }
+  },
+
+  /**
+   * Deploys a market through the factory (whitelisted representative only)
+   * and returns the address announced by `MarketCreated`.
+   * @param {string} factoryAddress
+   * @param {import('ethers').Signer} signer
+   * @param {{ metadataHash: string, strategy: string, deadline: number, trialStart: number, trialEnd: number, resolutionDeadline: number }} params
+   * @returns {Promise<string|undefined>}
+   */
   async createMarket(factoryAddress, signer, { metadataHash, strategy, deadline, trialStart, trialEnd, resolutionDeadline }) {
     const factory = this.getFactoryContract(factoryAddress, signer);
     const tx = await factory.createMarket(
@@ -52,20 +97,19 @@ export const web3Service = {
       await withFreshNonce(signer),
     );
     const receipt = await tx.wait();
-    const created = receipt.logs
-      .map((log) => {
-        try {
-          return factory.interface.parseLog(log);
-        } catch {
-          return null;
-        }
-      })
-      .find((event) => event?.name === 'MarketCreated');
+    const [created] = parseReceiptEvents(factory, receipt, 'MarketCreated');
     return created?.args.marketAddress;
   },
 
-  // Adds (true) or removes (false) a representative wallet from the factory
-  // whitelist; the factory accepts the call from its admin or from an oracle
+  /**
+   * Adds (`true`) or removes (`false`) a representative wallet from the factory
+   * whitelist; the factory accepts the call from its admin or from an oracle.
+   * @param {string} factoryAddress
+   * @param {import('ethers').Signer} signer
+   * @param {string} representative
+   * @param {boolean} status
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
   async setRepresentativeStatus(factoryAddress, signer, representative, status) {
     const factory = this.getFactoryContract(factoryAddress, signer);
     const tx = await factory.setRepresentativeStatus(
@@ -76,17 +120,34 @@ export const web3Service = {
     return tx.wait();
   },
 
-  // Returns a CampusMarket contract instance
+  /**
+   * Returns a CampusMarket contract instance.
+   * @param {string} address
+   * @param {import('ethers').ContractRunner} runner
+   * @returns {Contract}
+   */
   getCampusMarketContract(address, runner) {
     return new Contract(address, CAMPUS_MARKET_ABI, runner);
   },
 
-  // Returns a Strategy contract instance
+  /**
+   * Returns a Strategy contract instance.
+   * @param {string} address
+   * @param {import('ethers').ContractRunner} runner
+   * @returns {Contract}
+   */
   getStrategyContract(address, runner) {
     return new Contract(address, STRATEGY_ABI, runner);
   },
 
-  // Places an In Favor (0) or Against (1) stake on a CampusMarket contract
+  /**
+   * Places an In Favor (`0`) or Against (`1`) stake on a CampusMarket contract.
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @param {0|1} position
+   * @param {string|number} etherAmount
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
   async stake(marketAddress, signer, position, etherAmount) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const value = parseEther(etherAmount.toString());
@@ -98,42 +159,57 @@ export const web3Service = {
     return tx.wait();
   },
 
-  // Submits an oracle attestation (authorized committee member only)
+  /**
+   * Submits an oracle attestation (authorized committee member only).
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @param {boolean} isAboveThreshold
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
   async attest(marketAddress, signer, isAboveThreshold) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const tx = await contract.attest(isAboveThreshold, await withFreshNonce(signer));
     return tx.wait();
   },
 
-  // Pull payment claim: withdraws user's payout share or cancellation refund.
-  // The transaction value is always 0: the amount paid is read from the
-  // PayoutClaimed event of the receipt (null if not found).
+  /**
+   * Pull payment claim: withdraws user's payout share or cancellation refund.
+   * The transaction value is always 0: the amount paid is read from the
+   * `PayoutClaimed` event of the receipt (`null` if not found).
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @returns {Promise<{ receipt: import('ethers').TransactionReceipt, amount: bigint | null }>}
+   */
   async claim(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const tx = await contract.claim(await withFreshNonce(signer));
     const receipt = await tx.wait();
     const user = (await signer.getAddress()).toLowerCase();
-    let amount = null;
-    for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== marketAddress.toLowerCase()) continue;
-      try {
-        const parsed = contract.interface.parseLog(log);
-        if (parsed?.name === 'PayoutClaimed' && parsed.args.user.toLowerCase() === user) amount = parsed.args.amount;
-      } catch {
-        // not an event of this ABI
-      }
-    }
+    const claimed = parseReceiptEvents(contract, receipt, 'PayoutClaimed', marketAddress).find(
+      (parsed) => parsed.args.user.toLowerCase() === user
+    );
+    const amount = claimed ? claimed.args.amount : null;
     return { receipt, amount };
   },
 
-  // Closes market if deadline passed (permissionless keeper or student)
+  /**
+   * Closes market if deadline passed (permissionless keeper or student).
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
   async closeMarket(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const tx = await contract.closeMarket(await withFreshNonce(signer));
     return tx.wait();
   },
 
-  // Cancels market if resolution deadline passed without 2-of-3 quorum
+  /**
+   * Cancels market if resolution deadline passed without 2-of-3 quorum.
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
   async cancelMarketDueToTimeout(marketAddress, signer) {
     const contract = this.getCampusMarketContract(marketAddress, signer);
     const tx = await contract.cancelMarketDueToTimeout(await withFreshNonce(signer));

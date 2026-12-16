@@ -1,11 +1,12 @@
 import express from 'express';
 import cors from 'cors';
 import { chainConfig } from './config/chain.js';
+import { FRONTEND_ORIGINS } from './config/security.js';
+import { HttpError } from './http/errors.js';
 import authRoutes from './routes/auth.js';
 import marketsRoutes from './routes/markets.js';
 import usersRoutes from './routes/users.js';
 import oracleRoutes from './routes/oracle.js';
-import { FRONTEND_ORIGINS } from './config/security.js';
 
 const app = express();
 
@@ -32,8 +33,10 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
+// Express 5 forwards the errors thrown by async route handlers here.
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Malformed JSON body' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
   console.error('[api]', err);

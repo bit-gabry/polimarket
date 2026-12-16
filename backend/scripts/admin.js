@@ -12,40 +12,31 @@
 // ADMIN_PRIVATE_KEY (the MarketFactory admin; on Hardhat it defaults to account #0).
 import 'dotenv/config';
 import crypto from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { Contract, HDNodeWallet, JsonRpcProvider, Wallet, getAddress, isAddress } from 'ethers';
+import { Contract, JsonRpcProvider, Wallet, getAddress, isAddress } from 'ethers';
 import * as repo from '../src/repositories/index.js';
-
-const HARDHAT_CHAIN_ID = 31337n;
-const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
-const ROLES = ['STUDENT', 'REPRESENTATIVE', 'ORACLE_ADMIN'];
-const shared = (p) => new URL(`../../shared/${p}`, import.meta.url);
-
-const hardhatAccount = (i) => HDNodeWallet.fromPhrase(HARDHAT_MNEMONIC, undefined, `m/44'/60'/0'/0/${i}`);
-
-// Same format as the API (routes/auth.js): scrypt, "salt:hash" in hex
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
-}
+import { hashPassword } from '../src/auth/password.js';
+import { DEFAULT_RPC_URL } from '../src/config/constants.js';
+import { LOCAL_DEPLOYMENT_FILES, findDeployment } from '../src/config/deployment.js';
+import { MARKET_FACTORY_ABI } from '../src/ingestion/adapter/abis.js';
+import { DEPARTMENTS, USER_ROLES as ROLES } from '../src/domain/users.js';
+import { HARDHAT_CHAIN_ID, hardhatAccount } from './lib/hardhat.js';
 
 function factoryAddress() {
   if (process.env.FACTORY_ADDRESS) return process.env.FACTORY_ADDRESS;
-  const file = process.env.DEPLOYMENT_FILE ?? shared('deployments/localhost.json');
-  if (!existsSync(file)) throw new Error('Set DEPLOYMENT_FILE or FACTORY_ADDRESS');
-  return JSON.parse(readFileSync(file, 'utf8')).marketFactory;
+  const deployment = findDeployment({ fallbacks: LOCAL_DEPLOYMENT_FILES });
+  if (!deployment) throw new Error('Set DEPLOYMENT_FILE or FACTORY_ADDRESS');
+  return deployment.marketFactory;
 }
 
 async function adminFactory() {
-  const provider = new JsonRpcProvider(process.env.RPC_URL ?? 'http://localhost:8545', undefined, { cacheTimeout: -1 });
+  const provider = new JsonRpcProvider(process.env.RPC_URL ?? DEFAULT_RPC_URL, undefined, { cacheTimeout: -1 });
   const { chainId } = await provider.getNetwork();
   let key = process.env.ADMIN_PRIVATE_KEY;
   if (!key) {
     if (chainId !== HARDHAT_CHAIN_ID) throw new Error('Set ADMIN_PRIVATE_KEY (the MarketFactory admin)');
     key = hardhatAccount(0).privateKey;
   }
-  const abi = JSON.parse(readFileSync(shared('abis/MarketFactory.json'), 'utf8'));
-  return { provider, chainId, factory: new Contract(factoryAddress(), abi, new Wallet(key, provider)) };
+  return { provider, chainId, factory: new Contract(factoryAddress(), MARKET_FACTORY_ABI, new Wallet(key, provider)) };
 }
 
 async function userByEmail(email) {
@@ -104,7 +95,6 @@ const STUDENT_DEMO = [
   { email: 'studente5@poliba.it', first: 'Silvia', last: 'Studente', account: 9 },
 ];
 const DEMO_PASSWORD = '12345678';
-const DEPARTMENTS = ['DEI', 'DMMM', 'DIF', 'DICATECH', 'ARCOD'];
 
 // Random, balanced order of the departments: the first five demo users get all
 // five departments, the next ones start a new cycle. Existing users keep the

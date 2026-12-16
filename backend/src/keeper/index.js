@@ -12,23 +12,19 @@ import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import { Contract, JsonRpcProvider, Wallet, formatEther, parseEther } from 'ethers';
 import * as repo from '../repositories/index.js';
+import { requiredEnv } from '../config/env.js';
+import { DEFAULT_REDIS_URL, DEFAULT_RPC_URL } from '../config/constants.js';
 import { CAMPUS_MARKET_ABI } from '../ingestion/adapter/abis.js';
 import { QUEUE_NAME, recoverJobs } from './jobs.js';
 import { createProcessor } from './processor.js';
 
-const required = (name) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing environment variable ${name}`);
-  return value;
-};
-
 // cacheTimeout -1: ethers caches identical calls for 250 ms, so two jobs due
 // together would read the same pending nonce and the second send would fail
-const provider = new JsonRpcProvider(process.env.RPC_URL ?? 'http://localhost:8545', undefined, { cacheTimeout: -1 });
-const wallet = new Wallet(required('KEEPER_PRIVATE_KEY'), provider);
+const provider = new JsonRpcProvider(process.env.RPC_URL ?? DEFAULT_RPC_URL, undefined, { cacheTimeout: -1 });
+const wallet = new Wallet(requiredEnv('KEEPER_PRIVATE_KEY'), provider);
 
 // BullMQ workers need maxRetriesPerRequest: null
-const connection = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', { maxRetriesPerRequest: null });
+const connection = new IORedis(process.env.REDIS_URL ?? DEFAULT_REDIS_URL, { maxRetriesPerRequest: null });
 const queue = new Queue(QUEUE_NAME, { connection });
 
 const balance = await provider.getBalance(wallet.address);

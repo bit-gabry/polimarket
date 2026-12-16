@@ -46,7 +46,7 @@ function extractFromObject(obj) {
     const parts = obj
       .map((item) => (typeof item === 'string' ? item : extractFromObject(item)))
       .filter(Boolean);
-    return parts.length > 0 ? parts.join(' · ') : null;
+    return parts.length > 0 ? parts.join(', ') : null;
   }
 
   for (const key of ['message', 'error', 'detail', 'reason', 'shortMessage']) {
@@ -95,6 +95,13 @@ function mapContractReason(raw) {
   return cleaned;
 }
 
+/**
+ * Normalizes API, JSON, wallet (EIP-1193), and smart-contract revert errors into
+ * user-friendly Italian messages.
+ * @param {unknown} err
+ * @param {string} [fallback='Operazione non riuscita. Riprova.']
+ * @returns {string}
+ */
 export function formatAppError(err, fallback = 'Operazione non riuscita. Riprova.') {
   if (!err) return fallback;
 

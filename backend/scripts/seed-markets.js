@@ -27,52 +27,32 @@
 // Funziona solo su Hardhat (chainId 31337): usa gli account di test #0-#9.
 
 import 'dotenv/config';
-import { existsSync, readFileSync } from 'node:fs';
-import {
-  Contract,
-  HDNodeWallet,
-  JsonRpcProvider,
-  Wallet,
-  getAddress,
-  keccak256,
-  parseEther,
-  toUtf8Bytes,
-} from 'ethers';
+import { Contract, JsonRpcProvider, Wallet, getAddress, parseEther } from 'ethers';
 import * as repo from '../src/repositories/index.js';
 import { CAMPUS_MARKET_ABI, MARKET_FACTORY_ABI } from '../src/ingestion/adapter/abis.js';
+import { DEFAULT_RPC_URL } from '../src/config/constants.js';
+import { LOCAL_DEPLOYMENT_FILES, findDeployment } from '../src/config/deployment.js';
+import { proposalMetadataHash } from '../src/domain/proposal.js';
+import { assertHardhat, hardhatAccount } from './lib/hardhat.js';
+import { shortAddress, truncate, waitFor as poll, waitForChainTime as waitForChainClock } from './lib/helpers.js';
 
-const HARDHAT_CHAIN_ID = 31337n;
-const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
 const SEED_TAG = '[seed-markets]';
+const MARKETS_PER_BATCH = 12;
 const REPRESENTATIVE_EMAIL = 'rappresentante@poliba.it';
 
 const config = {
-  rpcUrl: process.env.RPC_URL ?? 'http://localhost:8545',
+  rpcUrl: process.env.RPC_URL ?? DEFAULT_RPC_URL,
   refreshMs: Math.max(200, Number(process.env.MARKET_REFRESH_MS ?? 1000)),
   shortDeadlineSeconds: Math.max(10, Number(process.env.SHORT_DEADLINE_SECONDS ?? 25)),
   cancelDelaySeconds: Math.max(5, Number(process.env.CANCEL_DELAY_SECONDS ?? 10)),
   force: process.argv.slice(2).includes('--force'),
 };
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const hardhatAccount = (i) => HDNodeWallet.fromPhrase(HARDHAT_MNEMONIC, undefined, `m/44'/60'/0'/0/${i}`);
-const shortAddress = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
-
 /** Deployment JSON: DEPLOYMENT_FILE, poi blockchain/, poi shared/. */
 function loadDeployment() {
-  const candidates = [
-    process.env.DEPLOYMENT_FILE,
-    new URL('../../blockchain/deployments/localhost.json', import.meta.url),
-    new URL('../../shared/deployments/localhost.json', import.meta.url),
-  ].filter(Boolean);
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return JSON.parse(readFileSync(candidate, 'utf8'));
-  }
-  throw new Error('Deployment non trovato: imposta DEPLOYMENT_FILE');
-}
-
-function truncate(text, length) {
-  return text.length > length ? `${text.slice(0, length - 1)}…` : text;
+  const deployment = findDeployment({ fallbacks: LOCAL_DEPLOYMENT_FILES });
+  if (!deployment) throw new Error('Deployment non trovato: imposta DEPLOYMENT_FILE');
+  return deployment;
 }
 
 function formatDate(value) {
@@ -89,23 +69,11 @@ async function chainNow() {
   return (await provider.getBlock('latest')).timestamp;
 }
 
-async function waitForChainTime(timestamp) {
-  while ((await chainNow()) < timestamp) {
-    await sleep(1000);
-    await mine();
-  }
-}
+const waitForChainTime = (timestamp) => waitForChainClock(provider, timestamp);
 
 /** Polls fn() until it returns a truthy value; throws after timeoutMs. */
-async function waitFor(label, fn, timeoutMs = 120_000) {
-  const start = Date.now();
-  for (;;) {
-    const value = await fn();
-    if (value) return value;
-    if (Date.now() - start > timeoutMs) throw new Error(`Timeout in attesa di: ${label}`);
-    await sleep(config.refreshMs);
-  }
-}
+const waitFor = (label, fn, timeoutMs = 120_000) =>
+  poll(label, fn, { timeoutMs, intervalMs: config.refreshMs, timeoutMessage: (l) => `Timeout in attesa di: ${l}` });
 
 // pollingInterval basso: su Hardhat i blocchi sono immediati e tx.wait() non deve
 // aspettare i 4 secondi di default tra due interrogazioni.
@@ -182,14 +150,27 @@ const CANCELLED_MARKET = {
 };
 
 /**
- * @typedef {{ kind: 'open'|'closed'|'cancelled', title: string, category: string,
- *             threshold: number, deadline: number, trialStart: number,
+ * @typedef {{ kind: 'open'|'closed'|'cancelled', title: string, description: string,
+ *             category: string, threshold: number, deadline: number, trialStart: number,
  *             trialEnd: number, resolutionDeadline: number,
  *             metadataHash: string, address?: string, contract?: Contract,
  *             marketId?: number, state?: string }} SeedMarket
  */
 
-function buildMarkets(now) {
+/**
+ * Text and metadata hash of a demo proposal. The hash follows the platform rule
+ * (domain/proposal.js), so the frontend integrity check recognises the text.
+ * From the second batch (--force) the description carries the batch number:
+ * equal texts would give equal hashes, which must be unique.
+ */
+function proposal(market, batch) {
+  const suffix = batch > 1 ? ` (blocco ${batch})` : '';
+  const description = `${market.title}: mercato demo generato da scripts/seed-markets.js ${SEED_TAG}${suffix}`;
+  const metadataHash = proposalMetadataHash({ title: market.title, description, targetThreshold: market.threshold });
+  return { ...market, description, metadataHash };
+}
+
+function buildMarkets(now, batch) {
   const day = 24 * 60 * 60;
   /** @type {SeedMarket[]} */
   const markets = [];
@@ -198,36 +179,33 @@ function buildMarkets(now) {
     const deadline = now + (3 + i) * day;
     markets.push({
       kind: 'open',
-      ...m,
+      ...proposal(m, batch),
       deadline,
       trialStart: deadline,
       trialEnd: deadline + 2 * day,
       resolutionDeadline: deadline + 4 * day,
-      metadataHash: keccak256(toUtf8Bytes(`${SEED_TAG}:${Date.now()}:open:${i}:${m.title}`)),
     });
   });
 
   const shortDeadline = now + config.shortDeadlineSeconds;
-  CLOSED_MARKETS.forEach((m, i) => {
+  CLOSED_MARKETS.forEach((m) => {
     markets.push({
       kind: 'closed',
-      ...m,
+      ...proposal(m, batch),
       deadline: shortDeadline,
       trialStart: shortDeadline,
       trialEnd: shortDeadline + 10 * 60,
       resolutionDeadline: shortDeadline + day,
-      metadataHash: keccak256(toUtf8Bytes(`${SEED_TAG}:${Date.now()}:closed:${i}:${m.title}`)),
     });
   });
 
   markets.push({
     kind: 'cancelled',
-    ...CANCELLED_MARKET,
+    ...proposal(CANCELLED_MARKET, batch),
     deadline: shortDeadline,
     trialStart: shortDeadline,
     trialEnd: shortDeadline + 5,
     resolutionDeadline: shortDeadline + config.cancelDelaySeconds,
-    metadataHash: keccak256(toUtf8Bytes(`${SEED_TAG}:${Date.now()}:cancelled:${CANCELLED_MARKET.title}`)),
   });
 
   return markets;
@@ -384,15 +362,15 @@ async function alreadySeeded() {
 }
 
 async function main() {
-  const { chainId } = await provider.getNetwork();
-  if (chainId !== HARDHAT_CHAIN_ID) {
-    throw new Error(`Questo seed usa le chiavi Hardhat: serve chainId 31337 (trovato ${chainId})`);
-  }
+  const chainId = await assertHardhat(
+    provider,
+    (id) => `Questo seed usa le chiavi Hardhat: serve chainId 31337 (trovato ${id})`,
+  );
 
   const existing = await alreadySeeded();
   if (existing > 0 && !config.force) {
     console.log(`[seed] trovati ${existing} mercati demo già creati.`);
-    console.log('[seed] nessuna modifica. Usa --force per aggiungere un altro blocco di 12 mercati.');
+    console.log(`[seed] nessuna modifica. Usa --force per aggiungere un altro blocco di ${MARKETS_PER_BATCH} mercati.`);
     return;
   }
 
@@ -413,7 +391,8 @@ async function main() {
   await mine();
   const now = await chainNow();
 
-  const markets = buildMarkets(now);
+  const batch = Math.floor(existing / MARKETS_PER_BATCH) + 1;
+  const markets = buildMarkets(now, batch);
   console.log(
     `[seed] creo ${markets.length} mercati: 8 aperti, 3 chiusi, 1 annullato ` +
       `(chainId ${chainId}, factory ${deployment.marketFactory})`,
@@ -424,7 +403,7 @@ async function main() {
     await repo.createDraft({
       creatorId: representativeUser.id,
       title: market.title,
-      description: `${market.title} — mercato demo generato da scripts/seed-markets.js ${SEED_TAG}`,
+      description: market.description,
       targetThreshold: market.threshold,
       category: market.category,
       metadataHash: market.metadataHash,

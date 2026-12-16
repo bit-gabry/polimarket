@@ -1,6 +1,5 @@
 import Redis from 'ioredis';
-
-const DEFAULT_URL = 'redis://localhost:6379';
+import { DEFAULT_REDIS_URL } from '../config/constants.js';
 
 /**
  * New ioredis connection, configured from REDIS_URL. It connects on the first
@@ -14,7 +13,7 @@ const DEFAULT_URL = 'redis://localhost:6379';
  * @param {import('ioredis').RedisOptions} [options]
  * @returns {Redis}
  */
-export function createRedis(url = process.env.REDIS_URL ?? DEFAULT_URL, options = {}) {
+export function createRedis(url = process.env.REDIS_URL ?? DEFAULT_REDIS_URL, options = {}) {
   const client = new Redis(url, { lazyConnect: true, ...options });
   // ioredis retries forever: log each distinct error once, not every retry
   let lastError = null;
