@@ -64,7 +64,7 @@ export function RegisterPage() {
       return;
     }
     if (!acceptedTerms) {
-      setError('Accetta il regolamento delle prove policy per proseguire.');
+      setError('Accetta il regolamento e la privacy policy per proseguire.');
       return;
     }
     setStep(3);
@@ -275,7 +275,7 @@ export function RegisterPage() {
               onChange={(e) => setAcceptedTerms(e.target.checked)}
               className="mt-1 accent-brand-500"
             />
-            <span>Accetto il regolamento delle prove policy.</span>
+            <span>Accetto il regolamento e la privacy policy.</span>
           </label>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5 pt-1">
