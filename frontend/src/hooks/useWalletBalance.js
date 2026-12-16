@@ -9,18 +9,18 @@ import { formatWeiToEth } from '../utils/formatters';
  * @returns {{ balance: string, refreshBalance: () => Promise<void> }}
  */
 export function useWalletBalance(walletAddress) {
-  const [balance, setBalance] = useState('—');
+  const [balance, setBalance] = useState('-');
 
   const refreshBalance = useCallback(async () => {
     if (!walletAddress) {
-      setBalance('—');
+      setBalance('-');
       return;
     }
     try {
       const bal = await web3Service.getWalletBalance(walletAddress);
       setBalance(formatWeiToEth(bal.toString(), 4));
     } catch {
-      setBalance('—');
+      setBalance('-');
     }
   }, [walletAddress]);
 

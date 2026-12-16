@@ -154,7 +154,7 @@ export function RegisterPage() {
               Identità universitaria
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 1 di 3 · Dati anagrafici e affiliazione
+              Passaggio 1 di 3: Dati anagrafici e affiliazione
             </p>
           </div>
 
@@ -242,7 +242,7 @@ export function RegisterPage() {
               Sicurezza account
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 2 di 3 · Proteggi il tuo profilo <b className="text-ink">{email}</b>
+              Passaggio 2 di 3: Proteggi il tuo profilo <b className="text-ink">{email}</b>
             </p>
           </div>
 
@@ -296,7 +296,7 @@ export function RegisterPage() {
               Collega il wallet Web3
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 3 di 3 · Obbligatorio: il wallet viene associato al profilo con una firma
+              Passaggio 3 di 3: obbligatorio, il wallet viene associato al profilo con una firma
             </p>
           </div>
 

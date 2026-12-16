@@ -184,10 +184,10 @@ async function placeBet(markets, wallets) {
   console.log(
     `[sim] ${yes ? 'SÌ' : 'NO'} ${Number(formatEther(amount)).toFixed(3)} ETH` +
       `${high ? ' (alta)' : ''}` +
-      ` · ${shortAddress(wallet.address)}` +
-      ` · ${profile.label.padEnd(9)}` +
-      ` · #${market.id} "${truncate(market.title, 40)}"` +
-      ` · pool SÌ ${yesPct.toFixed(1)}% / NO ${(100 - yesPct).toFixed(1)}%`,
+      ` | ${shortAddress(wallet.address)}` +
+      ` | ${profile.label.padEnd(9)}` +
+      ` | #${market.id} "${truncate(market.title, 40)}"` +
+      ` | pool SÌ ${yesPct.toFixed(1)}% / NO ${(100 - yesPct).toFixed(1)}%`,
   );
   return true;
 }

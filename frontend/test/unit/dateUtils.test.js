@@ -53,6 +53,6 @@ describe('dateUtils', () => {
     assert.equal(isPast(null, now), false);
 
     assert.match(toLocalDateTimeInput(7, now), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-    assert.equal(formatLocalDateTime(''), '—');
+    assert.equal(formatLocalDateTime(''), '-');
   });
 });

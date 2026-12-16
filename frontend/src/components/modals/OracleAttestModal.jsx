@@ -66,9 +66,9 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
       size="lg"
       title={
         step === 1
-          ? 'Rilevazione dato · Fase 1'
+          ? 'Fase 1: rilevazione dato'
           : step === 2
-          ? 'Giudizio soglia · Fase 2'
+          ? 'Fase 2: giudizio soglia'
           : 'Attestazione registrata'
       }
       subtitle={market.title}
@@ -177,7 +177,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
               }`}
             >
               <CheckCircleIcon className="w-4 h-4" />
-              Sopra soglia · Sì
+              Sopra soglia: Sì
             </button>
 
             <button
@@ -190,7 +190,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
               }`}
             >
               <CheckCircleIcon className="w-4 h-4" />
-              Sotto soglia · No
+              Sotto soglia: No
             </button>
           </div>
 

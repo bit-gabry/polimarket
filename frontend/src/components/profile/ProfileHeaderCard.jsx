@@ -25,7 +25,7 @@ export function ProfileHeaderCard({
             <span className="font-display text-xl font-bold text-primary">{fullName}</span>
             <Badge variant={role?.toLowerCase()}>{roleLabel}</Badge>
           </div>
-          <div className="text-[13.5px] text-ink-2 mt-0.5">{email || '—'}</div>
+          <div className="text-[13.5px] text-ink-2 mt-0.5">{email || '-'}</div>
           <div className="flex items-center gap-2 mt-2 flex-wrap">
             <span
               className={`w-2 h-2 rounded-full ${

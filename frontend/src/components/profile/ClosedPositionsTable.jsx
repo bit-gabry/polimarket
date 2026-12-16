@@ -53,10 +53,10 @@ export function ClosedPositionsTable({
                 </td>
                 <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
                 <td className="py-3 px-[18px] text-right font-mono">
-                  {amount ? `${formatWeiToEth(amount, 4)} ETH` : '—'}
+                  {amount ? `${formatWeiToEth(amount, 4)} ETH` : '-'}
                 </td>
                 <td className="py-3 px-[18px]">
-                  {txHash ? <TxHash hash={txHash} /> : <span className="text-ink-3">—</span>}
+                  {txHash ? <TxHash hash={txHash} /> : <span className="text-ink-3">-</span>}
                 </td>
                 <td className="py-3 px-[18px] text-right">
                   {claim ? (

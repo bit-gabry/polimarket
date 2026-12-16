@@ -165,7 +165,7 @@ const CANCELLED_MARKET = {
  */
 function proposal(market, batch) {
   const suffix = batch > 1 ? ` (blocco ${batch})` : '';
-  const description = `${market.title} — mercato demo generato da scripts/seed-markets.js ${SEED_TAG}${suffix}`;
+  const description = `${market.title}: mercato demo generato da scripts/seed-markets.js ${SEED_TAG}${suffix}`;
   const metadataHash = proposalMetadataHash({ title: market.title, description, targetThreshold: market.threshold });
   return { ...market, description, metadataHash };
 }

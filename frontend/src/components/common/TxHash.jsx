@@ -7,7 +7,7 @@ import { CopyIcon } from './Icons';
 /** Abbreviated transaction hash: link to the block explorer (if configured) and copy button. */
 export function TxHash({ hash }) {
   const { copy } = useClipboard();
-  if (!hash) return <span className="text-ink-3">—</span>;
+  if (!hash) return <span className="text-ink-3">-</span>;
 
   const explorer = NETWORKS.HARDHAT.blockExplorerUrl;
   const short = formatEthAddress(hash, 8, 6);

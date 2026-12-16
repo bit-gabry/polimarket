@@ -106,7 +106,7 @@ export function useCreateMarketForm() {
       }));
       // 2. on-chain market, signed by the representative's wallet
       await publishDraft(draft, { signer, account });
-      showToast('Mercato pubblicato on-chain · comparirà nel catalogo tra pochi secondi');
+      showToast('Mercato pubblicato on-chain: comparirà nel catalogo tra pochi secondi');
       navigate('/markets');
     } catch (err) {
       const reason = formatAppError(err, 'Impossibile pubblicare la proposta.');

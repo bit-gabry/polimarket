@@ -46,7 +46,7 @@ function extractFromObject(obj) {
     const parts = obj
       .map((item) => (typeof item === 'string' ? item : extractFromObject(item)))
       .filter(Boolean);
-    return parts.length > 0 ? parts.join(' · ') : null;
+    return parts.length > 0 ? parts.join(', ') : null;
   }
 
   for (const key of ['message', 'error', 'detail', 'reason', 'shortMessage']) {

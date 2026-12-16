@@ -37,7 +37,7 @@ describe('formatters', () => {
   });
 
   it('computes parimutuel odds multipliers with integer floor arithmetic', () => {
-    assert.equal(formatOddsMultiplier('0', '1000000000000000000'), '—');
+    assert.equal(formatOddsMultiplier('0', '1000000000000000000'), '-');
     assert.equal(
       formatOddsMultiplier('1000000000000000000', '3000000000000000000'),
       '3.00x'

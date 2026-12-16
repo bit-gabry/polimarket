@@ -9,7 +9,7 @@ export function RepresentativeRow({ representative, action }) {
           {representative.firstName} {representative.lastName}
         </div>
         <div className="text-[13px] text-ink-2 mt-0.5 truncate">
-          {representative.email} · matricola {representative.studentId} · {representative.department}
+          {representative.email}, matricola {representative.studentId}, {representative.department}
         </div>
       </div>
       <span className="font-mono text-xs text-ink-3 flex-none">

@@ -100,7 +100,7 @@ export function ProfilePage() {
       const isRefund = position.state === MARKET_STATES.CANCELLED;
       const what = paid === null ? '' : ` di ${formatWeiToEth(paid, 4)} ETH`;
       showToast(
-        `${isRefund ? `Rimborso${what} riscosso` : `Vincita${what} riscossa`} · tx ${formatEthAddress(receipt.hash, 8, 6)}`
+        `${isRefund ? `Rimborso${what} riscosso` : `Vincita${what} riscossa`}, tx ${formatEthAddress(receipt.hash, 8, 6)}`
       );
       loadBalance();
       // the claim reaches the read model after a few blocks

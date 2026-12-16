@@ -102,7 +102,7 @@ export function formatBasisPoints(basisPoints) {
 
 /**
  * Computes payout per 1 ETH staked on a side with integer arithmetic of `ParimutuelStrategy`.
- * Returns `'—'` when nobody has staked on that side yet.
+ * Returns `'-'` when nobody has staked on that side yet.
  * @param {string|number|bigint|null|undefined} winningStake
  * @param {string|number|bigint|null|undefined} totalPool
  * @returns {string}
@@ -110,10 +110,10 @@ export function formatBasisPoints(basisPoints) {
 export function formatOddsMultiplier(winningStake, totalPool) {
   try {
     const side = BigInt(winningStake || 0);
-    if (side === 0n) return '—';
+    if (side === 0n) return '-';
     const hundredths = (BigInt(totalPool || 0) * 100n) / side;
     return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, '0')}x`;
   } catch {
-    return '—';
+    return '-';
   }
 }

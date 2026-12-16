@@ -59,8 +59,8 @@ export function MarketCard({ market, isPreview = false }) {
 
       <div className="text-[13px] font-medium text-ink-2 truncate">
         {metric
-          ? `${metric} · ${thresholdLabel || ''}`
-          : `Soglia obiettivo · ≥ ${formatBasisPoints(targetThreshold)}`}
+          ? `${metric}: ${thresholdLabel || ''}`
+          : `Soglia obiettivo ≥ ${formatBasisPoints(targetThreshold)}`}
       </div>
 
       <div className="flex flex-col gap-1.5">

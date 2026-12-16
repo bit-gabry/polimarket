@@ -59,13 +59,13 @@ export function StakeAmountStep({
         <div className="flex justify-between">
           <span>Vincita stimata</span>
           <b className="font-mono text-favor">
-            {estPayout > 0 ? `${estPayout.toFixed(3)} ETH` : '—'}
+            {estPayout > 0 ? `${estPayout.toFixed(3)} ETH` : '-'}
           </b>
         </div>
         <div className="flex justify-between">
           <span>Profitto netto stimato</span>
           <b className="font-mono text-ink">
-            {netProfit > 0 ? `+${netProfit.toFixed(3)} ETH` : '—'}
+            {netProfit > 0 ? `+${netProfit.toFixed(3)} ETH` : '-'}
           </b>
         </div>
       </div>

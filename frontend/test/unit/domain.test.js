@@ -116,7 +116,7 @@ describe('market domain helpers', () => {
     const empty = computeMarketOdds({ totalInFavor: '0', totalAgainst: '0', totalPool: '0' });
     assert.equal(empty.pctYes, 50);
     assert.equal(empty.pctNo, 50);
-    assert.equal(empty.multYes, '—');
+    assert.equal(empty.multYes, '-');
 
     const skewed = computeMarketOdds({
       totalInFavor: '3000000000000000000',

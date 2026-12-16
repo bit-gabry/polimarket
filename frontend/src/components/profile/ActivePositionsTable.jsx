@@ -11,7 +11,7 @@ export function ActivePositionsTable({ positions }) {
       <div className="py-12 px-5 text-center">
         <div className="font-bold text-primary">Nessuna posizione attiva</div>
         <p className="text-xs text-ink-3 mt-1">
-          Esplora i mercati aperti per registrare la tua prossima previsione.
+          Le tue posizioni attive compariranno qui.
         </p>
       </div>
     );

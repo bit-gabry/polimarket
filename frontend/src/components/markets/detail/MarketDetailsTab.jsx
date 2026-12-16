@@ -7,7 +7,7 @@ export function MarketDetailsTab({ market }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[195px_1fr] divide-y divide-line text-[13.5px]">
       <div className="px-[18px] py-3 text-ink-2">Descrizione</div>
-      <div className="px-[18px] py-3 font-semibold text-ink">{market.description || '—'}</div>
+      <div className="px-[18px] py-3 font-semibold text-ink">{market.description || '-'}</div>
       <div className="px-[18px] py-3 text-ink-2">Soglia obiettivo</div>
       <div className="px-[18px] py-3 font-mono font-semibold text-ink">
         ≥ {formatBasisPoints(market.targetThreshold)}

@@ -51,7 +51,7 @@ export function StakeConfirmStep({
         <div className="flex justify-between py-2.5 text-ink-2">
           <span>Esito scelto</span>
           <b className={side === 'yes' ? 'text-favor' : 'text-against'}>
-            {side === 'yes' ? 'Sì · A favore' : 'No · Contro'}
+            {side === 'yes' ? 'Sì, a favore' : 'No, contro'}
           </b>
         </div>
         <div className="flex justify-between py-2.5 text-ink-2">
