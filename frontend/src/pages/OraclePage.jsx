@@ -17,39 +17,11 @@ import { formatDate } from '../utils/dateUtils';
 import {
   ArrowRightIcon,
   CheckCircleIcon,
-  ClockIcon,
   SearchIcon,
   ShieldIcon,
-  TrendingUpIcon,
 } from '../components/common/Icons';
 
 const REQUIRED_SIGNATURES = 3;
-
-function StatTile({ label, value, hint, icon: Icon, tone = 'neutral' }) {
-  const toneClasses = {
-    neutral: 'bg-surface-subtle text-ink-2',
-    warn: 'bg-warn-light text-warn',
-    favor: 'bg-favor-light text-favor',
-    brand: 'bg-brand-50 text-brand-500',
-  }[tone] || 'bg-surface-subtle text-ink-2';
-
-  return (
-    <div className="flex items-center gap-3 rounded-card border border-line border-b-2 bg-surface px-4 py-3.5">
-      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-control ${toneClasses}`}>
-        <Icon className="w-5 h-5" />
-      </span>
-      <div className="min-w-0">
-        <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-          {label}
-        </div>
-        <div className="font-display text-[20px] font-bold leading-tight tracking-tight text-primary">
-          {value}
-        </div>
-        {hint && <div className="truncate text-[11.5px] text-ink-3">{hint}</div>}
-      </div>
-    </div>
-  );
-}
 
 function QuorumSegments({ votes }) {
   const filled = Math.min(votes, REQUIRED_SIGNATURES);
@@ -110,14 +82,6 @@ export function OraclePage() {
     !query || `${m.title || ''} ${m.description || ''}`.toLowerCase().includes(query);
   const pending = allPending.filter(matchesSearch);
   const done = allDone.filter(matchesSearch);
-  const resolvedCount = allDone.filter((m) => m.state === MARKET_STATES.RESOLVED).length;
-  const totalPoolWei = markets.reduce((sum, m) => {
-    try {
-      return sum + BigInt(m.totalPool || 0);
-    } catch {
-      return sum;
-    }
-  }, 0n);
 
   return (
     <div className="max-w-[1120px] mx-auto">
@@ -128,33 +92,6 @@ export function OraclePage() {
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
           Oracle
         </h1>
-        <p className="text-ink-2 text-[14.5px] mt-1">
-          Panoramica dei mercati assegnati al comitato. Ogni esito richiede 2 attestazioni su 3.
-        </p>
-      </div>
-
-      <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatTile
-          label="Da valutare"
-          value={allPending.length}
-          hint="Mercati chiusi in attesa di firme"
-          icon={ClockIcon}
-          tone="warn"
-        />
-        <StatTile
-          label="Esiti registrati"
-          value={resolvedCount}
-          hint={allDone.length > 0 ? `${allDone.length} mercati conclusi` : 'Nessun mercato concluso'}
-          icon={CheckCircleIcon}
-          tone="favor"
-        />
-        <StatTile
-          label="Volume complessivo"
-          value={`${formatWeiToEth(totalPoolWei.toString(), 2)} ETH`}
-          hint={`${markets.length} mercati assegnati`}
-          icon={TrendingUpIcon}
-          tone="brand"
-        />
       </div>
 
       {error && (
