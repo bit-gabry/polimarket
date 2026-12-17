@@ -309,10 +309,14 @@ export function OraclePage() {
                           <span className="text-favor">{pctYes}% Sì</span>
                           <span className="text-against">{100 - pctYes}% No</span>
                         </div>
-                        <div className="w-full h-2 rounded-pill bg-against-light border border-against-border overflow-hidden">
+                        <div className="flex w-full h-2 rounded-pill border border-line overflow-hidden">
                           <div
-                            className="h-full bg-favor rounded-pill transition-all duration-500"
+                            className="h-full bg-favor transition-all duration-500"
                             style={{ width: `${pctYes}%` }}
+                          />
+                          <div
+                            className="h-full bg-against transition-all duration-500"
+                            style={{ width: `${100 - pctYes}%` }}
                           />
                         </div>
                       </div>
