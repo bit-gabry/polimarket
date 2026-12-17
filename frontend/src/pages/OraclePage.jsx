@@ -6,6 +6,7 @@ import { MARKET_STATES, MARKET_OUTCOMES } from '../config/constants';
 import { CAT_LABEL } from '../config/categories';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { OracleAttestModal } from '../components/modals/OracleAttestModal';
+import { OracleCancelModal } from '../components/modals/OracleCancelModal';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -15,6 +16,7 @@ import { formatBasisPoints, formatWeiToEth } from '../utils/formatters';
 import { computeMarketOdds } from '../domain/market';
 import { formatDate } from '../utils/dateUtils';
 import {
+  AlertTriangleIcon,
   ArrowRightIcon,
   CheckCircleIcon,
   SearchIcon,
@@ -22,18 +24,24 @@ import {
 } from '../components/common/Icons';
 
 const REQUIRED_SIGNATURES = 3;
+const CANCEL_QUORUM = 2;
 
-function QuorumSegments({ votes }) {
-  const filled = Math.min(votes, REQUIRED_SIGNATURES);
-  const reached = votes >= 2;
+function QuorumSegments({
+  votes,
+  required = REQUIRED_SIGNATURES,
+  partialClass = 'bg-brand-500',
+  reachedClass = 'bg-favor',
+}) {
+  const filled = Math.min(votes, required);
+  const reached = votes >= required;
 
   return (
     <div className="flex items-center gap-1">
-      {Array.from({ length: REQUIRED_SIGNATURES }, (_, idx) => (
+      {Array.from({ length: required }, (_, idx) => (
         <span
           key={idx}
           className={`h-1.5 flex-1 rounded-pill transition-all ${
-            idx < filled ? (reached ? 'bg-favor' : 'bg-brand-500') : 'bg-surface-subtle'
+            idx < filled ? (reached ? reachedClass : partialClass) : 'bg-surface-subtle'
           }`}
         />
       ))}
@@ -46,6 +54,7 @@ export function OraclePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedMarket, setSelectedMarket] = useState(null);
+  const [selectedCancelMarket, setSelectedCancelMarket] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // silent: live refresh without the loading spinner
@@ -70,7 +79,7 @@ export function OraclePage() {
 
   // markets closing, new attestations and resolutions appear without a manual refresh
   useMarketEvents(() => loadMarkets({ silent: true }), {
-    types: ['market:stateChanged', 'oracle:attested'],
+    types: ['market:stateChanged', 'oracle:attested', 'oracle:cancelVoted'],
   });
 
   const allPending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
@@ -144,7 +153,9 @@ export function OraclePage() {
             <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
               {pending.map((m) => {
                 const votes = m.attestationCount || 0;
+                const cancelVotes = m.cancelVoteCount || 0;
                 const quorumReached = votes >= 2;
+                const canCancel = !m.hasAttested && !m.hasVotedCancel;
                 return (
                   <Card key={m.id} className="flex flex-col border-l-4 border-l-warn">
                     <div className="flex flex-1 flex-col gap-3.5 p-5">
@@ -152,6 +163,7 @@ export function OraclePage() {
                         <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
                         <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
                         {m.hasAttested && <Badge variant="success">Firma registrata</Badge>}
+                        {m.hasVotedCancel && <Badge variant="danger">Voto annullamento</Badge>}
                       </div>
 
                       <h3 className="font-display text-[17px] font-bold leading-[1.32] tracking-tight text-ink line-clamp-2">
@@ -200,28 +212,62 @@ export function OraclePage() {
                       </div>
 
                       <div className="mt-auto space-y-2.5">
-                        <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
-                          <div className="flex items-center justify-between gap-2 text-[12px]">
-                            <span className="font-semibold text-ink-2">Firme raccolte</span>
-                            <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
-                              {votes}/{REQUIRED_SIGNATURES}
-                            </span>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-2 text-[12px]">
+                              <span className="font-semibold text-ink-2">Firme raccolte</span>
+                              <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
+                                {votes}/{REQUIRED_SIGNATURES}
+                              </span>
+                            </div>
+                            <div className="mt-2">
+                              <QuorumSegments votes={votes} />
+                            </div>
                           </div>
-                          <div className="mt-2">
-                            <QuorumSegments votes={votes} />
+                          <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-2 text-[12px]">
+                              <span className="font-semibold text-ink-2">Voti annullamento</span>
+                              <span className={`font-mono font-bold ${cancelVotes >= CANCEL_QUORUM ? 'text-against' : 'text-ink-3'}`}>
+                                {cancelVotes}/{CANCEL_QUORUM}
+                              </span>
+                            </div>
+                            <div className="mt-2">
+                              <QuorumSegments
+                                votes={cancelVotes}
+                                required={CANCEL_QUORUM}
+                                partialClass="bg-against"
+                                reachedClass="bg-against"
+                              />
+                            </div>
                           </div>
                         </div>
 
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          icon={ShieldIcon}
-                          disabled={m.hasAttested}
-                          onClick={() => setSelectedMarket(m)}
-                          className="w-full"
-                        >
-                          {m.hasAttested ? 'Attestato' : 'Valuta esito'}
-                        </Button>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            icon={ShieldIcon}
+                            disabled={m.hasAttested || m.hasVotedCancel}
+                            onClick={() => setSelectedMarket(m)}
+                            className="w-full"
+                          >
+                            {m.hasAttested
+                              ? 'Attestato'
+                              : m.hasVotedCancel
+                              ? 'Voto annullamento'
+                              : 'Valuta esito'}
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            icon={AlertTriangleIcon}
+                            disabled={!canCancel}
+                            onClick={() => setSelectedCancelMarket(m)}
+                            className="w-full"
+                          >
+                            {m.hasVotedCancel ? 'Voto registrato' : 'Annulla mercato'}
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -362,6 +408,13 @@ export function OraclePage() {
         isOpen={!!selectedMarket}
         onClose={() => setSelectedMarket(null)}
         onAttested={loadMarkets}
+      />
+
+      <OracleCancelModal
+        market={selectedCancelMarket}
+        isOpen={!!selectedCancelMarket}
+        onClose={() => setSelectedCancelMarket(null)}
+        onVoted={loadMarkets}
       />
     </div>
   );

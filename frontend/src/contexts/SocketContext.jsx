@@ -5,6 +5,7 @@
  * - stake:confirmed
  * - market:stateChanged
  * - oracle:attested
+ * - oracle:cancelVoted
  * sent to the room of each market, plus `market:event` (any of the above, with
  * its `type`) broadcast to every client for pages that show many markets.
  */
