@@ -140,6 +140,49 @@ describe("CampusMarket", function () {
     }
   });
 
+  describe("voteCancel (PENDING)", function () {
+    it("only the committee can vote, once each", async function () {
+      const { market, oracles, outsider } = await loadFixture(pendingFixture);
+      await expect(market.connect(outsider).voteCancel()).to.be.revertedWith("Not an authorized oracle");
+      await expect(market.connect(oracles[0]).voteCancel())
+        .to.emit(market, "CancelVoteSubmitted").withArgs(oracles[0].address, 1);
+      await expect(market.connect(oracles[0]).voteCancel()).to.be.revertedWith("Already voted to cancel");
+      expect(await market.hasVotedCancel(oracles[0].address)).to.equal(true);
+      expect(await market.countCancelVotes()).to.equal(1);
+      expect(await market.currentState()).to.equal(State.PENDING);
+    });
+
+    it("two votes out of three cancel the market and allow refunds", async function () {
+      const { market, oracles, alice, bob } = await loadFixture(pendingFixture);
+      await market.connect(oracles[0]).voteCancel();
+      await expect(market.connect(oracles[1]).voteCancel())
+        .to.emit(market, "CancelVoteSubmitted").withArgs(oracles[1].address, 2)
+        .and.to.emit(market, "MarketCancelled").withArgs("Oracle quorum");
+      expect(await market.currentState()).to.equal(State.CANCELLED);
+      expect(await market.countCancelVotes()).to.equal(2);
+      await expect(market.connect(oracles[2]).voteCancel()).to.be.revertedWith("Invalid state transition");
+      await expect(market.connect(alice).claim()).to.changeEtherBalance(alice, 3n * ETH);
+      await expect(market.connect(bob).claim()).to.changeEtherBalance(bob, ETH);
+    });
+
+    it("an oracle cannot both attest and vote to cancel", async function () {
+      const { market, oracles } = await loadFixture(pendingFixture);
+      await market.connect(oracles[0]).voteCancel();
+      await expect(market.connect(oracles[0]).attest(true)).to.be.revertedWith("Already voted to cancel");
+      await market.connect(oracles[1]).attest(true);
+      await expect(market.connect(oracles[1]).voteCancel()).to.be.revertedWith("Already attested");
+    });
+
+    it("rejects votes outside PENDING", async function () {
+      const f = await loadFixture(deployFixture);
+      const { market } = await f.createMarket();
+      await expect(market.connect(f.oracles[0]).voteCancel()).to.be.revertedWith("Invalid state transition");
+      const p = await loadFixture(pendingFixture);
+      await attestAll(p.market, p.oracles, [true, true]);
+      await expect(p.market.connect(p.oracles[2]).voteCancel()).to.be.revertedWith("Invalid state transition");
+    });
+  });
+
   describe("cancelMarketDueToTimeout", function () {
     it("anyone can cancel strictly after the resolution deadline without quorum", async function () {
       const { market, t, oracles, outsider } = await loadFixture(pendingFixture);

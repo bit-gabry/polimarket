@@ -59,6 +59,9 @@ contract CampusMarket is ReentrancyGuard {
     uint8 public countInFavor;
     uint8 public countAgainst;
 
+    mapping(address => bool) public hasVotedCancel;
+    uint8 public countCancelVotes;
+
     // ---------------------------------------------------------------------
     // Events
     // ---------------------------------------------------------------------
@@ -74,6 +77,9 @@ contract CampusMarket is ReentrancyGuard {
 
     /// @notice The oracles reached quorum on a non-empty winning side.
     event MarketResolved(Outcome winningOutcome);
+
+    /// @notice An oracle voted to cancel the market.
+    event CancelVoteSubmitted(address indexed oracle, uint8 voteCount);
 
     /// @notice The market was cancelled: every stake can be refunded.
     event MarketCancelled(string reason);
@@ -155,6 +161,7 @@ contract CampusMarket is ReentrancyGuard {
         require(block.timestamp >= trialEnd, "Trial not ended");
         require(block.timestamp < resolutionDeadline, "Resolution deadline passed");
         require(!hasAttested[msg.sender], "Already attested");
+        require(!hasVotedCancel[msg.sender], "Already voted to cancel");
 
         hasAttested[msg.sender] = true;
         oracleVotes[msg.sender] = isAboveThreshold;
@@ -168,6 +175,21 @@ contract CampusMarket is ReentrancyGuard {
         }
 
         emit AttestSubmitted(msg.sender, isAboveThreshold);
+    }
+
+    /// @notice Records an oracle vote to cancel the market and cancels it as
+    ///         soon as 2 of 3 oracles vote to cancel. An oracle can either
+    ///         attest or vote to cancel, not both.
+    function voteCancel() external onlyOracle inState(State.PENDING) {
+        require(!hasVotedCancel[msg.sender], "Already voted to cancel");
+        require(!hasAttested[msg.sender], "Already attested");
+
+        hasVotedCancel[msg.sender] = true;
+        countCancelVotes++;
+
+        emit CancelVoteSubmitted(msg.sender, countCancelVotes);
+
+        if (countCancelVotes == QUORUM) _cancel("Oracle quorum");
     }
 
     /// @notice Cancels the market when the oracles did not reach quorum
