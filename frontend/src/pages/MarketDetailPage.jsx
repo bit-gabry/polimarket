@@ -8,12 +8,13 @@ import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHea
 import { MarketUserPositionCard } from '../components/markets/detail/MarketUserPositionCard';
 import { MarketProbabilityCard } from '../components/markets/detail/MarketProbabilityCard';
 import { MarketStakesTable } from '../components/markets/detail/MarketStakesTable';
-import { MarketAttestationsTab } from '../components/markets/detail/MarketAttestationsTab';
+import { MarketAttestationsCard } from '../components/markets/detail/MarketAttestationsCard';
 import { MarketDetailsTab } from '../components/markets/detail/MarketDetailsTab';
 import { Card } from '../components/common/Card';
 import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth } from '../utils/formatters';
+import { MARKET_STATES } from '../config/constants';
 import { ArrowLeftIcon } from '../components/common/Icons';
 import { computeMarketOdds } from '../domain/market';
 import { getPairedWallet } from '../domain/portfolio';
@@ -72,7 +73,10 @@ export function MarketDetailPage() {
     Array.isArray(market.oracles) &&
     market.oracles.some((o) => (typeof o === 'string' ? o : o.addr)?.toLowerCase() === account.toLowerCase());
 
-  const oracleVotes = attestations.length;
+  const isClosed =
+    market.state === MARKET_STATES.PENDING ||
+    market.state === MARKET_STATES.RESOLVED ||
+    market.state === MARKET_STATES.CANCELLED;
   const pairedWallet = getPairedWallet(user);
   const myStakes = pairedWallet
     ? stakes.filter((s) => String(s.userAddress || '').toLowerCase() === pairedWallet.toLowerCase())
@@ -103,7 +107,6 @@ export function MarketDetailPage() {
               {[
                 ['stakes', 'Puntate recenti'],
                 ['my-stakes', 'Le mie puntate'],
-                ['attestations', 'Verifica esito'],
                 ['details', 'Dettagli'],
               ].map(([key, label]) => (
                 <button
@@ -131,24 +134,23 @@ export function MarketDetailPage() {
               />
             )}
 
-            {activeTab === 'attestations' && (
-              <MarketAttestationsTab
-                oracleVotes={oracleVotes}
-                resolutionDeadline={market.resolutionDeadline}
-              />
-            )}
-
             {activeTab === 'details' && <MarketDetailsTab market={market} />}
           </Card>
         </div>
 
-        <StakeWidget
-          market={market}
-          initialSide={initialSide}
-          isCreator={isCreator}
-          isOracle={isOracle}
-          onStakeSuccess={loadMarket}
-        />
+        <div className="space-y-5">
+          <StakeWidget
+            market={market}
+            initialSide={initialSide}
+            isCreator={isCreator}
+            isOracle={isOracle}
+            onStakeSuccess={loadMarket}
+          />
+
+          {isClosed && (
+            <MarketAttestationsCard market={market} attestations={attestations} />
+          )}
+        </div>
       </div>
     </div>
   );

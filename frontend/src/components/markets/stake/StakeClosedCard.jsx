@@ -24,7 +24,7 @@ export function StakeClosedCard({ market }) {
       const solidClass = isYes ? 'bg-favor text-surface' : 'bg-against text-surface';
 
       return (
-        <Card className="sticky top-[136px] overflow-hidden">
+        <Card className="overflow-hidden">
           <div className={`border-b px-[18px] py-4 ${headerClass}`}>
             <div className="flex items-start gap-3">
               <div
@@ -77,7 +77,7 @@ export function StakeClosedCard({ market }) {
 
   if (market.state === MARKET_STATES.PENDING) {
     return (
-      <Card className="sticky top-[136px] overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="border-b border-warn-border bg-warn-light px-[18px] py-4">
           <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-warn">
             <ClockIcon className="w-4 h-4" />
@@ -100,7 +100,7 @@ export function StakeClosedCard({ market }) {
   }
 
   return (
-    <Card className="sticky top-[136px] overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="border-b border-line bg-surface-subtle px-[18px] py-4">
         <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
           <AlertTriangleIcon className="w-4 h-4" />
