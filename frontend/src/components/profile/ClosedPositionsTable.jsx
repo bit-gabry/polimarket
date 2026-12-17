@@ -6,6 +6,8 @@ import { TxHash } from '../common/TxHash';
 import { formatWeiToEth } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
 import { hasEntitlement, resolveClosedPositionDisplay } from '../../domain/portfolio';
+import { ProfileEmptyState } from './ProfileEmptyState';
+import { ClockIcon } from '../common/Icons';
 
 export function ClosedPositionsTable({
   positions,
@@ -16,12 +18,11 @@ export function ClosedPositionsTable({
 }) {
   if (positions.length === 0) {
     return (
-      <div className="py-12 px-5 text-center">
-        <div className="font-bold text-primary">Nessuno storico disponibile</div>
-        <p className="text-xs text-ink-3 mt-1">
-          I mercati risolti o annullati a cui partecipi compariranno qui.
-        </p>
-      </div>
+      <ProfileEmptyState
+        icon={ClockIcon}
+        title="Nessuno storico disponibile"
+        description="I mercati risolti o annullati a cui partecipi compariranno qui."
+      />
     );
   }
 

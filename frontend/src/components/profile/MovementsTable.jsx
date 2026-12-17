@@ -5,14 +5,17 @@ import { Badge } from '../common/Badge';
 import { TxHash } from '../common/TxHash';
 import { formatWeiToEth } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
+import { ProfileEmptyState } from './ProfileEmptyState';
+import { TrendingUpIcon } from '../common/Icons';
 
 export function MovementsTable({ movements }) {
   if (movements.length === 0) {
     return (
-      <div className="py-12 px-5 text-center">
-        <div className="font-bold text-primary">Nessun movimento</div>
-        <p className="text-xs text-ink-3 mt-1">Le tue puntate e riscossioni compariranno qui.</p>
-      </div>
+      <ProfileEmptyState
+        icon={TrendingUpIcon}
+        title="Nessun movimento"
+        description="Le tue puntate e riscossioni compariranno qui."
+      />
     );
   }
 

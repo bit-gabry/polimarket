@@ -4,16 +4,17 @@ import { MarketStateBadge } from '../markets/MarketStateBadge';
 import { Badge } from '../common/Badge';
 import { formatWeiToEth } from '../../utils/formatters';
 import { positionSummary } from '../../domain/portfolio';
+import { ProfileEmptyState } from './ProfileEmptyState';
+import { LayersIcon } from '../common/Icons';
 
 export function ActivePositionsTable({ positions }) {
   if (positions.length === 0) {
     return (
-      <div className="py-12 px-5 text-center">
-        <div className="font-bold text-primary">Nessuna posizione attiva</div>
-        <p className="text-xs text-ink-3 mt-1">
-          Le tue posizioni attive compariranno qui.
-        </p>
-      </div>
+      <ProfileEmptyState
+        icon={LayersIcon}
+        title="Nessuna posizione attiva"
+        description="Le tue posizioni attive compariranno qui."
+      />
     );
   }
 

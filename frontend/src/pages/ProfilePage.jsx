@@ -136,25 +136,37 @@ export function ProfilePage() {
       />
 
       <Card>
-        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
+        <div className="flex gap-1 px-4 border-b border-line overflow-x-auto">
           {[
-            ['active', `Posizioni attive (${activePositions.length})`],
-            ['history', `Storico & Riscossioni (${closedPositions.length})`],
-            ['movements', `Movimenti (${movements.length})`],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setActiveTab(key)}
-              className={`py-3 px-3.5 text-[13.5px] font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${
-                activeTab === key
-                  ? 'text-brand-500 border-brand-500'
-                  : 'text-ink-2 border-transparent hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+            ['active', 'Posizioni attive', activePositions.length],
+            ['history', 'Storico & Riscossioni', closedPositions.length],
+            ['movements', 'Movimenti', movements.length],
+          ].map(([key, label, count]) => {
+            const isActive = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`group py-3 px-3.5 text-[13.5px] font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors inline-flex items-center gap-2 ${
+                  isActive
+                    ? 'text-brand-500 border-brand-500'
+                    : 'text-ink-2 border-transparent hover:text-ink'
+                }`}
+              >
+                {label}
+                <span
+                  className={`font-mono text-[11px] font-bold leading-none px-1.5 py-1 rounded-pill border transition-colors ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-500 border-brand-100'
+                      : 'bg-surface-subtle text-ink-3 border-line group-hover:text-ink-2'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === 'active' && <ActivePositionsTable positions={activePositions} />}

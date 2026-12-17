@@ -1,32 +1,30 @@
 import React from 'react';
-import { Card } from '../common/Card';
+
+const STATS = [
+  ['Saldo wallet associato', 'ETH', "Wallet collegato all'account"],
+  ['Posizioni attive', null, 'Mercati aperti o in verifica'],
+  ['Posizioni chiuse', null, 'Mercati risolti o annullati'],
+];
 
 export function ProfileStatsGrid({ walletBalance, activeCount, closedCount }) {
+  const values = [walletBalance, activeCount, closedCount];
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-      <Card className="p-[18px]">
-        <div className="text-[13px] font-semibold text-ink-2">Saldo wallet associato</div>
-        <div className="font-display text-2xl font-bold text-primary mt-1">
-          {walletBalance} <span className="font-mono text-[13.5px] font-bold">ETH</span>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-line border border-line border-b-2 rounded-card overflow-hidden">
+      {STATS.map(([label, unit, hint], index) => (
+        <div key={label} className="bg-surface px-5 py-4 flex flex-col gap-0.5">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+            {label}
+          </span>
+          <span className="font-display text-[24px] font-bold tracking-tight text-primary leading-tight">
+            {values[index]}
+            {unit && (
+              <span className="font-mono text-[13px] font-bold text-ink-2 ml-1.5">{unit}</span>
+            )}
+          </span>
+          <span className="text-xs text-ink-3">{hint}</span>
         </div>
-        <div className="text-xs text-ink-3 mt-1">Wallet collegato all&apos;account</div>
-      </Card>
-
-      <Card className="p-[18px]">
-        <div className="text-[13px] font-semibold text-ink-2">Posizioni attive</div>
-        <div className="font-display text-2xl font-bold text-primary mt-1">
-          {activeCount}
-        </div>
-        <div className="text-xs text-ink-3 mt-1">Mercati aperti o in verifica</div>
-      </Card>
-
-      <Card className="p-[18px]">
-        <div className="text-[13px] font-semibold text-ink-2">Posizioni chiuse</div>
-        <div className="font-display text-2xl font-bold text-primary mt-1">
-          {closedCount}
-        </div>
-        <div className="text-xs text-ink-3 mt-1">Mercati risolti o annullati</div>
-      </Card>
+      ))}
     </div>
   );
 }
