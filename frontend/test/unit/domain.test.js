@@ -14,6 +14,7 @@ import {
   estimateStakePayout,
   filterAndSortMarkets,
   computeCatalogStats,
+  resolveMarketStateBadge,
 } from '../../src/domain/market.js';
 import { proposalMetadataHash, validateMarketSchedule } from '../../src/domain/proposal.js';
 import { buildProbabilityHistory } from '../../src/utils/marketHistory.js';
@@ -112,6 +113,25 @@ describe('portfolio domain helpers', () => {
 });
 
 describe('market domain helpers', () => {
+  it('shows the winning outcome in resolved badges', () => {
+    assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.OPEN), {
+      label: 'Aperto',
+      variant: 'open',
+    });
+    assert.deepEqual(
+      resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.IN_FAVOR),
+      { label: 'Risolto (Sì)', variant: 'resolved' }
+    );
+    assert.deepEqual(
+      resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.AGAINST),
+      { label: 'Risolto (No)', variant: 'resolved-no' }
+    );
+    assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.RESOLVED), {
+      label: 'Risolto',
+      variant: 'resolved',
+    });
+  });
+
   it('computes odds and payout estimates accurately', () => {
     const empty = computeMarketOdds({ totalInFavor: '0', totalAgainst: '0', totalPool: '0' });
     assert.equal(empty.pctYes, 50);

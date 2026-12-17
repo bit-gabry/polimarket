@@ -23,7 +23,7 @@ export function MarketDetailHeader({ market, totalEth, stakesCount }) {
       </h1>
 
       <div className="flex flex-wrap items-center gap-3.5 mt-3 text-[13.5px] text-ink-2">
-        <MarketStateBadge state={market.state} />
+        <MarketStateBadge state={market.state} winningOutcome={market.winningOutcome} />
         <Badge variant="cat">{CAT_LABEL[market.category] || market.category || 'Studio'}</Badge>
         <span>
           <b className="font-mono text-ink">{totalEth} ETH</b> volume

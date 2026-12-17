@@ -138,7 +138,7 @@ export function OraclePage() {
                   className="flex items-center gap-4 px-[18px] py-3.5 text-sm hover:bg-canvas transition-colors"
                 >
                   <span className="flex-1 min-w-0 font-semibold text-ink truncate">{m.title}</span>
-                  <MarketStateBadge state={m.state} />
+                  <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
                   <span className="font-mono text-xs text-ink-3">
                     {formatDate(m.resolutionDeadline)}
                   </span>

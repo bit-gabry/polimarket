@@ -45,7 +45,7 @@ export function MarketCard({ market, isPreview = false }) {
     <div className="flex flex-col gap-3 p-5 h-full">
       <div className="flex items-center justify-between gap-2 text-[12.5px]">
         <div className="flex items-center gap-1.5 min-w-0">
-          <MarketStateBadge state={state} />
+          <MarketStateBadge state={state} winningOutcome={winningOutcome} />
           <Badge variant="cat">{CAT_LABEL[category] || category}</Badge>
         </div>
         <span className="font-mono text-xs font-bold text-ink bg-surface-subtle px-2.5 py-0.5 rounded-pill flex-none">

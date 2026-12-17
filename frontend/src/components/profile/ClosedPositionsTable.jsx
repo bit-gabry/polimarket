@@ -49,7 +49,7 @@ export function ClosedPositionsTable({
               <tr key={position.marketId} className="hover:bg-canvas">
                 <td className="py-3 px-[18px] font-bold text-ink">{position.title}</td>
                 <td className="py-3 px-[18px]">
-                  <MarketStateBadge state={position.state} />
+                  <MarketStateBadge state={position.state} winningOutcome={position.winningOutcome} />
                 </td>
                 <td className="py-3 px-[18px] text-ink-3">{formatDate(position.resolutionDeadline)}</td>
                 <td className="py-3 px-[18px] text-right font-mono">
