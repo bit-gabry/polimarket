@@ -30,6 +30,13 @@ export function RepresentativesPage() {
     handleToggle,
   } = useRepresentatives();
 
+  const stats = [
+    { label: 'Rappresentanti', value: toApprove.length + approved.length + withoutWallet.length },
+    { label: 'Da approvare', value: toApprove.length },
+    { label: 'Abilitati', value: approved.length },
+    { label: 'Senza wallet', value: withoutWallet.length },
+  ];
+
   return (
     <div className="max-w-[1020px] mx-auto">
       <div className="mb-5">
@@ -68,6 +75,19 @@ export function RepresentativesPage() {
         </div>
       ) : (
         <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line border-b-2 rounded-card overflow-hidden mb-7">
+            {stats.map((stat) => (
+              <div key={stat.label} className="bg-surface px-5 py-3.5 flex flex-col gap-0.5">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                  {stat.label}
+                </span>
+                <span className="font-display text-[23px] font-bold tracking-tight text-primary">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
           <RepresentativesSection
             title="Da approvare"
             items={toApprove}
