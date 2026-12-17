@@ -54,7 +54,9 @@ export function ReviewPublishStep({
         </div>
         <div className="flex justify-between py-2.5 text-ink-2">
           <span>Hash metadati</span>
-          <b className="font-mono text-ink text-xs">{computedHash.slice(0, 16)}…</b>
+          <b className="font-mono text-ink text-xs bg-surface border border-line rounded-control px-2 py-0.5">
+            {computedHash.slice(0, 16)}…
+          </b>
         </div>
       </div>
 

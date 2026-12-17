@@ -43,13 +43,19 @@ export function CreateMarketPage() {
 
   return (
     <div className="max-w-[1020px] mx-auto">
-      <div className="mb-5">
-        <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-          Iniziativa Studenti &amp; Organi PoliBa
+      <div className="mb-5 flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
+            Iniziativa Studenti &amp; Organi PoliBa
+          </div>
+          <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
+            Nuova proposta
+          </h1>
         </div>
-        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
-          Nuova proposta
-        </h1>
+        <span className="inline-flex items-center gap-2 h-8 px-3 rounded-pill border border-line bg-surface font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+          <span className="w-2 h-2 rounded-full bg-brand-500" aria-hidden="true" />
+          Fase {step} di 4
+        </span>
       </div>
 
       <WizardStepsBar step={step} onSelectStep={goToStep} />

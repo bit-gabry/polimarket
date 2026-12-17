@@ -10,7 +10,7 @@ const WIZARD_STEPS = [
 
 export function WizardStepsBar({ step, onSelectStep }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line border-b-2 rounded-card overflow-hidden mb-5">
       {WIZARD_STEPS.map(([n, kicker, label]) => {
         const active = step === n;
         const done = step > n;
@@ -19,21 +19,21 @@ export function WizardStepsBar({ step, onSelectStep }) {
             key={n}
             type="button"
             onClick={() => onSelectStep(n)}
-            className={`flex items-center gap-3 p-3.5 border border-b-2 rounded-control text-left transition-colors ${
-              active
-                ? 'border-brand-500 bg-brand-50'
-                : done
-                ? 'border-favor-border bg-surface'
-                : 'border-line bg-surface'
+            aria-current={active ? 'step' : undefined}
+            className={`relative flex items-center gap-3 p-4 text-left transition-colors ${
+              active ? 'bg-brand-50' : 'bg-surface hover:bg-canvas'
             }`}
           >
+            {active && (
+              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-500" aria-hidden="true" />
+            )}
             <span
-              className={`w-[26px] h-[26px] rounded-full font-mono text-xs font-bold flex items-center justify-center flex-none ${
+              className={`w-7 h-7 rounded-full font-mono text-xs font-bold flex items-center justify-center flex-none border ${
                 active
-                  ? 'bg-brand-500 text-surface'
+                  ? 'bg-brand-500 border-brand-500 text-surface'
                   : done
-                  ? 'bg-favor text-surface'
-                  : 'bg-surface-subtle text-ink-2'
+                  ? 'bg-favor border-favor text-surface'
+                  : 'bg-surface-subtle border-line text-ink-2'
               }`}
             >
               {done ? <CheckIcon className="w-3.5 h-3.5" /> : n}
@@ -41,7 +41,7 @@ export function WizardStepsBar({ step, onSelectStep }) {
             <div className="min-w-0">
               <div
                 className={`font-mono text-[10.5px] font-bold uppercase tracking-wide ${
-                  active ? 'text-brand-500' : 'text-ink-3'
+                  active ? 'text-brand-500' : done ? 'text-favor' : 'text-ink-3'
                 }`}
               >
                 {kicker}
