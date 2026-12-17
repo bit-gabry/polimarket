@@ -50,9 +50,6 @@ export function CreateMarketPage() {
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
           Nuova proposta
         </h1>
-        <p className="text-ink-2 text-[14.5px] mt-1">
-          Procedura guidata in 4 fasi per attivare un nuovo mercato policy nel campus
-        </p>
       </div>
 
       <WizardStepsBar step={step} onSelectStep={goToStep} />

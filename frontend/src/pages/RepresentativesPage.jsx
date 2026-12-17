@@ -40,10 +40,6 @@ export function RepresentativesPage() {
           Comitato di Verifica PoliBa
         </div>
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Rappresentanti</h1>
-        <p className="text-ink-2 text-[14.5px] mt-1">
-          Approva gli account registrati come rappresentanti: il loro wallet viene aggiunto alla whitelist della
-          MarketFactory e potranno creare proposte.
-        </p>
       </div>
 
       {!account && (

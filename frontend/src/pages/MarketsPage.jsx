@@ -42,9 +42,6 @@ export function MarketsPage() {
           <h1 className="font-display text-[30px] font-bold tracking-tight leading-tight text-primary">
             Mercati di Ateneo
           </h1>
-          <p className="text-ink-2 text-[14.5px] mt-1">
-            Esiti delle sperimentazioni attive nei dipartimenti DEI, DMMM, DICATECh, ArCoD e nei servizi ADISU
-          </p>
         </div>
 
         <MarketsStatsBar
