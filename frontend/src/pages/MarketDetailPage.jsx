@@ -5,6 +5,7 @@ import { useMarketDetail } from '../hooks/useMarketDetail';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHeader';
 import { MarketResolvedBanner } from '../components/markets/detail/MarketResolvedBanner';
+import { MarketUserPositionCard } from '../components/markets/detail/MarketUserPositionCard';
 import { MarketProbabilityCard } from '../components/markets/detail/MarketProbabilityCard';
 import { MarketStakesTable } from '../components/markets/detail/MarketStakesTable';
 import { MarketAttestationsTab } from '../components/markets/detail/MarketAttestationsTab';
@@ -77,6 +78,8 @@ export function MarketDetailPage() {
       <MarketDetailHeader market={market} totalEth={totalEth} stakesCount={stakes.length} />
 
       {market.state === MARKET_STATES.RESOLVED && <MarketResolvedBanner market={market} />}
+
+      <MarketUserPositionCard market={market} stakes={stakes} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-[22px] items-start">
         <div className="space-y-5">
