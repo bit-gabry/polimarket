@@ -18,6 +18,7 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
+  SearchIcon,
   ShieldIcon,
   TrendingUpIcon,
 } from '../components/common/Icons';
@@ -73,6 +74,7 @@ export function OraclePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedMarket, setSelectedMarket] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // silent: live refresh without the loading spinner
   const loadMarkets = async ({ silent = false } = {}) => {
@@ -99,11 +101,16 @@ export function OraclePage() {
     types: ['market:stateChanged', 'oracle:attested'],
   });
 
-  const pending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
-  const done = markets.filter(
+  const allPending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
+  const allDone = markets.filter(
     (m) => m.state === MARKET_STATES.RESOLVED || m.state === MARKET_STATES.CANCELLED
   );
-  const resolvedCount = done.filter((m) => m.state === MARKET_STATES.RESOLVED).length;
+  const query = searchQuery.trim().toLowerCase();
+  const matchesSearch = (m) =>
+    !query || `${m.title || ''} ${m.description || ''}`.toLowerCase().includes(query);
+  const pending = allPending.filter(matchesSearch);
+  const done = allDone.filter(matchesSearch);
+  const resolvedCount = allDone.filter((m) => m.state === MARKET_STATES.RESOLVED).length;
   const totalPoolWei = markets.reduce((sum, m) => {
     try {
       return sum + BigInt(m.totalPool || 0);
@@ -129,7 +136,7 @@ export function OraclePage() {
       <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile
           label="Da valutare"
-          value={pending.length}
+          value={allPending.length}
           hint="Mercati chiusi in attesa di firme"
           icon={ClockIcon}
           tone="warn"
@@ -137,7 +144,7 @@ export function OraclePage() {
         <StatTile
           label="Esiti registrati"
           value={resolvedCount}
-          hint={done.length > 0 ? `${done.length} mercati conclusi` : 'Nessun mercato concluso'}
+          hint={allDone.length > 0 ? `${allDone.length} mercati conclusi` : 'Nessun mercato concluso'}
           icon={CheckCircleIcon}
           tone="favor"
         />
@@ -162,6 +169,31 @@ export function OraclePage() {
         </div>
       ) : (
         <>
+          <label
+            className="mb-6 flex items-center gap-2 h-[44px] px-3.5 border border-line border-b-2 rounded-control bg-surface text-ink-3 focus-within:border-brand-500 focus-within:text-ink transition-all duration-200"
+            title="Cerca mercati"
+          >
+            <SearchIcon className="w-4 h-4 flex-none" />
+            <input
+              type="text"
+              placeholder="Cerca mercati…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Cerca mercati"
+              className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Cancella ricerca"
+                className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-3 hover:bg-surface-subtle hover:text-ink transition-colors text-[13px] font-bold"
+              >
+                ×
+              </button>
+            )}
+          </label>
+
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3">
               Da valutare
@@ -265,10 +297,12 @@ export function OraclePage() {
                 <CheckCircleIcon className="w-5 h-5" />
               </span>
               <b className="block font-display text-[17px] text-primary mb-1">
-                Nessuna prova in attesa
+                {allPending.length === 0 ? 'Nessuna prova in attesa' : 'Nessun mercato trovato'}
               </b>
               <span className="text-[13.5px] text-ink-3">
-                Tutte le prove concluse sono già state valutate.
+                {allPending.length === 0
+                  ? 'Tutte le prove concluse sono già state valutate.'
+                  : 'Nessun mercato in attesa corrisponde alla ricerca.'}
               </span>
             </div>
           )}
@@ -369,9 +403,13 @@ export function OraclePage() {
             </div>
           ) : (
             <div className="py-12 px-5 text-center bg-surface border border-line border-b-2 rounded-card">
-              <b className="block font-display text-[17px] text-primary mb-1">Nessuno storico</b>
+              <b className="block font-display text-[17px] text-primary mb-1">
+                {allDone.length === 0 ? 'Nessuno storico' : 'Nessun esito trovato'}
+              </b>
               <span className="text-[13.5px] text-ink-3">
-                Le attestazioni completate compariranno qui.
+                {allDone.length === 0
+                  ? 'Le attestazioni completate compariranno qui.'
+                  : 'Nessun esito corrisponde alla ricerca.'}
               </span>
             </div>
           )}
