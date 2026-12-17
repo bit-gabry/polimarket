@@ -7,11 +7,8 @@ export function CreateMarketSidebar({ previewMarket, distribution }) {
   return (
     <div className="sticky top-[136px] space-y-4">
       <div>
-        <div className="flex items-center gap-2 mb-2">
-          <span className="w-2 h-2 rounded-full bg-favor" aria-hidden="true" />
-          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-500">
-            Anteprima Card Live
-          </span>
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-500 mb-2">
+          Anteprima Card
         </div>
         <MarketCard market={previewMarket} isPreview />
       </div>
