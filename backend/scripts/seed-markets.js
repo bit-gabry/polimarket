@@ -22,7 +22,7 @@
 //   DEPLOYMENT_FILE=/deployments/localhost.json
 //   MARKET_REFRESH_MS=1000       polling di ingestion/DB
 //   SHORT_DEADLINE_SECONDS=25    attesa prima di chiudere i mercati demo chiusi
-//   CANCEL_DELAY_SECONDS=10      attesa, dopo la chiusura, prima di annullare
+//   CANCEL_DELAY_SECONDS=10      attesa, dopo la fine della sperimentazione, prima di annullare
 //
 // Funziona solo su Hardhat (chainId 31337): usa gli account di test #0-#9.
 
@@ -39,6 +39,8 @@ import { shortAddress, truncate, waitFor as poll, waitForChainTime as waitForCha
 const SEED_TAG = '[seed-markets]';
 const MARKETS_PER_BATCH = 12;
 const REPRESENTATIVE_EMAIL = 'rappresentante@poliba.it';
+// La sperimentazione termina un minuto dopo la chiusura del mercato.
+const TRIAL_DURATION_SECONDS = 60;
 
 const config = {
   rpcUrl: process.env.RPC_URL ?? DEFAULT_RPC_URL,
@@ -182,7 +184,7 @@ function buildMarkets(now, batch) {
       ...proposal(m, batch),
       deadline,
       trialStart: deadline,
-      trialEnd: deadline + 2 * day,
+      trialEnd: deadline + TRIAL_DURATION_SECONDS,
       resolutionDeadline: deadline + 4 * day,
     });
   });
@@ -194,7 +196,7 @@ function buildMarkets(now, batch) {
       ...proposal(m, batch),
       deadline: shortDeadline,
       trialStart: shortDeadline,
-      trialEnd: shortDeadline + 10 * 60,
+      trialEnd: shortDeadline + TRIAL_DURATION_SECONDS,
       resolutionDeadline: shortDeadline + day,
     });
   });
@@ -204,8 +206,8 @@ function buildMarkets(now, batch) {
     ...proposal(CANCELLED_MARKET, batch),
     deadline: shortDeadline,
     trialStart: shortDeadline,
-    trialEnd: shortDeadline + 5,
-    resolutionDeadline: shortDeadline + config.cancelDelaySeconds,
+    trialEnd: shortDeadline + TRIAL_DURATION_SECONDS,
+    resolutionDeadline: shortDeadline + TRIAL_DURATION_SECONDS + config.cancelDelaySeconds,
   });
 
   return markets;
