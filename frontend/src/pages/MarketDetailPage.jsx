@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useWeb3 } from '../contexts/Web3Context';
+import { useAuth } from '../contexts/AuthContext';
 import { useMarketDetail } from '../hooks/useMarketDetail';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHeader';
@@ -15,11 +16,13 @@ import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth } from '../utils/formatters';
 import { ArrowLeftIcon } from '../components/common/Icons';
 import { computeMarketOdds } from '../domain/market';
+import { getPairedWallet } from '../domain/portfolio';
 
 export function MarketDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { account } = useWeb3();
+  const { user } = useAuth();
   const {
     market,
     stakes,
@@ -70,6 +73,15 @@ export function MarketDetailPage() {
     market.oracles.some((o) => (typeof o === 'string' ? o : o.addr)?.toLowerCase() === account.toLowerCase());
 
   const oracleVotes = attestations.length;
+  const pairedWallet = getPairedWallet(user);
+  const myStakes = pairedWallet
+    ? stakes.filter((s) => String(s.userAddress || '').toLowerCase() === pairedWallet.toLowerCase())
+    : [];
+  const myStakesEmptyMessage = pairedWallet
+    ? 'Non hai ancora effettuato puntate su questo mercato.'
+    : user
+    ? 'Collega il wallet al tuo account per vedere le tue puntate.'
+    : 'Accedi e collega il wallet per vedere le tue puntate.';
 
   return (
     <div>
@@ -90,6 +102,7 @@ export function MarketDetailPage() {
             <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
               {[
                 ['stakes', 'Puntate recenti'],
+                ['my-stakes', 'Le mie puntate'],
                 ['attestations', 'Verifica esito'],
                 ['details', 'Dettagli'],
               ].map(([key, label]) => (
@@ -109,6 +122,14 @@ export function MarketDetailPage() {
             </div>
 
             {activeTab === 'stakes' && <MarketStakesTable stakes={stakes} />}
+
+            {activeTab === 'my-stakes' && (
+              <MarketStakesTable
+                stakes={myStakes}
+                showUser={false}
+                emptyMessage={myStakesEmptyMessage}
+              />
+            )}
 
             {activeTab === 'attestations' && (
               <MarketAttestationsTab
