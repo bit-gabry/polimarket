@@ -38,6 +38,7 @@ export function MarketUserPositionCard({ market, stakes }) {
   const isResolved = detail.isResolved;
   const isCancelled = detail.isCancelled;
   const isPending = market.state === MARKET_STATES.PENDING;
+  const isClosed = isResolved || isCancelled || isPending;
   const canClaim =
     !claim && ((isResolved && detail.hasWinningStake) || (isCancelled && detail.hasStake));
   const paidAmount = claim?.amount ?? detail.claimableAmount;
@@ -112,47 +113,51 @@ export function MarketUserPositionCard({ market, stakes }) {
             {formatWeiToEth(detail.total, 4)} ETH
           </div>
 
-          <button
-            type="button"
-            aria-expanded={isHistoryOpen}
-            aria-controls={historyId}
-            onClick={() => setIsHistoryOpen((open) => !open)}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:border-line-strong hover:text-ink transition-colors"
-          >
-            Storico puntate ({detail.userStakes.length})
-            <ChevronDownIcon
-              className={`w-3.5 h-3.5 transition-transform ${isHistoryOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
+          {!isClosed && (
+            <>
+              <button
+                type="button"
+                aria-expanded={isHistoryOpen}
+                aria-controls={historyId}
+                onClick={() => setIsHistoryOpen((open) => !open)}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:border-line-strong hover:text-ink transition-colors"
+              >
+                Storico puntate ({detail.userStakes.length})
+                <ChevronDownIcon
+                  className={`w-3.5 h-3.5 transition-transform ${isHistoryOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
 
-          {isHistoryOpen && (
-            <div
-              id={historyId}
-              className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-canvas"
-            >
-              {history.map((stake, idx) => (
-                <div key={stake.txHash || idx} className="px-3 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant={stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'open' : 'resolved-no'}>
-                        {stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}
-                      </Badge>
-                      {stake.blockTime && (
-                        <span className="text-[11px] text-ink-3">{formatDate(stake.blockTime)}</span>
+              {isHistoryOpen && (
+                <div
+                  id={historyId}
+                  className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-canvas"
+                >
+                  {history.map((stake, idx) => (
+                    <div key={stake.txHash || idx} className="px-3 py-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'open' : 'resolved-no'}>
+                            {stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}
+                          </Badge>
+                          {stake.blockTime && (
+                            <span className="text-[11px] text-ink-3">{formatDate(stake.blockTime)}</span>
+                          )}
+                        </div>
+                        <span className="flex-none font-mono text-[12.5px] font-bold text-ink">
+                          {formatWeiToEth(stake.amount, 4)} ETH
+                        </span>
+                      </div>
+                      {stake.txHash && (
+                        <div className="mt-1">
+                          <TxHash hash={stake.txHash} />
+                        </div>
                       )}
                     </div>
-                    <span className="flex-none font-mono text-[12.5px] font-bold text-ink">
-                      {formatWeiToEth(stake.amount, 4)} ETH
-                    </span>
-                  </div>
-                  {stake.txHash && (
-                    <div className="mt-1">
-                      <TxHash hash={stake.txHash} />
-                    </div>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
 
