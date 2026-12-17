@@ -34,13 +34,14 @@ export function resolveMarketStateBadge(state = MARKET_STATES.OPEN, winningOutco
  * User's stakes and result on a single market, in exact Wei arithmetic.
  * Payout mirrors ParimutuelStrategy.payout: winning stake * totalPool / winningPool.
  * @param {{ state?: string, winningOutcome?: string|null, totalInFavor?: string|bigint, totalAgainst?: string|bigint, totalPool?: string|bigint }} market
- * @param {{ userAddress?: string, outcome?: string, amount?: string|bigint }[]} [stakes]
+ * @param {{ userAddress?: string, outcome?: string, amount?: string|bigint, txHash?: string|null, blockTime?: string|number|null }[]} [stakes]
  * @param {string} [walletAddress]
  * @returns {{
  *   hasStake: boolean,
  *   total: string,
  *   stakedInFavor: string,
  *   stakedAgainst: string,
+ *   userStakes: { outcome: string, amount: string, txHash: string|null, blockTime: string|number|null }[],
  *   losingStake: string,
  *   hasWinningStake: boolean,
  *   expectedPayout: string,
@@ -53,6 +54,7 @@ export function resolveUserMarketPosition(market, stakes = [], walletAddress = '
   const wallet = String(walletAddress || '').toLowerCase();
   let inFavor = 0n;
   let against = 0n;
+  const userStakes = [];
 
   for (const stake of stakes || []) {
     if (!wallet || String(stake?.userAddress || '').toLowerCase() !== wallet) continue;
@@ -64,6 +66,13 @@ export function resolveUserMarketPosition(market, stakes = [], walletAddress = '
     }
     if (stake?.outcome === MARKET_OUTCOMES.IN_FAVOR) inFavor += amount;
     else if (stake?.outcome === MARKET_OUTCOMES.AGAINST) against += amount;
+    else continue;
+    userStakes.push({
+      outcome: stake.outcome,
+      amount: amount.toString(),
+      txHash: stake.txHash ?? null,
+      blockTime: stake.blockTime ?? null,
+    });
   }
 
   const total = inFavor + against;
@@ -93,6 +102,7 @@ export function resolveUserMarketPosition(market, stakes = [], walletAddress = '
     total: total.toString(),
     stakedInFavor: inFavor.toString(),
     stakedAgainst: against.toString(),
+    userStakes,
     losingStake: losingStake.toString(),
     hasWinningStake: winningStake > 0n,
     expectedPayout: expectedPayout.toString(),

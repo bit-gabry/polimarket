@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MARKET_STATES } from '../../../config/constants';
+import { MARKET_OUTCOMES, MARKET_STATES } from '../../../config/constants';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useWeb3 } from '../../../contexts/Web3Context';
 import { useToast } from '../../../contexts/ToastContext';
@@ -8,11 +8,12 @@ import { resolveUserMarketPosition } from '../../../domain/market';
 import { getPairedWallet } from '../../../domain/portfolio';
 import { formatAppError } from '../../../utils/errorMessages';
 import { formatWeiToEth } from '../../../utils/formatters';
+import { formatDate } from '../../../utils/dateUtils';
 import { Card } from '../../common/Card';
 import { Button } from '../../common/Button';
 import { Badge } from '../../common/Badge';
 import { TxHash } from '../../common/TxHash';
-import { CheckCircleIcon } from '../../common/Icons';
+import { CheckCircleIcon, ChevronDownIcon } from '../../common/Icons';
 
 export function MarketUserPositionCard({ market, stakes }) {
   const { user, portfolio, refreshProfile } = useAuth();
@@ -20,6 +21,7 @@ export function MarketUserPositionCard({ market, stakes }) {
   const { showToast } = useToast();
   const [localClaim, setLocalClaim] = useState(null);
   const [isClaiming, setIsClaiming] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const pairedWallet = getPairedWallet(user);
   const position = portfolio.find((p) => Number(p.marketId) === Number(market.id));
@@ -28,6 +30,7 @@ export function MarketUserPositionCard({ market, stakes }) {
 
   useEffect(() => {
     setLocalClaim(null);
+    setIsHistoryOpen(false);
   }, [market.id]);
 
   if (!pairedWallet || !detail.hasStake) return null;
@@ -35,11 +38,12 @@ export function MarketUserPositionCard({ market, stakes }) {
   const isResolved = detail.isResolved;
   const isCancelled = detail.isCancelled;
   const isPending = market.state === MARKET_STATES.PENDING;
-  const hasLoss = BigInt(detail.losingStake) > 0n;
   const canClaim =
     !claim && ((isResolved && detail.hasWinningStake) || (isCancelled && detail.hasStake));
   const paidAmount = claim?.amount ?? detail.claimableAmount;
   const wonAmount = claim?.amount ?? detail.expectedPayout;
+  const history = [...detail.userStakes].reverse();
+  const historyId = `market-user-stakes-${market.id}`;
 
   const handleClaim = async () => {
     const action = isCancelled ? 'rimborso' : 'vincita';
@@ -99,11 +103,7 @@ export function MarketUserPositionCard({ market, stakes }) {
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
 
-      <div
-        className={`grid grid-cols-1 ${
-          isResolved ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-        } divide-y sm:divide-y-0 sm:divide-x divide-line`}
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="px-[18px] py-4">
           <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
             Totale puntate
@@ -111,83 +111,94 @@ export function MarketUserPositionCard({ market, stakes }) {
           <div className="mt-1 font-mono text-[20px] font-bold text-ink">
             {formatWeiToEth(detail.total, 4)} ETH
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {BigInt(detail.stakedInFavor) > 0n && (
-              <span className="inline-flex items-center rounded-pill border border-favor-border bg-favor-light px-2 py-0.5 text-[11.5px] font-bold text-favor">
-                Sì {formatWeiToEth(detail.stakedInFavor, 4)} ETH
-              </span>
-            )}
-            {BigInt(detail.stakedAgainst) > 0n && (
-              <span className="inline-flex items-center rounded-pill border border-against-border bg-against-light px-2 py-0.5 text-[11.5px] font-bold text-against">
-                No {formatWeiToEth(detail.stakedAgainst, 4)} ETH
-              </span>
-            )}
-          </div>
+
+          <button
+            type="button"
+            aria-expanded={isHistoryOpen}
+            aria-controls={historyId}
+            onClick={() => setIsHistoryOpen((open) => !open)}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:border-line-strong hover:text-ink transition-colors"
+          >
+            Storico puntate ({detail.userStakes.length})
+            <ChevronDownIcon
+              className={`w-3.5 h-3.5 transition-transform ${isHistoryOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {isHistoryOpen && (
+            <div
+              id={historyId}
+              className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-canvas"
+            >
+              {history.map((stake, idx) => (
+                <div key={stake.txHash || idx} className="px-3 py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant={stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'open' : 'resolved-no'}>
+                        {stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}
+                      </Badge>
+                      {stake.blockTime && (
+                        <span className="text-[11px] text-ink-3">{formatDate(stake.blockTime)}</span>
+                      )}
+                    </div>
+                    <span className="flex-none font-mono text-[12.5px] font-bold text-ink">
+                      {formatWeiToEth(stake.amount, 4)} ETH
+                    </span>
+                  </div>
+                  {stake.txHash && (
+                    <div className="mt-1">
+                      <TxHash hash={stake.txHash} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {isResolved && (
-          <>
-            <div className="px-[18px] py-4">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-                Perdite
-              </div>
-              <div
-                className={`mt-1 font-mono text-[20px] font-bold ${
-                  hasLoss ? 'text-against' : 'text-ink-3'
-                }`}
-              >
-                {hasLoss ? `${formatWeiToEth(detail.losingStake, 4)} ETH` : 'Nessuna'}
-              </div>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                {hasLoss
-                  ? 'Puntate sull’esito perdente'
-                  : 'Nessuna puntata sull’esito perdente'}
-              </p>
+          <div className="px-[18px] py-4">
+            <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
+              Vincita
             </div>
-
-            <div className="px-[18px] py-4">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-                Vincita
-              </div>
-              {detail.hasWinningStake ? (
-                <>
-                  <div className="mt-1 font-mono text-[20px] font-bold text-favor">
-                    {formatWeiToEth(wonAmount, 4)} ETH
+            {detail.hasWinningStake ? (
+              <>
+                <div className="mt-1 font-mono text-[20px] font-bold text-favor">
+                  {formatWeiToEth(wonAmount, 4)} ETH
+                </div>
+                {claim ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
+                    <Badge variant="success">Riscossa</Badge>
+                    {claim.txHash && <TxHash hash={claim.txHash} />}
                   </div>
-                  {claim ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
-                      <Badge variant="success">Riscossa</Badge>
-                      {claim.txHash && <TxHash hash={claim.txHash} />}
-                    </div>
-                  ) : (
-                    <>
-                      <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                        Importo disponibile on-chain
-                      </p>
-                      <Button
-                        variant="favor"
-                        size="sm"
-                        icon={CheckCircleIcon}
-                        isLoading={isClaiming}
-                        disabled={!canClaim}
-                        onClick={handleClaim}
-                        className="mt-2.5 w-full"
-                      >
-                        Riscuoti vincita
-                      </Button>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="mt-1 font-mono text-[20px] font-bold text-ink-3">Nessuna</div>
-                  <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                    Nessuna puntata vincente
-                  </p>
-                </>
-              )}
-            </div>
-          </>
+                ) : (
+                  <>
+                    <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
+                      Importo disponibile on-chain
+                    </p>
+                    <Button
+                      variant="favor"
+                      size="sm"
+                      icon={CheckCircleIcon}
+                      isLoading={isClaiming}
+                      disabled={!canClaim}
+                      onClick={handleClaim}
+                      className="mt-2.5 w-full"
+                    >
+                      Riscuoti vincita
+                    </Button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="mt-1 font-mono text-[20px] font-bold text-ink-3">Nessuna</div>
+                <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
+                  Nessuna puntata vincente
+                </p>
+              </>
+            )}
+          </div>
         )}
 
         {isCancelled && (

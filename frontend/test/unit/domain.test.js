@@ -143,8 +143,8 @@ describe('market domain helpers', () => {
       totalPool: '4000000000000000000',
     };
     const stakes = [
-      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.IN_FAVOR, amount: '1000000000000000000' },
-      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.AGAINST, amount: '500000000000000000' },
+      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.IN_FAVOR, amount: '1000000000000000000', txHash: '0xtx1', blockTime: '2026-12-17T08:30:00Z' },
+      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.AGAINST, amount: '500000000000000000', txHash: '0xtx2', blockTime: '2026-12-17T08:31:00Z' },
       { userAddress: '0xdef', outcome: MARKET_OUTCOMES.AGAINST, amount: '500000000000000000' },
     ];
 
@@ -153,6 +153,20 @@ describe('market domain helpers', () => {
     assert.equal(position.total, '1500000000000000000');
     assert.equal(position.stakedInFavor, '1000000000000000000');
     assert.equal(position.stakedAgainst, '500000000000000000');
+    assert.deepEqual(position.userStakes, [
+      {
+        outcome: MARKET_OUTCOMES.IN_FAVOR,
+        amount: '1000000000000000000',
+        txHash: '0xtx1',
+        blockTime: '2026-12-17T08:30:00Z',
+      },
+      {
+        outcome: MARKET_OUTCOMES.AGAINST,
+        amount: '500000000000000000',
+        txHash: '0xtx2',
+        blockTime: '2026-12-17T08:31:00Z',
+      },
+    ]);
     assert.equal(position.losingStake, '1000000000000000000');
     assert.equal(position.hasWinningStake, true);
     assert.equal(position.expectedPayout, '2000000000000000000');
@@ -209,6 +223,7 @@ describe('market domain helpers', () => {
     );
     assert.equal(position.hasStake, false);
     assert.equal(position.total, '0');
+    assert.deepEqual(position.userStakes, []);
     assert.equal(position.expectedPayout, '0');
     assert.equal(resolveUserMarketPosition(null, null, '').hasStake, false);
   });
