@@ -21,7 +21,7 @@ export function AppLayout() {
   return (
     <>
       <div
-        className="flex flex-col min-h-screen bg-canvas text-ink"
+        className="flex flex-col min-h-screen text-ink"
         inert={mismatch ? true : undefined}
         aria-hidden={mismatch || undefined}
       >
