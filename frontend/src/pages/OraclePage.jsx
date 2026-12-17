@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { marketService } from '../services/marketService';
 import { useMarketEvents } from '../contexts/SocketContext';
-import { MARKET_STATES } from '../config/constants';
+import { MARKET_STATES, MARKET_OUTCOMES } from '../config/constants';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { OracleAttestModal } from '../components/modals/OracleAttestModal';
 import { Card } from '../components/common/Card';
@@ -135,11 +135,47 @@ export function OraclePage() {
                 <Link
                   key={m.id}
                   to={`/markets/${m.id}`}
-                  className="flex items-center gap-4 px-[18px] py-3.5 text-sm hover:bg-canvas transition-colors"
+                  className={`flex items-center gap-3.5 border-l-4 px-[18px] py-3.5 text-sm hover:bg-canvas transition-colors ${
+                    m.state === MARKET_STATES.RESOLVED
+                      ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
+                        ? 'border-l-favor'
+                        : 'border-l-against'
+                      : 'border-l-transparent'
+                  }`}
                 >
-                  <span className="flex-1 min-w-0 font-semibold text-ink truncate">{m.title}</span>
+                  <span
+                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-control border font-display text-[15px] font-bold ${
+                      m.state === MARKET_STATES.RESOLVED
+                        ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
+                          ? 'border-favor-border bg-favor-light text-favor'
+                          : 'border-against-border bg-against-light text-against'
+                        : 'border-line bg-surface-subtle text-ink-3'
+                    }`}
+                  >
+                    {m.state === MARKET_STATES.RESOLVED
+                      ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
+                        ? 'Sì'
+                        : 'No'
+                      : '-'}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold text-ink truncate">{m.title}</span>
+                    <span
+                      className={`mt-0.5 block text-[11.5px] font-bold ${
+                        m.state === MARKET_STATES.RESOLVED
+                          ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
+                            ? 'text-favor'
+                            : 'text-against'
+                          : 'text-ink-3'
+                      }`}
+                    >
+                      {m.state === MARKET_STATES.RESOLVED
+                        ? `Esito definitivo: ${m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}`
+                        : 'Mercato annullato'}
+                    </span>
+                  </span>
                   <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
-                  <span className="font-mono text-xs text-ink-3">
+                  <span className="hidden sm:inline font-mono text-xs text-ink-3">
                     {formatDate(m.resolutionDeadline)}
                   </span>
                 </Link>

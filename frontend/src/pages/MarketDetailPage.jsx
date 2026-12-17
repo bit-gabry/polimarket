@@ -4,6 +4,7 @@ import { useWeb3 } from '../contexts/Web3Context';
 import { useMarketDetail } from '../hooks/useMarketDetail';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHeader';
+import { MarketResolvedBanner } from '../components/markets/detail/MarketResolvedBanner';
 import { MarketProbabilityCard } from '../components/markets/detail/MarketProbabilityCard';
 import { MarketStakesTable } from '../components/markets/detail/MarketStakesTable';
 import { MarketAttestationsTab } from '../components/markets/detail/MarketAttestationsTab';
@@ -12,6 +13,7 @@ import { Card } from '../components/common/Card';
 import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth } from '../utils/formatters';
+import { MARKET_STATES } from '../config/constants';
 import { ArrowLeftIcon } from '../components/common/Icons';
 import { computeMarketOdds } from '../domain/market';
 
@@ -73,6 +75,8 @@ export function MarketDetailPage() {
   return (
     <div>
       <MarketDetailHeader market={market} totalEth={totalEth} stakesCount={stakes.length} />
+
+      {market.state === MARKET_STATES.RESOLVED && <MarketResolvedBanner market={market} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-[22px] items-start">
         <div className="space-y-5">
