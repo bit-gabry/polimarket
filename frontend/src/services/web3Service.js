@@ -173,6 +173,18 @@ export const web3Service = {
   },
 
   /**
+   * Records an oracle's vote to cancel the market (2-of-3 quorum required).
+   * @param {string} marketAddress
+   * @param {import('ethers').Signer} signer
+   * @returns {Promise<import('ethers').TransactionReceipt>}
+   */
+  async voteCancel(marketAddress, signer) {
+    const contract = this.getCampusMarketContract(marketAddress, signer);
+    const tx = await contract.voteCancel(await withFreshNonce(signer));
+    return tx.wait();
+  },
+
+  /**
    * Pull payment claim: withdraws user's payout share or cancellation refund.
    * The transaction value is always 0: the amount paid is read from the
    * `PayoutClaimed` event of the receipt (`null` if not found).

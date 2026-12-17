@@ -20,9 +20,9 @@ export function StakeAmountStep({
     <div>
       <div className="flex justify-between items-center text-[13px] font-semibold text-ink-2 mb-2">
         <span>
-          Importo puntata (
+          Bet amount (
           <b className={side === 'yes' ? 'text-favor' : 'text-against'}>
-            {side === 'yes' ? 'Sì' : 'No'}
+            {side === 'yes' ? 'Yes' : 'No'}
           </b>
           )
         </span>
@@ -53,17 +53,17 @@ export function StakeAmountStep({
 
       <div className="border-t border-line pt-2.5 space-y-1 text-[13.5px] text-ink-2 mb-4">
         <div className="flex justify-between">
-          <span>Moltiplicatore attuale</span>
+          <span>Current multiplier</span>
           <b className="font-mono text-ink">{side === 'yes' ? multYes : multNo}</b>
         </div>
         <div className="flex justify-between">
-          <span>Vincita stimata</span>
+          <span>Estimated winnings</span>
           <b className="font-mono text-favor">
             {estPayout > 0 ? `${estPayout.toFixed(3)} ETH` : '-'}
           </b>
         </div>
         <div className="flex justify-between">
-          <span>Profitto netto stimato</span>
+          <span>Estimated net profit</span>
           <b className="font-mono text-ink">
             {netProfit > 0 ? `+${netProfit.toFixed(3)} ETH` : '-'}
           </b>
@@ -72,7 +72,7 @@ export function StakeAmountStep({
 
       <div className="grid grid-cols-[auto_1fr] gap-2.5">
         <Button variant="secondary" icon={ArrowLeftIcon} onClick={onBack}>
-          Indietro
+          Back
         </Button>
         <Button
           variant="accent"
@@ -80,7 +80,7 @@ export function StakeAmountStep({
           disabled={numAmt <= 0}
           onClick={onNext}
         >
-          Rivedi puntata
+          Review bet
         </Button>
       </div>
     </div>

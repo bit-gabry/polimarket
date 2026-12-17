@@ -45,7 +45,7 @@ export function MarketCard({ market, isPreview = false }) {
     <div className="flex flex-col gap-3 p-5 h-full">
       <div className="flex items-center justify-between gap-2 text-[12.5px]">
         <div className="flex items-center gap-1.5 min-w-0">
-          <MarketStateBadge state={state} />
+          <MarketStateBadge state={state} winningOutcome={winningOutcome} />
           <Badge variant="cat">{CAT_LABEL[category] || category}</Badge>
         </div>
         <span className="font-mono text-xs font-bold text-ink bg-surface-subtle px-2.5 py-0.5 rounded-pill flex-none">
@@ -60,18 +60,22 @@ export function MarketCard({ market, isPreview = false }) {
       <div className="text-[13px] font-medium text-ink-2 truncate">
         {metric
           ? `${metric}: ${thresholdLabel || ''}`
-          : `Soglia obiettivo ≥ ${formatBasisPoints(targetThreshold)}`}
+          : `Target threshold ≥ ${formatBasisPoints(targetThreshold)}`}
       </div>
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between text-[13px] font-mono font-bold">
-          <span className="text-favor">{pctYes}% Sì</span>
+          <span className="text-favor">{pctYes}% Yes</span>
           <span className="text-against">{100 - pctYes}% No</span>
         </div>
-        <div className="w-full h-2 rounded-pill bg-against-light border border-against-border overflow-hidden">
+        <div className="flex w-full h-2 rounded-pill border border-line overflow-hidden">
           <div
-            className="h-full bg-favor rounded-pill transition-all duration-500"
+            className="h-full bg-favor transition-all duration-500"
             style={{ width: `${pctYes}%` }}
+          />
+          <div
+            className="h-full bg-against transition-all duration-500"
+            style={{ width: `${100 - pctYes}%` }}
           />
         </div>
       </div>
@@ -94,7 +98,7 @@ export function MarketCard({ market, isPreview = false }) {
               : 'bg-surface-subtle border border-line text-ink-3'
           }`}
         >
-          <span>Sì</span>
+          <span>Yes</span>
           <span className="font-mono">{multYes}</span>
         </button>
         <button

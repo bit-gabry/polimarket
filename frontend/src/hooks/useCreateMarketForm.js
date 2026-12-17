@@ -11,7 +11,7 @@ import { toLocalDateTimeInput } from '../utils/dateUtils';
 import { proposalMetadataHash, validateMarketSchedule, ZERO_BYTES32 } from '../domain/proposal';
 
 // the only payout strategy allow-listed on the MarketFactory
-const DISTRIBUTION_LABEL = 'Parimutuel (proporzionale al pool)';
+const DISTRIBUTION_LABEL = 'Parimutuel (proportional to pool)';
 
 /**
  * State machine and on-chain publication workflow for the 4-step market proposal wizard.
@@ -43,11 +43,11 @@ export function useCreateMarketForm() {
 
   const previewMarket = {
     id: 'preview',
-    title: title.trim() || 'Nuova proposta di prova policy nel Campus Orabona',
+    title: title.trim() || 'New policy trial proposal at Campus Orabona',
     category,
     state: MARKET_STATES.OPEN,
-    metric: metric.trim() || 'Indicatore di utilizzo PoliBa',
-    thresholdLabel: `Soglia ≥ ${thresholdPct || 70}%`,
+    metric: metric.trim() || 'PoliBa usage indicator',
+    thresholdLabel: `Threshold ≥ ${thresholdPct || 70}%`,
     targetThreshold: (Number(thresholdPct) || 70) * 100,
     totalInFavor: '1000000000000000000',
     totalAgainst: '1000000000000000000',
@@ -56,11 +56,11 @@ export function useCreateMarketForm() {
 
   const goToStep = (targetStep, { requireMetric = false } = {}) => {
     if (targetStep > 1 && !title.trim()) {
-      setError('Inserisci prima il titolo della proposta.');
+      setError('Enter the proposal title first.');
       return;
     }
     if (requireMetric && !metric.trim()) {
-      setError('Specifica l’indicatore misurato.');
+      setError('Specify the measured indicator.');
       return;
     }
     setError(null);
@@ -82,7 +82,7 @@ export function useCreateMarketForm() {
     const { deadlineTs, startTs, endTs, resTs } = schedule.timestamps;
 
     if (!signer || !account) {
-      setError('Collega il wallet del rappresentante: la pubblicazione va firmata on-chain.');
+      setError('Connect the representative wallet: publication must be signed on-chain.');
       return;
     }
 
@@ -106,19 +106,19 @@ export function useCreateMarketForm() {
       }));
       // 2. on-chain market, signed by the representative's wallet
       await publishDraft(draft, { signer, account });
-      showToast('Mercato pubblicato on-chain: comparirà nel catalogo tra pochi secondi');
+      showToast('Market published on-chain: it will appear in the catalog in a few seconds');
       navigate('/markets');
     } catch (err) {
-      const reason = formatAppError(err, 'Impossibile pubblicare la proposta.');
+      const reason = formatAppError(err, 'Unable to publish the proposal.');
       if (!draft) {
         setError(reason);
       } else if (publicationSurelyFailed(err)) {
         // no market was created: discard the saved proposal, nothing is kept as a draft
         await marketService.deleteDraft(draft.id).catch(() => {});
-        setError(`Pubblicazione non riuscita: ${reason} La proposta non è stata salvata: puoi riprovare.`);
+        setError(`Publication failed: ${reason} The proposal was not saved: you can try again.`);
       } else {
         setError(
-          `Esito della pubblicazione non confermato (${reason}). Controlla il catalogo tra qualche minuto prima di riprovare.`
+          `Publication outcome not confirmed (${reason}). Check the catalog in a few minutes before trying again.`
         );
       }
     } finally {

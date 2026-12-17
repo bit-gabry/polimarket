@@ -99,7 +99,7 @@ if (!url) {
   beforeEach(async () => {
     logIndex = 0;
     await repo.pool.query(
-      `TRUNCATE users, drafts, markets, market_oracles, stakes, claims, oracle_logs, sync_state
+      `TRUNCATE users, drafts, markets, market_oracles, stakes, claims, oracle_logs, cancel_votes, sync_state
        RESTART IDENTITY CASCADE`,
     );
   });
@@ -246,6 +246,38 @@ if (!url) {
       // an old MarketClosed replayed later must not move the market back
       assert.equal(await repo.closeMarket(MARKET), null);
       assert.equal((await repo.findMarketById(market.id)).state, 'RESOLVED');
+    });
+
+    test('cancel votes are projected once per oracle and exposed to the oracle portal', async function () {
+      await createRepAndDraft();
+      await repo.ingestBlockRange({ stream: STREAM, toBlock: 10, events: [marketCreated(10)] });
+      await repo.ingestBlockRange({
+        stream: STREAM,
+        toBlock: 14,
+        events: [
+          ev('MarketClosed', 11, {}),
+          ev('CancelVoteSubmitted', 12, { oracle: ORACLES[0], voteCount: 1n }),
+          ev('CancelVoteSubmitted', 13, { oracle: ORACLES[1], voteCount: 2n }),
+          ev('MarketCancelled', 14, { reason: 'Oracle quorum' }),
+        ],
+      });
+
+      const market = await repo.findMarketByContractAddress(MARKET);
+      assert.equal(market.state, 'CANCELLED');
+      assert.equal(market.cancelReason, 'Oracle quorum');
+      assert.equal(market.cancelVoteCount, 2);
+
+      // replaying a cancel vote is ignored (one row per oracle and market)
+      const [replay] = await repo.ingestBlockRange({
+        stream: STREAM,
+        toBlock: 14,
+        events: [ev('CancelVoteSubmitted', 12, { oracle: ORACLES[0], voteCount: 1n })],
+      });
+      assert.equal(replay.applied, false);
+      assert.equal((await repo.findMarketByContractAddress(MARKET)).cancelVoteCount, 2);
+
+      assert.equal((await repo.listMarketsForOracle(ORACLES[0]))[0].hasVotedCancel, true);
+      assert.equal((await repo.listMarketsForOracle(ORACLES[2]))[0].hasVotedCancel, false);
     });
 
     test('markets created without a draft are ignored, not failed', async () => {

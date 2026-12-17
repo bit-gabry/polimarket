@@ -10,7 +10,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="font-display font-bold text-primary">PoliMarket</span>
           <span>•</span>
-          <span>Governance Partecipativa</span>
+          <span>Participatory Governance</span>
           <span>•</span>
           <span className="font-mono">SAPD 2026/2027</span>
         </div>
@@ -22,7 +22,7 @@ export function Footer() {
                 isSocketConnected ? 'bg-favor' : 'bg-line-strong'
               }`}
             />
-            <span>{isSocketConnected ? 'Sync Real-Time Attivo' : 'Sync in connessione'}</span>
+            <span>{isSocketConnected ? 'Real-Time Sync Active' : 'Connecting sync'}</span>
           </div>
           <span>•</span>
           <span className="font-mono">Localhost</span>

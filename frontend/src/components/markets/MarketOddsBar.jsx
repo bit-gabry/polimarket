@@ -11,13 +11,17 @@ export function MarketOddsBar({ favorAmount = '0', againstAmount = '0', classNam
   return (
     <div className={`space-y-1.5 ${className}`}>
       <div className="flex justify-between items-baseline font-mono text-[13px] font-bold">
-        <span className="text-favor">{favorPct}% Sì</span>
+        <span className="text-favor">{favorPct}% Yes</span>
         <span className="text-against">{againstPct}% No</span>
       </div>
-      <div className="w-full h-2 rounded-pill bg-against-light border border-against-border overflow-hidden">
+      <div className="flex w-full h-2 rounded-pill border border-line overflow-hidden">
         <div
-          className="h-full bg-favor rounded-pill transition-all duration-500"
+          className="h-full bg-favor transition-all duration-500"
           style={{ width: `${favorPct}%` }}
+        />
+        <div
+          className="h-full bg-against transition-all duration-500"
+          style={{ width: `${againstPct}%` }}
         />
       </div>
     </div>

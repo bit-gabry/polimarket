@@ -30,38 +30,41 @@ export function RepresentativesPage() {
     handleToggle,
   } = useRepresentatives();
 
+  const stats = [
+    { label: 'Representatives', value: toApprove.length + approved.length + withoutWallet.length },
+    { label: 'To approve', value: toApprove.length },
+    { label: 'Enabled', value: approved.length },
+    { label: 'No wallet', value: withoutWallet.length },
+  ];
+
   return (
     <div className="max-w-[1020px] mx-auto">
       <div className="mb-5">
         <Link to="/oracle" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:text-ink mb-2">
-          <ArrowLeftIcon /> Torna alle prove da valutare
+          <ArrowLeftIcon /> Back to trials to evaluate
         </Link>
         <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-          Comitato di Verifica PoliBa
+          PoliBa Verification Committee
         </div>
-        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Rappresentanti</h1>
-        <p className="text-ink-2 text-[14.5px] mt-1">
-          Approva gli account registrati come rappresentanti: il loro wallet viene aggiunto alla whitelist della
-          MarketFactory e potranno creare proposte.
-        </p>
+        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Representatives</h1>
       </div>
 
       {!account && (
-        <Alert variant="warning" title="Wallet non collegato" className="mb-5">
-          Per approvare un rappresentante serve la firma del wallet dell’oracle.{' '}
+        <Alert variant="warning" title="Wallet not connected" className="mb-5">
+          Approving a representative requires the oracle wallet signature.{' '}
           <button type="button" className="font-bold underline" onClick={() => connectWallet()}>
-            Collega il wallet
+            Connect wallet
           </button>
         </Alert>
       )}
       {account && isOracleWallet === false && (
-        <Alert variant="warning" title="Wallet non autorizzato" className="mb-5">
-          Il wallet {formatEthAddress(account)} non fa parte del registro oracle della MarketFactory: la transazione
-          verrebbe rifiutata.
+        <Alert variant="warning" title="Wallet not authorized" className="mb-5">
+          The wallet {formatEthAddress(account)} is not part of the MarketFactory oracle registry: the transaction
+          would be rejected.
         </Alert>
       )}
       {error && (
-        <Alert variant="warning" title="Errore di caricamento" className="mb-5">
+        <Alert variant="warning" title="Loading error" className="mb-5">
           {error}
         </Alert>
       )}
@@ -72,11 +75,24 @@ export function RepresentativesPage() {
         </div>
       ) : (
         <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line border-b-2 rounded-card overflow-hidden mb-7">
+            {stats.map((stat) => (
+              <div key={stat.label} className="bg-surface px-5 py-3.5 flex flex-col gap-0.5">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                  {stat.label}
+                </span>
+                <span className="font-display text-[23px] font-bold tracking-tight text-primary">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
           <RepresentativesSection
-            title="Da approvare"
+            title="To approve"
             items={toApprove}
-            emptyTitle="Nessun rappresentante da approvare"
-            emptyDescription="I nuovi account registrati come rappresentanti compariranno qui."
+            emptyTitle="No representatives to approve"
+            emptyDescription="New accounts registered as representatives will appear here."
             renderAction={(rep) => (
               <Button
                 variant="primary"
@@ -86,18 +102,18 @@ export function RepresentativesPage() {
                 isLoading={pendingId === rep.id}
                 onClick={() => handleToggle(rep, true)}
               >
-                Approva
+                Approve
               </Button>
             )}
           />
 
           <RepresentativesSection
-            title="Abilitati"
+            title="Enabled"
             items={approved}
-            emptyTitle="Nessun rappresentante abilitato"
+            emptyTitle="No enabled representatives"
             renderAction={(rep) => (
               <div className="flex items-center gap-2.5">
-                <Badge variant="success">Abilitato</Badge>
+                <Badge variant="success">Enabled</Badge>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -105,7 +121,7 @@ export function RepresentativesPage() {
                   isLoading={pendingId === rep.id}
                   onClick={() => handleToggle(rep, false)}
                 >
-                  Revoca
+                  Revoke
                 </Button>
               </div>
             )}
@@ -113,11 +129,11 @@ export function RepresentativesPage() {
 
           {withoutWallet.length > 0 && (
             <RepresentativesSection
-              title="Senza wallet collegato"
+              title="No connected wallet"
               items={withoutWallet}
               className=""
               emptyTitle=""
-              renderAction={() => <Badge variant="neutral">In attesa del wallet</Badge>}
+              renderAction={() => <Badge variant="neutral">Waiting for wallet</Badge>}
             />
           )}
         </>

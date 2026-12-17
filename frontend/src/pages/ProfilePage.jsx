@@ -72,21 +72,21 @@ export function ProfilePage() {
 
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
-  const fullName = formatUserDisplayName(user, 'Utente');
+  const fullName = formatUserDisplayName(user, 'User');
   const initials = getUserInitials(user);
   const roleLabel = formatRoleLabel(role);
   const { activePositions, closedPositions } = splitPositionsByStatus(positions);
 
   const handleCopyAddress = () => {
     copy(pairedWallet, {
-      successMessage: 'Indirizzo copiato negli appunti',
-      errorMessage: 'Impossibile copiare l’indirizzo',
+      successMessage: 'Address copied to clipboard',
+      errorMessage: 'Unable to copy the address',
     });
   };
 
   const handleClaim = async (position) => {
     if (!signer) {
-      showToast('Collega il wallet per riscuotere la vincita');
+      showToast('Connect the wallet to claim your winnings');
       return;
     }
     setClaimingId(position.marketId);
@@ -98,15 +98,15 @@ export function ProfilePage() {
         [position.marketId]: { amount: paid, txHash: receipt.hash },
       }));
       const isRefund = position.state === MARKET_STATES.CANCELLED;
-      const what = paid === null ? '' : ` di ${formatWeiToEth(paid, 4)} ETH`;
+      const what = paid === null ? '' : ` of ${formatWeiToEth(paid, 4)} ETH`;
       showToast(
-        `${isRefund ? `Rimborso${what} riscosso` : `Vincita${what} riscossa`}, tx ${formatEthAddress(receipt.hash, 8, 6)}`
+        `${isRefund ? `Refund${what} claimed` : `Winnings${what} claimed`}, tx ${formatEthAddress(receipt.hash, 8, 6)}`
       );
       loadBalance();
       // the claim reaches the read model after a few blocks
       setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
-      showToast(formatAppError(err, 'Errore durante la riscossione.'));
+      showToast(formatAppError(err, 'Error while claiming.'));
     } finally {
       setClaimingId(null);
     }
@@ -115,7 +115,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-[1020px] mx-auto space-y-[18px]">
       <div>
-        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profilo</h1>
+        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profile</h1>
       </div>
 
       <ProfileHeaderCard
@@ -136,25 +136,37 @@ export function ProfilePage() {
       />
 
       <Card>
-        <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
+        <div className="flex gap-1 px-4 border-b border-line overflow-x-auto">
           {[
-            ['active', `Posizioni attive (${activePositions.length})`],
-            ['history', `Storico & Riscossioni (${closedPositions.length})`],
-            ['movements', `Movimenti (${movements.length})`],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setActiveTab(key)}
-              className={`py-3 px-3.5 text-[13.5px] font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${
-                activeTab === key
-                  ? 'text-brand-500 border-brand-500'
-                  : 'text-ink-2 border-transparent hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+            ['active', 'Active positions', activePositions.length],
+            ['history', 'History & Claims', closedPositions.length],
+            ['movements', 'Movements', movements.length],
+          ].map(([key, label, count]) => {
+            const isActive = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`group py-3 px-3.5 text-[13.5px] font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors inline-flex items-center gap-2 ${
+                  isActive
+                    ? 'text-brand-500 border-brand-500'
+                    : 'text-ink-2 border-transparent hover:text-ink'
+                }`}
+              >
+                {label}
+                <span
+                  className={`font-mono text-[11px] font-bold leading-none px-1.5 py-1 rounded-pill border transition-colors ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-500 border-brand-100'
+                      : 'bg-surface-subtle text-ink-3 border-line group-hover:text-ink-2'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === 'active' && <ActivePositionsTable positions={activePositions} />}

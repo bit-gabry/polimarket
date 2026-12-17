@@ -6,31 +6,31 @@ import { useWeb3 } from '../../contexts/Web3Context';
 import { web3Service } from '../../services/web3Service';
 import { formatBasisPoints } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  ShieldIcon,
-} from '../common/Icons';
+import { CheckIcon } from '../common/Icons';
 import { formatAppError } from '../../utils/errorMessages';
+
+function parseMeasuredValue(raw) {
+  const normalized = String(raw ?? '')
+    .trim()
+    .replace(/%/g, '')
+    .replace(',', '.');
+  if (!normalized) return null;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
 
 export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
   const { signer, isConnected } = useWeb3();
-  const [step, setStep] = useState(1);
   const [measuredValue, setMeasuredValue] = useState('');
   const [oracleNote, setOracleNote] = useState('');
-  const [chosenVote, setChosenVote] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [txHash, setTxHash] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
-      setStep(1);
       setMeasuredValue('');
       setOracleNote('');
-      setChosenVote(null);
       setTxHash(null);
       setError(null);
     }
@@ -38,10 +38,17 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
 
   if (!market) return null;
 
+  const targetPercent = Number(market.targetThreshold || 0) / 100;
+  const measuredNumber = parseMeasuredValue(measuredValue);
+  const hasMeasured = measuredNumber !== null;
+  const isAboveThreshold = hasMeasured && measuredNumber >= targetPercent;
+  const chosenVote = hasMeasured ? isAboveThreshold : null;
+  const isDone = txHash !== null;
+
   const handleSignAttestation = async () => {
     if (chosenVote === null) return;
     if (!isConnected || !signer) {
-      setError('Collega il wallet del membro Oracle per firmare l’attestazione.');
+      setError('Connect the Oracle member wallet to sign the attestation.');
       return;
     }
 
@@ -50,183 +57,111 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
     try {
       const receipt = await web3Service.attest(market.contractAddress, signer, chosenVote);
       setTxHash(receipt?.hash || '0x');
-      setStep(3);
       if (onAttested) onAttested();
     } catch (err) {
-      setError(formatAppError(err, 'Errore durante la firma dell’attestazione.'));
+      setError(formatAppError(err, 'Error while signing the attestation.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="lg"
-      title={
-        step === 1
-          ? 'Fase 1: rilevazione dato'
-          : step === 2
-          ? 'Fase 2: giudizio soglia'
-          : 'Attestazione registrata'
-      }
-      subtitle={market.title}
-    >
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {[
-          [1, '1. Rilevazione dato'],
-          [2, '2. Giudizio soglia'],
-          [3, '3. Firma attestazione'],
-        ].map(([n, label]) => (
-          <div
-            key={n}
-            className={`py-2 px-2 rounded-control border text-xs font-semibold text-center ${
-              step === n
-                ? 'border-brand-500 bg-brand-50 text-brand-500'
-                : step > n
-                ? 'border-favor-border bg-favor-light text-favor'
-                : 'border-line bg-canvas text-ink-3'
-            }`}
-          >
-            {label}
-          </div>
-        ))}
-      </div>
-
+    <Modal isOpen={isOpen} onClose={onClose} size="md" title="Outcome evaluation" subtitle={market.title}>
       {error && (
         <Alert variant="error" className="mb-4">
           {error}
         </Alert>
       )}
 
-      {step === 1 && (
+      {isDone ? (
+        <div className="space-y-4 py-2 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-favor-border bg-favor-light text-favor">
+            <CheckIcon className="w-5 h-5" />
+          </div>
+          <p className="text-[13.5px] text-ink-2">
+            Attestation <b>{chosenVote ? 'Yes' : 'No'}</b> recorded on-chain.
+            <br />
+            <span className="font-mono text-xs text-ink-3">{txHash.slice(0, 22)}…</span>
+          </p>
+          <Button variant="primary" className="w-full" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      ) : (
         <div className="space-y-4">
-          <div className="border border-line rounded-control bg-canvas px-4 divide-y divide-line text-[13.5px]">
-            <div className="flex justify-between py-2.5 text-ink-2">
-              <span>Soglia obiettivo</span>
-              <b className="font-mono text-ink">≥ {formatBasisPoints(market.targetThreshold)}</b>
-            </div>
-            <div className="flex justify-between py-2.5 text-ink-2">
-              <span>Periodo prova</span>
-              <b className="text-ink">
-                {formatDate(market.trialStart)} → {formatDate(market.trialEnd)}
-              </b>
-            </div>
-            <div className="flex justify-between py-2.5 text-ink-2">
-              <span>Scadenza verifica</span>
-              <b className="text-ink">{formatDate(market.resolutionDeadline)}</b>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
+            <span>
+              Target threshold <b className="font-mono text-ink-2">≥ {formatBasisPoints(market.targetThreshold)}</b>
+            </span>
+            <span>
+              Deadline <b className="text-ink-2">{formatDate(market.resolutionDeadline)}</b>
+            </span>
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
-              Valore ufficiale misurato
+            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
+              Measured value
             </label>
             <input
               type="text"
               value={measuredValue}
               onChange={(e) => setMeasuredValue(e.target.value)}
-              placeholder="es. 76%"
-              className="w-full h-[43px] px-3.5 font-mono text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+              placeholder="e.g. 76%"
+              className="w-full h-[42px] px-3.5 font-mono text-[14.5px] bg-canvas border border-line rounded-control text-ink focus:border-brand-500 focus:bg-surface focus:outline-none transition-colors"
             />
+          </div>
+
+          <div className="space-y-1.5 select-none">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div
+                className={`flex h-[42px] items-center justify-center rounded-control border text-[13px] font-bold transition-all duration-200 ${
+                  isAboveThreshold
+                    ? 'border-favor bg-favor text-surface'
+                    : 'border-line bg-canvas text-ink-3 opacity-55'
+                }`}
+              >
+                Above threshold · Yes
+              </div>
+              <div
+                className={`flex h-[42px] items-center justify-center rounded-control border text-[13px] font-bold transition-all duration-200 ${
+                  hasMeasured && !isAboveThreshold
+                    ? 'border-against bg-against text-surface'
+                    : 'border-line bg-canvas text-ink-3 opacity-55'
+                }`}
+              >
+                Below threshold · No
+              </div>
+            </div>
+            <p className="text-[11.5px] text-ink-3">
+              {!hasMeasured
+                ? 'Enter the measured value to determine the verdict.'
+                : isAboveThreshold
+                ? 'The value is above the target threshold.'
+                : 'The value is below the target threshold.'}
+            </p>
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
-              Riferimento verbale / fonte (opzionale)
+            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
+              Notes
             </label>
-            <input
-              type="text"
+            <textarea
               value={oracleNote}
               onChange={(e) => setOracleNote(e.target.value)}
-              placeholder="es. Report rilevazione presenze Campus Orabona"
-              className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
+              rows={5}
+              placeholder="Write your notes…"
+              className="w-full min-h-[124px] resize-y px-3.5 py-3 text-[13.5px] leading-relaxed bg-canvas border border-line rounded-control text-ink placeholder:text-ink-3 focus:border-brand-500 focus:bg-surface focus:outline-none transition-colors"
             />
           </div>
 
-          <Button variant="primary" className="w-full" icon={ArrowRightIcon} onClick={() => setStep(2)}>
-            Continua
-          </Button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="space-y-4">
-          <div className="border border-line rounded-control bg-canvas px-4 divide-y divide-line text-[13.5px]">
-            <div className="flex justify-between py-2.5 text-ink-2">
-              <span>Dato rilevato</span>
-              <b className="font-mono text-ink">{measuredValue || 'Conforme a verbale PoliBa'}</b>
-            </div>
-            {oracleNote && (
-              <div className="flex justify-between py-2.5 text-ink-2">
-                <span>Riferimento</span>
-                <b className="text-ink">{oracleNote}</b>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setChosenVote(true)}
-              className={`inline-flex items-center justify-center gap-2 h-11 rounded-control font-bold text-sm border border-b-2 transition-colors ${
-                chosenVote === true
-                  ? 'bg-favor border-favor text-surface'
-                  : 'bg-favor-light border-favor-border text-favor hover:bg-favor hover:text-surface'
-              }`}
-            >
-              <CheckCircleIcon className="w-4 h-4" />
-              Sopra soglia: Sì
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setChosenVote(false)}
-              className={`inline-flex items-center justify-center gap-2 h-11 rounded-control font-bold text-sm border border-b-2 transition-colors ${
-                chosenVote === false
-                  ? 'bg-against border-against text-surface'
-                  : 'bg-against-light border-against-border text-against hover:bg-against hover:text-surface'
-              }`}
-            >
-              <CheckCircleIcon className="w-4 h-4" />
-              Sotto soglia: No
-            </button>
-          </div>
-
-          <div className="grid grid-cols-[auto_1fr] gap-2.5 pt-1">
-            <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(1)}>
-              Indietro
-            </Button>
-            <Button
-              variant="accent"
-              icon={ShieldIcon}
-              disabled={chosenVote === null}
-              isLoading={isSubmitting}
-              onClick={handleSignAttestation}
-            >
-              Firma attestazione
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="text-center space-y-4 py-2">
-          <div className="w-12 h-12 rounded-full bg-favor-light border-2 border-favor text-favor flex items-center justify-center mx-auto">
-            <CheckIcon className="w-6 h-6" />
-          </div>
-          <p className="text-sm text-ink-2">
-            Valutazione <b>{chosenVote ? 'Sopra soglia (Sì)' : 'Sotto soglia (No)'}</b> registrata on-chain.
-            {txHash && (
-              <>
-                <br />
-                <span className="font-mono text-xs">{txHash.slice(0, 16)}…</span>
-              </>
-            )}
-          </p>
-          <Button variant="primary" className="w-full" onClick={onClose}>
-            Chiudi
+          <Button
+            variant="primary"
+            className="w-full"
+            disabled={!hasMeasured}
+            isLoading={isSubmitting}
+            onClick={handleSignAttestation}
+          >
+            Sign attestation
           </Button>
         </div>
       )}

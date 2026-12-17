@@ -48,7 +48,7 @@ describe('formatters', () => {
   it('formats title-case names, role labels, display names, and initials consistently', () => {
     assert.equal(formatTitleCase('  giulia   MARIA '), 'Giulia Maria');
     assert.equal(formatRoleLabel('ORACLE_ADMIN'), 'ORACLE');
-    assert.equal(formatRoleLabel('REPRESENTATIVE'), 'RAPPRESENTANTE');
+    assert.equal(formatRoleLabel('REPRESENTATIVE'), 'REPRESENTATIVE');
     assert.equal(formatRoleLabel('STUDENT'), 'STUDENT');
     assert.equal(formatRoleLabel('CUSTOM'), 'CUSTOM');
 
@@ -57,7 +57,7 @@ describe('formatters', () => {
     assert.equal(getUserInitials(user), 'GL');
 
     assert.equal(formatUserDisplayName({ email: 'mario.rossi@poliba.it' }), 'mario.rossi');
-    assert.equal(formatUserDisplayName(null, 'Profilo'), 'Profilo');
+    assert.equal(formatUserDisplayName(null, 'Profile'), 'Profile');
     assert.equal(getUserInitials({ email: 'mario.rossi@poliba.it' }), 'M');
     assert.equal(getUserInitials(null), 'U');
   });

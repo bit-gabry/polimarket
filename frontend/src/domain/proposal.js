@@ -40,15 +40,15 @@ export function validateMarketSchedule(
   const resTs = new Date(resolutionDeadline).getTime();
 
   if ([deadlineTs, startTs, endTs, resTs].some(Number.isNaN)) {
-    return { valid: false, error: 'Compila data e ora di tutte le scadenze.' };
+    return { valid: false, error: 'Fill in the date and time for all deadlines.' };
   }
   if (deadlineTs <= now) {
-    return { valid: false, error: 'La chiusura delle puntate deve essere nel futuro.' };
+    return { valid: false, error: 'The betting deadline must be in the future.' };
   }
   if (deadlineTs > startTs || startTs >= endTs || endTs >= resTs) {
     return {
       valid: false,
-      error: 'Verifica la sequenza temporale: chiusura ≤ inizio prova < fine prova < scadenza esito.',
+      error: 'Check the timeline: deadline ≤ trial start < trial end < resolution deadline.',
     };
   }
 

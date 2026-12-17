@@ -31,7 +31,7 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md',
           <button
             type="button"
             onClick={onClose}
-            aria-label="Chiudi"
+            aria-label="Close"
             className="absolute top-[18px] right-[18px] w-8 h-8 flex items-center justify-center rounded-control border border-line border-b-2 bg-canvas text-ink-2 hover:bg-surface-subtle hover:border-line-strong hover:text-ink transition-colors"
           >
             ✕

@@ -4,7 +4,7 @@ import { formatEther } from 'ethers';
 
 export const ROLE_LABELS = {
   ORACLE_ADMIN: 'ORACLE',
-  REPRESENTATIVE: 'RAPPRESENTANTE',
+  REPRESENTATIVE: 'REPRESENTATIVE',
   STUDENT: 'STUDENT',
 };
 
@@ -34,10 +34,10 @@ export function formatRoleLabel(role) {
 /**
  * Formats a user's display name (`First Last`, falling back to email local-part or `fallback`).
  * @param {{ firstName?: string, lastName?: string, email?: string } | null | undefined} user
- * @param {string} [fallback='Utente']
+ * @param {string} [fallback='User']
  * @returns {string}
  */
-export function formatUserDisplayName(user, fallback = 'Utente') {
+export function formatUserDisplayName(user, fallback = 'User') {
   const first = formatTitleCase(user?.firstName);
   const last = formatTitleCase(user?.lastName);
   return [first, last].filter(Boolean).join(' ') || user?.email?.split('@')[0] || fallback;

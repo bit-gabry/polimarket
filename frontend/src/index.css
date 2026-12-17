@@ -31,6 +31,11 @@
     min-height: 100vh;
     color: var(--text);
     background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, rgba(19, 37, 68, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(19, 37, 68, 0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -119,15 +124,6 @@
 @keyframes authFloatThree {
   0%, 100% { transform: translate3d(0, 8%, 0) scale(0.95); }
   50% { transform: translate3d(-5%, -8%, 0) scale(1.1); }
-}
-
-.auth-bg {
-  background-image:
-    linear-gradient(to right, rgba(19, 37, 68, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(19, 37, 68, 0.04) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(circle at center, #000 35%, transparent 78%);
-  -webkit-mask-image: radial-gradient(circle at center, #000 35%, transparent 78%);
 }
 
 .auth-orb {

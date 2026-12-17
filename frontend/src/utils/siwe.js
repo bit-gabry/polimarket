@@ -13,7 +13,7 @@ export function toChecksumAddress(account) {
   try {
     return getAddress(account);
   } catch {
-    throw new Error('Indirizzo del wallet non valido.');
+    throw new Error('Invalid wallet address.');
   }
 }
 

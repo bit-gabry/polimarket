@@ -4,16 +4,17 @@ import { MarketStateBadge } from '../markets/MarketStateBadge';
 import { Badge } from '../common/Badge';
 import { formatWeiToEth } from '../../utils/formatters';
 import { positionSummary } from '../../domain/portfolio';
+import { ProfileEmptyState } from './ProfileEmptyState';
+import { LayersIcon } from '../common/Icons';
 
 export function ActivePositionsTable({ positions }) {
   if (positions.length === 0) {
     return (
-      <div className="py-12 px-5 text-center">
-        <div className="font-bold text-primary">Nessuna posizione attiva</div>
-        <p className="text-xs text-ink-3 mt-1">
-          Le tue posizioni attive compariranno qui.
-        </p>
-      </div>
+      <ProfileEmptyState
+        icon={LayersIcon}
+        title="No active positions"
+        description="Your active positions will appear here."
+      />
     );
   }
 
@@ -22,10 +23,10 @@ export function ActivePositionsTable({ positions }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-            <th className="text-left py-2.5 px-[18px]">Mercato</th>
-            <th className="text-left py-2.5 px-[18px]">Stato</th>
-            <th className="text-left py-2.5 px-[18px]">Lato</th>
-            <th className="text-right py-2.5 px-[18px]">Puntata</th>
+            <th className="text-left py-2.5 px-[18px]">Market</th>
+            <th className="text-left py-2.5 px-[18px]">Status</th>
+            <th className="text-left py-2.5 px-[18px]">Side</th>
+            <th className="text-right py-2.5 px-[18px]">Stake</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line text-[13.5px]">

@@ -21,13 +21,13 @@ export const CATEGORIES = [
 ];
 
 export const CAT_LABEL = {
-  tutti: 'Tutte',
-  studio: 'Studio',
-  mensa: 'Mensa',
-  trasporti: 'Trasporti',
-  residenze: 'Residenze',
-  biblioteca: 'Biblioteca',
-  eventi: 'Eventi',
+  tutti: 'All',
+  studio: 'Study',
+  mensa: 'Canteen',
+  trasporti: 'Transport',
+  residenze: 'Housing',
+  biblioteca: 'Library',
+  eventi: 'Events',
 };
 
 export const DEPARTMENTS = ['DEI', 'DMMM', 'DIF', 'DICATECH', 'ARCOD'];

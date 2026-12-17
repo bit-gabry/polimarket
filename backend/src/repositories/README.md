@@ -70,7 +70,8 @@ for (const { name, marketId, applied: changed } of applied) { /* ... */ }
 ```
 
 - Supported events: `MarketCreated`, `StakePlaced`, `MarketClosed`,
-  `AttestSubmitted`, `MarketResolved`, `MarketCancelled`, `PayoutClaimed`.
+  `AttestSubmitted`, `CancelVoteSubmitted`, `MarketResolved`, `MarketCancelled`,
+  `PayoutClaimed`.
 - Replaying a range is harmless: duplicates return `applied: false`.
 - State changes only move forward (`OPEN → PENDING → RESOLVED/CANCELLED`).
 - A market created on-chain without a matching draft is ignored

@@ -3,9 +3,9 @@ import { Link, Outlet } from 'react-router-dom';
 
 export function AuthLayout() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
-      {/* Simple animated background: two soft brand orbs and a light grid. */}
-      <div className="auth-bg pointer-events-none absolute inset-0" aria-hidden="true">
+    <div className="relative min-h-screen overflow-hidden text-ink">
+      {/* Simple animated background: soft brand orbs over the global app grid. */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <span className="auth-orb auth-orb-brand" />
         <span className="auth-orb auth-orb-favor" />
         <span className="auth-orb auth-orb-accent" />

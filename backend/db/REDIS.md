@@ -70,6 +70,7 @@ Every message is a JSON envelope:
 | `stake:confirmed` | `StakePlaced` | `userAddress`, `outcome`, `amount` |
 | `odds:updated` | after each ingested stake | the fields of `market:{id}:odds` |
 | `oracle:attested` | `AttestSubmitted` | `oracleAddress`, `isAboveThreshold`, `attestationCount` |
+| `oracle:cancelVoted` | `CancelVoteSubmitted` | `oracleAddress`, `cancelVoteCount` |
 | `market:stateChanged` | `MarketCreated`, `MarketClosed`, `MarketResolved`, `MarketCancelled` | `state`, `winningOutcome` (if RESOLVED), `cancelReason` (if CANCELLED) |
 
 - `type` is also the Socket.io event name: each gateway forwards `data` to the

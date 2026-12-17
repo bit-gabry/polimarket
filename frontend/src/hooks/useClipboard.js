@@ -17,8 +17,8 @@ export function useClipboard(feedbackMs = 1800) {
     async (
       text,
       {
-        successMessage = 'Copiato negli appunti',
-        errorMessage = 'Impossibile copiare negli appunti',
+        successMessage = 'Copied to clipboard',
+        errorMessage = 'Unable to copy to clipboard',
       } = {}
     ) => {
       if (!text) return false;

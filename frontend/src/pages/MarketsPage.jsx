@@ -20,6 +20,9 @@ export function MarketsPage() {
     setActiveCat,
     activeStatus,
     setActiveStatus,
+    onlyStaked,
+    setOnlyStaked,
+    stakedCount,
     sortBy,
     setSortBy,
     isLoading,
@@ -37,14 +40,11 @@ export function MarketsPage() {
       <section>
         <div className="mb-5">
           <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-            Osservatorio Policy
+            Policy Observatory
           </div>
           <h1 className="font-display text-[30px] font-bold tracking-tight leading-tight text-primary">
-            Mercati di Ateneo
+            University Markets
           </h1>
-          <p className="text-ink-2 text-[14.5px] mt-1">
-            Esiti delle sperimentazioni attive nei dipartimenti DEI, DMMM, DICATECh, ArCoD e nei servizi ADISU
-          </p>
         </div>
 
         <MarketsStatsBar
@@ -60,11 +60,14 @@ export function MarketsPage() {
           onSelectStatus={setActiveStatus}
           sortBy={sortBy}
           onChangeSort={setSortBy}
+          onlyStaked={onlyStaked}
+          onToggleStaked={() => setOnlyStaked((value) => !value)}
+          stakedCount={stakedCount}
         />
 
         {error && (
-          <Alert variant="warning" title="Connessione backend non attiva" className="mb-5">
-            {error} I mercati verranno caricati automaticamente appena le API saranno disponibili.
+          <Alert variant="warning" title="Backend connection inactive" className="mb-5">
+            {error} Markets will load automatically as soon as the APIs are available.
           </Alert>
         )}
 
@@ -81,12 +84,14 @@ export function MarketsPage() {
         ) : (
           <div className="py-14 px-5 text-center text-ink-3 bg-surface border border-line border-b-2 rounded-card">
             <b className="block font-display text-[17px] text-primary mb-1">
-              Nessun mercato disponibile
+              No markets available
             </b>
             <span>
               {markets.length === 0
-                ? 'Non ci sono ancora proposte attive o il backend non è collegato.'
-                : 'Prova a modificare i filtri o i termini di ricerca.'}
+                ? 'There are no active proposals yet or the backend is not connected.'
+                : onlyStaked && stakedCount === 0
+                ? 'You have not placed any bets on any market yet.'
+                : 'Try changing the filters or search terms.'}
             </span>
           </div>
         )}

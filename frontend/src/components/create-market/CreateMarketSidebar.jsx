@@ -1,35 +1,42 @@
 import React from 'react';
 import { MarketCard } from '../markets/MarketCard';
 import { Card } from '../common/Card';
+import { ShieldIcon } from '../common/Icons';
 
 export function CreateMarketSidebar({ previewMarket, distribution }) {
   return (
     <div className="sticky top-[136px] space-y-4">
       <div>
         <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-500 mb-2">
-          Anteprima Card Live
+          Card Preview
         </div>
         <MarketCard market={previewMarket} isPreview />
       </div>
 
       <Card className="p-[18px]">
-        <h3 className="font-display text-[16.5px] font-bold text-primary mb-2.5">
-          Parametri rete
-        </h3>
+        <div className="flex items-center gap-2.5 mb-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-primary border border-primary-border flex-none">
+            <ShieldIcon className="w-4 h-4" />
+          </span>
+          <h3 className="font-display text-[16.5px] font-bold text-primary">Network parameters</h3>
+        </div>
         <div className="divide-y divide-line text-[13px]">
           <div className="flex justify-between py-2 text-ink-2">
-            <span>Verifica esito</span>
-            <b className="text-ink">Comitato PoliBa</b>
+            <span>Outcome verification</span>
+            <b className="text-ink">PoliBa Committee</b>
           </div>
           <div className="flex justify-between py-2 text-ink-2">
             <span>Quorum</span>
-            <b className="text-ink">2 su 3</b>
+            <b className="text-ink">2 of 3</b>
           </div>
           <div className="flex justify-between py-2 text-ink-2">
-            <span>Strategia</span>
+            <span>Strategy</span>
             <b className="text-ink">{distribution}</b>
           </div>
         </div>
+        <p className="text-xs text-ink-3 mt-2 pt-2.5 border-t border-line">
+          Parameters are saved in the market metadata upon publication.
+        </p>
       </Card>
     </div>
   );

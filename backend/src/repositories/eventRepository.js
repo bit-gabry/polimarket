@@ -53,6 +53,22 @@ export async function insertAttestation(log, db = pool) {
 }
 
 /**
+ * CancelVoteSubmitted(oracle, voteCount)
+ * @param {LogRef & { oracle: string, voteCount: number|bigint }} log
+ * @returns {Promise<number | null>}
+ */
+export async function insertCancelVote(log, db = pool) {
+  const { rows } = await db.query(
+    `INSERT INTO cancel_votes (market_id, oracle_address, tx_hash, log_index, block_number, block_time)
+     SELECT m.id, $2, $3, $4, $5, $6 FROM markets m WHERE m.contract_address = $1
+     ON CONFLICT DO NOTHING
+     RETURNING market_id`,
+    [toAddress(log.contractAddress), toAddress(log.oracle), ...logValues(log)],
+  );
+  return rows[0]?.market_id ?? null;
+}
+
+/**
  * PayoutClaimed(user, amount)
  * @param {LogRef & { user: string, amount: bigint|string }} log
  * @returns {Promise<number | null>}

@@ -5,14 +5,17 @@ import { Badge } from '../common/Badge';
 import { TxHash } from '../common/TxHash';
 import { formatWeiToEth } from '../../utils/formatters';
 import { formatDate } from '../../utils/dateUtils';
+import { ProfileEmptyState } from './ProfileEmptyState';
+import { TrendingUpIcon } from '../common/Icons';
 
 export function MovementsTable({ movements }) {
   if (movements.length === 0) {
     return (
-      <div className="py-12 px-5 text-center">
-        <div className="font-bold text-primary">Nessun movimento</div>
-        <p className="text-xs text-ink-3 mt-1">Le tue puntate e riscossioni compariranno qui.</p>
-      </div>
+      <ProfileEmptyState
+        icon={TrendingUpIcon}
+        title="No movements"
+        description="Your bets and claims will appear here."
+      />
     );
   }
 
@@ -21,10 +24,10 @@ export function MovementsTable({ movements }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-            <th className="text-left py-2.5 px-[18px]">Data</th>
-            <th className="text-left py-2.5 px-[18px]">Tipo</th>
-            <th className="text-left py-2.5 px-[18px]">Mercato</th>
-            <th className="text-right py-2.5 px-[18px]">Importo</th>
+            <th className="text-left py-2.5 px-[18px]">Date</th>
+            <th className="text-left py-2.5 px-[18px]">Type</th>
+            <th className="text-left py-2.5 px-[18px]">Market</th>
+            <th className="text-right py-2.5 px-[18px]">Amount</th>
             <th className="text-left py-2.5 px-[18px]">Tx</th>
           </tr>
         </thead>
@@ -32,10 +35,10 @@ export function MovementsTable({ movements }) {
           {movements.map((m) => {
             const isStake = m.type === 'STAKE';
             const label = isStake
-              ? `Puntata ${m.outcome === 'IN_FAVOR' ? 'Sì' : 'No'}`
+              ? `Bet ${m.outcome === 'IN_FAVOR' ? 'Yes' : 'No'}`
               : m.marketState === MARKET_STATES.CANCELLED
-              ? 'Rimborso'
-              : 'Vincita';
+              ? 'Refund'
+              : 'Winnings';
             const variant = isStake ? (m.outcome === 'IN_FAVOR' ? 'open' : 'resolved-no') : 'cat';
             return (
               <tr key={`${m.type}-${m.txHash}`} className="hover:bg-canvas">

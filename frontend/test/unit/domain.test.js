@@ -14,6 +14,8 @@ import {
   estimateStakePayout,
   filterAndSortMarkets,
   computeCatalogStats,
+  resolveMarketStateBadge,
+  resolveUserMarketPosition,
 } from '../../src/domain/market.js';
 import { proposalMetadataHash, validateMarketSchedule } from '../../src/domain/proposal.js';
 import { buildProbabilityHistory } from '../../src/utils/marketHistory.js';
@@ -28,7 +30,7 @@ describe('portfolio domain helpers', () => {
   it('summarizes single-sided and mixed positions', () => {
     assert.deepEqual(
       positionSummary({ stakedInFavor: '100', stakedAgainst: '0' }),
-      { side: 'yes', amount: '100', label: 'Sì', variant: 'open' }
+      { side: 'yes', amount: '100', label: 'Yes', variant: 'open' }
     );
     assert.deepEqual(
       positionSummary({ stakedInFavor: '0', stakedAgainst: '250' }),
@@ -36,7 +38,7 @@ describe('portfolio domain helpers', () => {
     );
     assert.deepEqual(
       positionSummary({ stakedInFavor: '100', stakedAgainst: '250' }),
-      { side: 'both', amount: '350', label: 'Misto', variant: 'cat' }
+      { side: 'both', amount: '350', label: 'Mixed', variant: 'cat' }
     );
   });
 
@@ -112,6 +114,120 @@ describe('portfolio domain helpers', () => {
 });
 
 describe('market domain helpers', () => {
+  it('shows the winning outcome in resolved badges', () => {
+    assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.OPEN), {
+      label: 'Open',
+      variant: 'open',
+    });
+    assert.deepEqual(
+      resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.IN_FAVOR),
+      { label: 'Resolved (Yes)', variant: 'resolved' }
+    );
+    assert.deepEqual(
+      resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.AGAINST),
+      { label: 'Resolved (No)', variant: 'resolved-no' }
+    );
+    assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.RESOLVED), {
+      label: 'Resolved',
+      variant: 'resolved',
+    });
+  });
+
+  it('computes a user position, loss and claimable payout on a resolved market', () => {
+    const wallet = '0xAbC';
+    const market = {
+      state: MARKET_STATES.RESOLVED,
+      winningOutcome: MARKET_OUTCOMES.AGAINST,
+      totalInFavor: '3000000000000000000',
+      totalAgainst: '1000000000000000000',
+      totalPool: '4000000000000000000',
+    };
+    const stakes = [
+      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.IN_FAVOR, amount: '1000000000000000000', txHash: '0xtx1', blockTime: '2026-12-17T08:30:00Z' },
+      { userAddress: '0xabc', outcome: MARKET_OUTCOMES.AGAINST, amount: '500000000000000000', txHash: '0xtx2', blockTime: '2026-12-17T08:31:00Z' },
+      { userAddress: '0xdef', outcome: MARKET_OUTCOMES.AGAINST, amount: '500000000000000000' },
+    ];
+
+    const position = resolveUserMarketPosition(market, stakes, wallet);
+    assert.equal(position.hasStake, true);
+    assert.equal(position.total, '1500000000000000000');
+    assert.equal(position.stakedInFavor, '1000000000000000000');
+    assert.equal(position.stakedAgainst, '500000000000000000');
+    assert.deepEqual(position.userStakes, [
+      {
+        outcome: MARKET_OUTCOMES.IN_FAVOR,
+        amount: '1000000000000000000',
+        txHash: '0xtx1',
+        blockTime: '2026-12-17T08:30:00Z',
+      },
+      {
+        outcome: MARKET_OUTCOMES.AGAINST,
+        amount: '500000000000000000',
+        txHash: '0xtx2',
+        blockTime: '2026-12-17T08:31:00Z',
+      },
+    ]);
+    assert.equal(position.losingStake, '1000000000000000000');
+    assert.equal(position.hasWinningStake, true);
+    assert.equal(position.expectedPayout, '2000000000000000000');
+    assert.equal(position.claimableAmount, '2000000000000000000');
+    assert.equal(position.isResolved, true);
+    assert.equal(position.isCancelled, false);
+  });
+
+  it('reports a losing position with no claimable amount', () => {
+    const position = resolveUserMarketPosition(
+      {
+        state: MARKET_STATES.RESOLVED,
+        winningOutcome: MARKET_OUTCOMES.IN_FAVOR,
+        totalInFavor: '2000000000000000000',
+        totalAgainst: '1000000000000000000',
+        totalPool: '3000000000000000000',
+      },
+      [{ userAddress: '0xabc', outcome: MARKET_OUTCOMES.AGAINST, amount: '1000000000000000000' }],
+      '0xABC'
+    );
+    assert.equal(position.hasStake, true);
+    assert.equal(position.losingStake, '1000000000000000000');
+    assert.equal(position.hasWinningStake, false);
+    assert.equal(position.expectedPayout, '0');
+    assert.equal(position.claimableAmount, '0');
+  });
+
+  it('refunds the full stake on a cancelled market', () => {
+    const position = resolveUserMarketPosition(
+      {
+        state: MARKET_STATES.CANCELLED,
+        winningOutcome: null,
+        totalInFavor: '100',
+        totalAgainst: '250',
+        totalPool: '350',
+      },
+      [
+        { userAddress: '0xabc', outcome: MARKET_OUTCOMES.IN_FAVOR, amount: '100' },
+        { userAddress: '0xabc', outcome: MARKET_OUTCOMES.AGAINST, amount: '250' },
+      ],
+      '0xabc'
+    );
+    assert.equal(position.total, '350');
+    assert.equal(position.claimableAmount, '350');
+    assert.equal(position.hasWinningStake, false);
+    assert.equal(position.isCancelled, true);
+  });
+
+  it('ignores stakes from other wallets and handles empty input', () => {
+    const position = resolveUserMarketPosition(
+      { state: MARKET_STATES.RESOLVED, winningOutcome: MARKET_OUTCOMES.IN_FAVOR },
+      [{ userAddress: '0xdef', outcome: MARKET_OUTCOMES.IN_FAVOR, amount: '100' }],
+      '0xabc'
+    );
+    assert.equal(position.hasStake, false);
+    assert.equal(position.total, '0');
+    assert.deepEqual(position.userStakes, []);
+    assert.equal(position.expectedPayout, '0');
+    assert.equal(resolveUserMarketPosition(null, null, '').hasStake, false);
+  });
+
   it('computes odds and payout estimates accurately', () => {
     const empty = computeMarketOdds({ totalInFavor: '0', totalAgainst: '0', totalPool: '0' });
     assert.equal(empty.pctYes, 50);

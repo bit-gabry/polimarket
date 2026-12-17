@@ -29,17 +29,17 @@ export function StakeConfirmStep({
         <div className="w-12 h-12 rounded-full bg-favor-light border-2 border-favor text-favor flex items-center justify-center mx-auto">
           <CheckIcon className="w-6 h-6" />
         </div>
-        <div className="font-display text-lg font-bold text-primary">Puntata registrata</div>
+        <div className="font-display text-lg font-bold text-primary">Bet placed</div>
         <p className="text-xs text-ink-3">
-          <b className="font-mono text-ink">{numAmt.toFixed(3)} ETH</b> su{' '}
+          <b className="font-mono text-ink">{numAmt.toFixed(3)} ETH</b> on{' '}
           <b className={side === 'yes' ? 'text-favor' : 'text-against'}>
-            {side === 'yes' ? 'Sì' : 'No'}
+            {side === 'yes' ? 'Yes' : 'No'}
           </b>
           <br />
           Tx: <span className="font-mono">{confirmedTx.slice(0, 16)}…</span>
         </p>
         <Button variant="primary" className="w-full" onClick={onReset}>
-          Nuova puntata
+          New bet
         </Button>
       </div>
     );
@@ -49,21 +49,21 @@ export function StakeConfirmStep({
     <div>
       <div className="border border-line rounded-control bg-canvas px-3.5 divide-y divide-line mb-4 text-[13.5px]">
         <div className="flex justify-between py-2.5 text-ink-2">
-          <span>Esito scelto</span>
+          <span>Chosen outcome</span>
           <b className={side === 'yes' ? 'text-favor' : 'text-against'}>
-            {side === 'yes' ? 'Sì, a favore' : 'No, contro'}
+            {side === 'yes' ? 'Yes, in favor' : 'No, against'}
           </b>
         </div>
         <div className="flex justify-between py-2.5 text-ink-2">
-          <span>Importo</span>
+          <span>Amount</span>
           <b className="font-mono text-ink">{numAmt.toFixed(3)} ETH</b>
         </div>
         <div className="flex justify-between py-2.5 text-ink-2">
-          <span>Vincita stimata</span>
+          <span>Estimated winnings</span>
           <b className="font-mono text-favor">{estPayout.toFixed(3)} ETH</b>
         </div>
         <div className="flex justify-between py-2.5 text-ink-2">
-          <span>Rete</span>
+          <span>Network</span>
           <b className="text-ink">Localhost</b>
         </div>
       </div>
@@ -72,45 +72,45 @@ export function StakeConfirmStep({
         <div className="space-y-2.5">
           <Alert variant="warning">
             {!isAuthenticated
-              ? 'Accedi al tuo account per puntare.'
-              : 'Associa un wallet al tuo account per puntare.'}
+              ? 'Sign in to your account to place bets.'
+              : 'Link a wallet to your account to place bets.'}
           </Alert>
           <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={onBack}>
-            Indietro
+            Back
           </Button>
         </div>
       ) : !isConnected ? (
         <div className="space-y-2.5">
           <Button variant="primary" className="w-full" icon={WalletIcon} onClick={onConnectWallet}>
-            Collega Wallet per firmare
+            Connect Wallet to sign
           </Button>
           <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={onBack}>
-            Indietro
+            Back
           </Button>
         </div>
       ) : !isCorrectNetwork ? (
         <div className="space-y-2.5">
           <Button variant="danger" className="w-full" onClick={onSwitchNetwork}>
-            Cambia Rete Wallet
+            Switch Wallet Network
           </Button>
           <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={onBack}>
-            Indietro
+            Back
           </Button>
         </div>
       ) : !isPairedWallet ? (
         <div className="space-y-2.5">
           <Alert variant="warning">
-            Il wallet selezionato ({formatEthAddress(account || '')}) non è quello associato al tuo account (
-            {formatEthAddress(pairedWalletAddress || '')}). Seleziona l&apos;account corretto nel wallet.
+            The selected wallet ({formatEthAddress(account || '')}) is not the one linked to your account (
+            {formatEthAddress(pairedWalletAddress || '')}). Select the correct account in the wallet.
           </Alert>
           <Button variant="secondary" className="w-full" icon={ArrowLeftIcon} onClick={onBack}>
-            Indietro
+            Back
           </Button>
         </div>
       ) : (
         <div className="grid grid-cols-[auto_1fr] gap-2.5">
           <Button variant="secondary" icon={ArrowLeftIcon} onClick={onBack}>
-            Indietro
+            Back
           </Button>
           <Button
             variant="accent"
@@ -118,7 +118,7 @@ export function StakeConfirmStep({
             isLoading={isPending}
             onClick={onConfirmStake}
           >
-            Firma nel wallet
+            Sign in wallet
           </Button>
         </div>
       )}

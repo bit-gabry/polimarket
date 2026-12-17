@@ -1,17 +1,10 @@
 import React from 'react';
 import { Badge } from '../common/Badge';
 import { MARKET_STATES } from '../../config/constants';
+import { resolveMarketStateBadge } from '../../domain/market';
 
-export function MarketStateBadge({ state = MARKET_STATES.OPEN, className = '' }) {
-  const configs = {
-    [MARKET_STATES.OPEN]: { label: 'Aperto', variant: 'open' },
-    [MARKET_STATES.PENDING]: { label: 'In attesa', variant: 'pending' },
-    [MARKET_STATES.RESOLVED]: { label: 'Risolto', variant: 'resolved' },
-    [MARKET_STATES.CANCELLED]: { label: 'Annullato', variant: 'cancelled' },
-    [MARKET_STATES.DRAFT]: { label: 'Bozza', variant: 'draft' },
-  };
-
-  const config = configs[state] || { label: state, variant: 'neutral' };
+export function MarketStateBadge({ state = MARKET_STATES.OPEN, winningOutcome = null, className = '' }) {
+  const config = resolveMarketStateBadge(state, winningOutcome);
 
   return (
     <Badge variant={config.variant} className={className}>

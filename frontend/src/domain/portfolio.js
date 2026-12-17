@@ -23,7 +23,7 @@ export function positionSummary(position) {
   return {
     side,
     amount: (inFavor + against).toString(),
-    label: side === 'both' ? 'Misto' : side === 'yes' ? 'Sì' : 'No',
+    label: side === 'both' ? 'Mixed' : side === 'yes' ? 'Yes' : 'No',
     variant: side === 'both' ? 'cat' : side === 'yes' ? 'open' : 'resolved-no',
   };
 }

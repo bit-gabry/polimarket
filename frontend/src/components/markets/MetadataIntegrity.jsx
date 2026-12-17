@@ -30,20 +30,20 @@ export function MetadataIntegrity({ market }) {
     };
   }, [market?.contractAddress, market?.title, market?.description, market?.targetThreshold]);
 
-  if (status.state === 'checking') return <span className="text-ink-3">Verifica in corso…</span>;
+  if (status.state === 'checking') return <span className="text-ink-3">Verifying…</span>;
   if (status.state === 'error') {
-    return <span className="text-ink-3">Nodo non raggiungibile: verifica non eseguita ({status.message})</span>;
+    return <span className="text-ink-3">Node unreachable: check not performed ({status.message})</span>;
   }
   if (status.state === 'ok') {
     return (
       <span className="text-favor font-semibold" title={status.onChain}>
-        ✓ Testo identico a quello registrato on-chain
+        ✓ Text identical to that recorded on-chain
       </span>
     );
   }
   return (
-    <span className="text-against font-semibold" title={`on-chain ${status.onChain}\nricalcolato ${status.local}`}>
-      ✗ Il testo non corrisponde all’hash on-chain: la proposta è stata modificata
+    <span className="text-against font-semibold" title={`on-chain ${status.onChain}\nrecalculated ${status.local}`}>
+      ✗ Text does not match the on-chain hash: the proposal has been modified
     </span>
   );
 }

@@ -24,6 +24,7 @@ import { toAddress, toBytes32, toDate, toOutcome } from '../db/convert.js';
  * @property {string | null} cancelReason
  * @property {string[]} oracles            committee addresses, by position
  * @property {number} attestationCount
+ * @property {number} cancelVoteCount
  * @property {string} totalInFavor          Wei, decimal string
  * @property {string} totalAgainst          Wei, decimal string
  * @property {string} totalPool             Wei, decimal string
@@ -39,7 +40,8 @@ const SELECT = `
          t.total_in_favor, t.total_against, t.total_pool, t.participants,
          COALESCE((SELECT array_agg(o.oracle_address::text ORDER BY o.position)
                    FROM market_oracles o WHERE o.market_id = m.id), '{}') AS oracles,
-         (SELECT count(*) FROM oracle_logs l WHERE l.market_id = m.id) AS attestation_count
+         (SELECT count(*) FROM oracle_logs l WHERE l.market_id = m.id) AS attestation_count,
+         (SELECT count(*) FROM cancel_votes v WHERE v.market_id = m.id) AS cancel_vote_count
   FROM markets m
   JOIN drafts d ON d.id = m.draft_id
   JOIN market_pool_totals t ON t.market_id = m.id`;
@@ -68,6 +70,7 @@ function mapMarket(row) {
     cancelReason: row.cancel_reason,
     oracles: row.oracles,
     attestationCount: row.attestation_count,
+    cancelVoteCount: row.cancel_vote_count,
     totalInFavor: row.total_in_favor,
     totalAgainst: row.total_against,
     totalPool: row.total_pool,
@@ -177,7 +180,7 @@ export async function listMarkets({ states, search, category, limit = 20, offset
 
 /**
  * Markets whose committee includes the oracle (/oracle portal).
- * @returns {Promise<(Market & { hasAttested: boolean })[]>}
+ * @returns {Promise<(Market & { hasAttested: boolean, hasVotedCancel: boolean })[]>}
  */
 export async function listMarketsForOracle(oracleAddress, { states } = {}, db = pool) {
   const values = [toAddress(oracleAddress)];
@@ -195,7 +198,13 @@ export async function listMarketsForOracle(oracleAddress, { states } = {}, db = 
   );
   const attested = await db.query('SELECT market_id FROM oracle_logs WHERE oracle_address = $1', [values[0]]);
   const attestedIds = new Set(attested.rows.map((r) => r.market_id));
-  return rows.map((row) => ({ ...mapMarket(row), hasAttested: attestedIds.has(row.id) }));
+  const votedCancel = await db.query('SELECT market_id FROM cancel_votes WHERE oracle_address = $1', [values[0]]);
+  const votedCancelIds = new Set(votedCancel.rows.map((r) => r.market_id));
+  return rows.map((row) => ({
+    ...mapMarket(row),
+    hasAttested: attestedIds.has(row.id),
+    hasVotedCancel: votedCancelIds.has(row.id),
+  }));
 }
 
 /**

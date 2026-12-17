@@ -11,6 +11,7 @@ const MARKET_ABI = [
   'event StakePlaced(address indexed user, uint8 position, uint256 amount)',
   'event MarketClosed()',
   'event AttestSubmitted(address indexed oracle, bool isAboveThreshold)',
+  'event CancelVoteSubmitted(address indexed oracle, uint8 voteCount)',
   'event MarketResolved(uint8 winningOutcome)',
   'event MarketCancelled(string reason)',
   'event PayoutClaimed(address indexed user, uint256 amount)',

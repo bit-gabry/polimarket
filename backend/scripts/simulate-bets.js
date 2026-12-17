@@ -1,26 +1,26 @@
-// Simulatore di puntate per la piattaforma locale (NON committato).
+// Bet simulator for the local platform (NOT committed).
 //
-// Genera un flusso continuo di puntate on-chain su mercati OPEN scelti a caso.
-// Ogni mercato riceve un profilo di bias, così il pool non resta mai a media
-// zero: alcuni mercati tendono al SÌ, altri al NO, alcuni hanno un vincitore
-// netto (circa 85/15) ma mai il 100% di un lato.
+// Generates a continuous stream of on-chain bets on randomly chosen OPEN markets.
+// Each market receives a bias profile, so the pool never averages out to
+// zero: some markets lean toward YES, others toward NO, some have a clear
+// winner (about 85/15) but never 100% on one side.
 //
-// Uso (stack Docker attivo):
+// Usage (Docker stack running):
 //   docker compose cp backend/scripts/simulate-bets.js backend:/app/scripts/
 //   docker compose exec backend node scripts/simulate-bets.js
 //
-// Variabili opzionali:
-//   BET_INTERVAL_MS=700      pausa base tra due puntate
-//   BET_MIN_ETH=0.01         importo minimo
-//   BET_MAX_ETH=0.40         importo massimo ordinario
-//   BET_HIGH_CHANCE=0.12     probabilità di una puntata alta
-//   BET_HIGH_MIN_ETH=1       importo minimo delle puntate alte
-//   BET_HIGH_MAX_ETH=3       importo massimo delle puntate alte
-//   BET_WALLETS=14           quanti account Hardhat usare (#5..#18)
-//   MARKET_REFRESH_MS=5000   ogni quanto rileggere i mercati dal database
-//   RUN_ONCE=1               fa una sola puntata e termina
+// Optional variables:
+//   BET_INTERVAL_MS=700      base pause between two bets
+//   BET_MIN_ETH=0.01         minimum amount
+//   BET_MAX_ETH=0.40         maximum regular amount
+//   BET_HIGH_CHANCE=0.12     probability of a high bet
+//   BET_HIGH_MIN_ETH=1       minimum high bet amount
+//   BET_HIGH_MAX_ETH=3       maximum high bet amount
+//   BET_WALLETS=14           how many Hardhat accounts to use (#5..#18)
+//   MARKET_REFRESH_MS=5000   how often to re-read markets from the database
+//   RUN_ONCE=1               place a single bet and terminate
 //
-// Si ferma con Ctrl+C.
+// Stops with Ctrl+C.
 
 import 'dotenv/config';
 import { Contract, JsonRpcProvider, formatEther, getAddress, parseEther } from 'ethers';
@@ -29,7 +29,7 @@ import { DEFAULT_RPC_URL } from '../src/config/constants.js';
 import { assertHardhat, hardhatAccount } from './lib/hardhat.js';
 import { shortAddress, sleep, truncate } from './lib/helpers.js';
 
-// Solo le funzioni usate: evita di dipendere dal file ABI condiviso.
+// Only the functions used: avoids depending on the shared ABI file.
 const MARKET_ABI = [
   'function stakeInFavor() payable',
   'function stakeAgainst() payable',
@@ -38,9 +38,9 @@ const MARKET_ABI = [
 ];
 
 const PROFILES = [
-  { key: 'YES_NETTO', pYes: 0.85, label: 'SÌ netto' },
-  { key: 'YES', pYes: 0.65, label: 'SÌ' },
-  { key: 'NO_NETTO', pYes: 0.15, label: 'NO netto' },
+  { key: 'YES_NETTO', pYes: 0.85, label: 'YES strong' },
+  { key: 'YES', pYes: 0.65, label: 'YES' },
+  { key: 'NO_NETTO', pYes: 0.15, label: 'NO strong' },
   { key: 'NO', pYes: 0.35, label: 'NO' },
 ];
 
@@ -58,7 +58,7 @@ const config = {
   highChance: Math.min(1, Math.max(0, Number(process.env.BET_HIGH_CHANCE ?? 0.12))),
   highMinEth,
   highMaxEth,
-  // #19 è il keeper: usarlo anche qui causerebbe collisioni di nonce.
+  // #19 is the keeper: using it here too would cause nonce collisions.
   walletCount: Math.min(14, Math.max(1, Number(process.env.BET_WALLETS ?? 14))),
   runOnce: process.env.RUN_ONCE === '1',
 };
@@ -76,8 +76,8 @@ function shuffle(items) {
 }
 
 /**
- * Importo con distribuzione sbilanciata verso le puntate piccole; ogni tanto
- * (BET_HIGH_CHANCE) esce una puntata alta nell'intervallo dedicato.
+ * Amount skewed toward small bets; every so often
+ * (BET_HIGH_CHANCE) a high bet in the dedicated range is produced.
  */
 function randomAmount() {
   const high = Math.random() < config.highChance;
@@ -88,7 +88,7 @@ function randomAmount() {
   return { amount: parseEther(eth.toFixed(3)), high };
 }
 
-/** Legge i mercati realmente aperto e con deadline futura. */
+/** Reads markets that are actually open and have a future deadline. */
 async function loadMarkets() {
   const { rows } = await pool.query(
     `SELECT m.id, m.contract_address, m.creator_address, m.deadline, d.title
@@ -107,9 +107,9 @@ async function loadMarkets() {
 }
 
 /**
- * Assegna i profili a rotazione mescolata: i primi quattro mercati ricevono
- * tutti e quattro i profili, poi si ricomincia. I mercati già visti mantengono
- * il proprio bias.
+ * Assigns profiles in shuffled rotation: the first four markets receive
+ * all four profiles, then it starts over. Markets already seen keep
+ * their own bias.
  */
 const profileByMarket = new Map();
 const betsByMarket = new Map(); // address -> { yes, no }
@@ -120,15 +120,15 @@ function profileFor(market) {
     if (profileDeck.length === 0) profileDeck = shuffle(PROFILES);
     const profile = profileDeck.pop();
     profileByMarket.set(market.address, profile);
-    console.log(`[sim] profilo ${profile.label.padEnd(9)} -> #${market.id} "${truncate(market.title, 46)}"`);
+    console.log(`[sim] profile ${profile.label.padEnd(9)} -> #${market.id} "${truncate(market.title, 46)}"`);
   }
   return profileByMarket.get(market.address);
 }
 
 /**
- * Sceglie il lato rispettando il bias del mercato. Le prime due puntate di ogni
- * mercato sono una per lato: così nessun mercato resta al 100% SÌ o 100% NO,
- * poi il profilo sbilancia il volume verso il lato previsto.
+ * Chooses the side respecting the market bias. The first two bets of each
+ * market are one per side, so no market stays at 100% YES or 100% NO;
+ * then the profile skews volume toward the expected side.
  */
 function chooseSide(market, profile) {
   const stats = betsByMarket.get(market.address) ?? { yes: 0, no: 0 };
@@ -149,8 +149,8 @@ function chooseSide(market, profile) {
 }
 
 function makeWallets(provider) {
-  // #0 admin, #1-#3 oracoli, #4 rappresentante: non possono puntare.
-  // #19 è riservato al keeper, quindi il massimo è #18.
+  // #0 admin, #1-#3 oracles, #4 representative: they cannot bet.
+  // #19 is reserved for the keeper, so the maximum is #18.
   return Array.from({ length: config.walletCount }, (_, i) => hardhatAccount(5 + i).connect(provider));
 }
 
@@ -159,7 +159,7 @@ async function placeBet(markets, wallets) {
   const profile = profileFor(market);
   const yes = chooseSide(market, profile);
 
-  // Il creatore non può puntare sul proprio mercato.
+  // The creator cannot bet on their own market.
   const candidates = wallets.filter(
     (wallet) => wallet.address.toLowerCase() !== market.creator.toLowerCase(),
   );
@@ -182,12 +182,12 @@ async function placeBet(markets, wallets) {
   const yesPct = total > 0n ? Number((inFavor * 10_000n) / total) / 100 : 0;
 
   console.log(
-    `[sim] ${yes ? 'SÌ' : 'NO'} ${Number(formatEther(amount)).toFixed(3)} ETH` +
-      `${high ? ' (alta)' : ''}` +
+    `[sim] ${yes ? 'YES' : 'NO'} ${Number(formatEther(amount)).toFixed(3)} ETH` +
+      `${high ? ' (high)' : ''}` +
       ` | ${shortAddress(wallet.address)}` +
       ` | ${profile.label.padEnd(9)}` +
       ` | #${market.id} "${truncate(market.title, 40)}"` +
-      ` | pool SÌ ${yesPct.toFixed(1)}% / NO ${(100 - yesPct).toFixed(1)}%`,
+      ` | pool YES ${yesPct.toFixed(1)}% / NO ${(100 - yesPct).toFixed(1)}%`,
   );
   return true;
 }
@@ -197,21 +197,21 @@ async function main() {
   try {
     await assertHardhat(
       provider,
-      (chainId) => `Questo simulatore usa le chiavi Hardhat: serve chainId 31337 (trovato ${chainId}).`,
+      (chainId) => `This simulator uses Hardhat keys: chainId 31337 required (found ${chainId}).`,
     );
 
     const wallets = makeWallets(provider);
     console.log(
-      `[sim] attivo: ${wallets.length} wallet (#5..#${4 + config.walletCount}), ` +
-        `intervallo ${config.intervalMs} ms, importi ${config.minEth}-${config.maxEth} ETH, ` +
-        `alte ${config.highMinEth}-${config.highMaxEth} ETH (${Math.round(config.highChance * 100)}%)`,
+      `[sim] running: ${wallets.length} wallets (#5..#${4 + config.walletCount}), ` +
+        `interval ${config.intervalMs} ms, amounts ${config.minEth}-${config.maxEth} ETH, ` +
+        `high ${config.highMinEth}-${config.highMaxEth} ETH (${Math.round(config.highChance * 100)}%)`,
     );
     console.log(`[sim] RPC ${config.rpcUrl}`);
 
     if (config.runOnce) {
       const markets = await loadMarkets();
       if (markets.length === 0) {
-        console.log('[sim] nessun mercato OPEN con deadline futura.');
+        console.log('[sim] no OPEN markets with a future deadline.');
         return;
       }
       await placeBet(markets, wallets);
@@ -222,7 +222,7 @@ async function main() {
     const stop = () => {
       if (!running) return;
       running = false;
-      console.log('\n[sim] arresto richiesto, chiudo dopo la puntata corrente…');
+      console.log('\n[sim] stop requested, shutting down after the current bet…');
     };
     process.on('SIGINT', stop);
     process.on('SIGTERM', stop);
@@ -239,12 +239,12 @@ async function main() {
           lastRefresh = Date.now();
           const added = markets.filter((market) => !previous.has(market.address));
           if (added.length > 0) {
-            console.log(`[sim] ${markets.length} mercati attivi (${added.length} nuovi)`);
+            console.log(`[sim] ${markets.length} active markets (${added.length} new)`);
           } else if (markets.length === 0) {
-            console.log('[sim] nessun mercato OPEN con deadline futura: attendo…');
+            console.log('[sim] no OPEN markets with a future deadline: waiting…');
           }
         } catch (err) {
-          console.error(`[sim] lettura mercati fallita: ${err.shortMessage ?? err.message}`);
+          console.error(`[sim] failed to read markets: ${err.shortMessage ?? err.message}`);
         }
       }
 
@@ -257,8 +257,8 @@ async function main() {
         if (await placeBet(markets, wallets)) bets += 1;
       } catch (err) {
         const message = err.shortMessage ?? err.reason ?? err.message;
-        console.error(`[sim] puntata saltata: ${message}`);
-        // Deadline superata o mercato chiuso: forza una rilettura al prossimo giro.
+        console.error(`[sim] bet skipped: ${message}`);
+        // Deadline passed or market closed: force a re-read on the next round.
         if (/deadline|closed|state|not open/i.test(message)) lastRefresh = 0;
       }
 
@@ -267,7 +267,7 @@ async function main() {
       await sleep(config.intervalMs + jitter);
     }
 
-    console.log(`[sim] fermato dopo ${bets} puntate.`);
+    console.log(`[sim] stopped after ${bets} bets.`);
   } finally {
     provider.destroy();
     await closePool();
@@ -275,6 +275,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`[sim] errore: ${error.shortMessage ?? error.message}`);
+  console.error(`[sim] error: ${error.shortMessage ?? error.message}`);
   process.exitCode = 1;
 });

@@ -35,8 +35,8 @@ describe('markets API', { skip: !(dbUrl && redisUrl) && 'set TEST_DATABASE_URL a
   const draft = (overrides = {}) => {
     n += 1;
     return {
-      title: `Aula studio aperta ${tag}-${n}`,
-      description: 'Apertura serale delle aule studio durante la sessione',
+      title: `Study room open ${tag}-${n}`,
+      description: 'Evening opening of the study rooms during the exam session',
       target_threshold: 7000,
       strategy_address: STRATEGY,
       deadline: inHours(1),

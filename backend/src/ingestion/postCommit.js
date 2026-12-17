@@ -69,6 +69,15 @@ function messageData(a, attestationCount) {
       },
     };
   }
+  if (a.name === 'CancelVoteSubmitted') {
+    return {
+      type: 'oracle:cancelVoted',
+      data: {
+        oracleAddress: args.oracle,
+        cancelVoteCount: Number(args.voteCount),
+      },
+    };
+  }
   const state = STATE_BY_EVENT[a.name];
   if (!state) return null;
   const data = { state };
@@ -79,7 +88,7 @@ function messageData(a, attestationCount) {
 
 /**
  * Pub/Sub: one message per ingested event, in chain order
- * (stake:confirmed, oracle:attested, market:stateChanged).
+ * (stake:confirmed, oracle:attested, oracle:cancelVoted, market:stateChanged).
  */
 export function createPubSubListener({ repo, redis }) {
   return async function publishEvents(applied) {

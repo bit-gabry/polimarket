@@ -1,24 +1,29 @@
 import React, { useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useWeb3 } from '../contexts/Web3Context';
+import { useAuth } from '../contexts/AuthContext';
 import { useMarketDetail } from '../hooks/useMarketDetail';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHeader';
+import { MarketUserPositionCard } from '../components/markets/detail/MarketUserPositionCard';
 import { MarketProbabilityCard } from '../components/markets/detail/MarketProbabilityCard';
 import { MarketStakesTable } from '../components/markets/detail/MarketStakesTable';
-import { MarketAttestationsTab } from '../components/markets/detail/MarketAttestationsTab';
+import { MarketAttestationsCard } from '../components/markets/detail/MarketAttestationsCard';
 import { MarketDetailsTab } from '../components/markets/detail/MarketDetailsTab';
 import { Card } from '../components/common/Card';
 import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth } from '../utils/formatters';
+import { MARKET_STATES } from '../config/constants';
 import { ArrowLeftIcon } from '../components/common/Icons';
 import { computeMarketOdds } from '../domain/market';
+import { getPairedWallet } from '../domain/portfolio';
 
 export function MarketDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { account } = useWeb3();
+  const { user, refreshProfile } = useAuth();
   const {
     market,
     stakes,
@@ -30,7 +35,7 @@ export function MarketDetailPage() {
 
   const initialSide = searchParams.get('side') === 'no' ? 'no' : 'yes';
 
-  const [timeframe, setTimeframe] = useState('1G');
+  const [timeframe, setTimeframe] = useState('1D');
   const [activeTab, setActiveTab] = useState('stakes');
 
   if (isLoading) {
@@ -49,10 +54,10 @@ export function MarketDetailPage() {
           className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 px-3 py-1.5 rounded-control bg-surface border border-line border-b-2 hover:text-primary"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          Torna ai mercati
+          Back to markets
         </Link>
-        <Alert variant="warning" title="Mercato non disponibile">
-          {error || 'Proposta non trovata o backend non ancora collegato.'}
+        <Alert variant="warning" title="Market unavailable">
+          {error || 'Proposal not found or backend not yet connected.'}
         </Alert>
       </div>
     );
@@ -68,11 +73,25 @@ export function MarketDetailPage() {
     Array.isArray(market.oracles) &&
     market.oracles.some((o) => (typeof o === 'string' ? o : o.addr)?.toLowerCase() === account.toLowerCase());
 
-  const oracleVotes = attestations.length;
+  const isClosed =
+    market.state === MARKET_STATES.PENDING ||
+    market.state === MARKET_STATES.RESOLVED ||
+    market.state === MARKET_STATES.CANCELLED;
+  const pairedWallet = getPairedWallet(user);
+  const myStakes = pairedWallet
+    ? stakes.filter((s) => String(s.userAddress || '').toLowerCase() === pairedWallet.toLowerCase())
+    : [];
+  const myStakesEmptyMessage = pairedWallet
+    ? 'You have not placed any bets on this market yet.'
+    : user
+    ? 'Connect the wallet to your account to see your bets.'
+    : 'Sign in and connect your wallet to see your bets.';
 
   return (
     <div>
       <MarketDetailHeader market={market} totalEth={totalEth} stakesCount={stakes.length} />
+
+      <MarketUserPositionCard market={market} stakes={stakes} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-[22px] items-start">
         <div className="space-y-5">
@@ -86,9 +105,9 @@ export function MarketDetailPage() {
           <Card>
             <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
               {[
-                ['stakes', 'Puntate recenti'],
-                ['attestations', 'Verifica esito'],
-                ['details', 'Dettagli'],
+                ['stakes', 'Recent bets'],
+                ['my-stakes', 'My bets'],
+                ['details', 'Details'],
               ].map(([key, label]) => (
                 <button
                   key={key}
@@ -107,10 +126,11 @@ export function MarketDetailPage() {
 
             {activeTab === 'stakes' && <MarketStakesTable stakes={stakes} />}
 
-            {activeTab === 'attestations' && (
-              <MarketAttestationsTab
-                oracleVotes={oracleVotes}
-                resolutionDeadline={market.resolutionDeadline}
+            {activeTab === 'my-stakes' && (
+              <MarketStakesTable
+                stakes={myStakes}
+                showUser={false}
+                emptyMessage={myStakesEmptyMessage}
               />
             )}
 
@@ -118,13 +138,23 @@ export function MarketDetailPage() {
           </Card>
         </div>
 
-        <StakeWidget
-          market={market}
-          initialSide={initialSide}
-          isCreator={isCreator}
-          isOracle={isOracle}
-          onStakeSuccess={loadMarket}
-        />
+        <div className="space-y-5">
+          <StakeWidget
+            market={market}
+            initialSide={initialSide}
+            isCreator={isCreator}
+            isOracle={isOracle}
+            onStakeSuccess={() => {
+              loadMarket();
+              refreshProfile();
+              window.setTimeout(() => refreshProfile(), 4000);
+            }}
+          />
+
+          {isClosed && (
+            <MarketAttestationsCard market={market} attestations={attestations} />
+          )}
+        </div>
       </div>
     </div>
   );

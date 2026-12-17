@@ -13,8 +13,8 @@ export function TxHash({ hash }) {
   const short = formatEthAddress(hash, 8, 6);
   const handleCopy = () =>
     copy(hash, {
-      successMessage: 'Hash della transazione copiato',
-      errorMessage: 'Impossibile copiare l’hash',
+      successMessage: 'Transaction hash copied',
+      errorMessage: 'Unable to copy the hash',
     });
 
   return (
@@ -28,7 +28,7 @@ export function TxHash({ hash }) {
           {short}
         </span>
       )}
-      <button type="button" onClick={handleCopy} title="Copia hash" aria-label="Copia hash" className="text-ink-3 hover:text-ink">
+      <button type="button" onClick={handleCopy} title="Copy hash" aria-label="Copy hash" className="text-ink-3 hover:text-ink">
         <CopyIcon className="w-3.5 h-3.5" />
       </button>
     </span>
