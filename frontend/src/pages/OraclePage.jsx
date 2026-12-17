@@ -55,6 +55,7 @@ export function OraclePage() {
   const [error, setError] = useState(null);
   const [selectedMarket, setSelectedMarket] = useState(null);
   const [selectedCancelMarket, setSelectedCancelMarket] = useState(null);
+  const [openCancelMenuId, setOpenCancelMenuId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // silent: live refresh without the loading spinner
@@ -81,6 +82,22 @@ export function OraclePage() {
   useMarketEvents(() => loadMarkets({ silent: true }), {
     types: ['market:stateChanged', 'oracle:attested', 'oracle:cancelVoted'],
   });
+
+  useEffect(() => {
+    if (openCancelMenuId == null) return undefined;
+    const closeOnOutside = (event) => {
+      if (!event.target.closest?.('[data-cancel-menu]')) setOpenCancelMenuId(null);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpenCancelMenuId(null);
+    };
+    document.addEventListener('mousedown', closeOnOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [openCancelMenuId]);
 
   const allPending = markets.filter((m) => m.state === MARKET_STATES.PENDING);
   const allDone = markets.filter(
@@ -156,14 +173,92 @@ export function OraclePage() {
                 const cancelVotes = m.cancelVoteCount || 0;
                 const quorumReached = votes >= 2;
                 const canCancel = !m.hasAttested && !m.hasVotedCancel;
+                const cancelMenuActive = cancelVotes > 0 || m.hasVotedCancel;
+                const isCancelMenuOpen = openCancelMenuId === m.id;
                 return (
                   <Card key={m.id} className="flex flex-col border-l-4 border-l-warn">
                     <div className="flex flex-1 flex-col gap-3.5 p-5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
-                        <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
-                        {m.hasAttested && <Badge variant="success">Firma registrata</Badge>}
-                        {m.hasVotedCancel && <Badge variant="danger">Voto annullamento</Badge>}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
+                          <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
+                          {m.hasAttested && <Badge variant="success">Firma registrata</Badge>}
+                          {m.hasVotedCancel && <Badge variant="danger">Voto annullamento</Badge>}
+                        </div>
+
+                        <div className="relative flex-none" data-cancel-menu>
+                          <button
+                            type="button"
+                            aria-haspopup="menu"
+                            aria-expanded={isCancelMenuOpen}
+                            aria-label={`Voti annullamento: ${cancelVotes} su ${CANCEL_QUORUM}`}
+                            title="Voti annullamento"
+                            onClick={() => setOpenCancelMenuId(isCancelMenuOpen ? null : m.id)}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-control border transition-colors ${
+                              cancelMenuActive
+                                ? 'border-against-border bg-against-light text-against'
+                                : 'border-line bg-surface text-ink-3 hover:border-line-strong hover:text-ink'
+                            }`}
+                          >
+                            <AlertTriangleIcon className="w-4 h-4" />
+                          </button>
+
+                          {isCancelMenuOpen && (
+                            <div
+                              role="menu"
+                              aria-label="Voti annullamento"
+                              className="absolute right-0 top-full z-20 mt-2 w-[260px] rounded-card border border-line border-b-2 bg-surface p-3.5 text-left shadow-lg"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                                  Voti annullamento
+                                </span>
+                                <span
+                                  className={`font-mono text-[12px] font-bold ${
+                                    cancelVotes >= CANCEL_QUORUM ? 'text-against' : 'text-ink-3'
+                                  }`}
+                                >
+                                  {cancelVotes}/{CANCEL_QUORUM}
+                                </span>
+                              </div>
+                              <div className="mt-2">
+                                <QuorumSegments
+                                  votes={cancelVotes}
+                                  required={CANCEL_QUORUM}
+                                  partialClass="bg-against"
+                                  reachedClass="bg-against"
+                                />
+                              </div>
+                              <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink-3">
+                                Il mercato viene annullato con {CANCEL_QUORUM} voti su 3.
+                              </p>
+                              <div className="mt-3 border-t border-line pt-3">
+                                {m.hasVotedCancel ? (
+                                  <p className="text-[12px] font-semibold text-against">
+                                    Hai già votato per l&apos;annullamento.
+                                  </p>
+                                ) : m.hasAttested ? (
+                                  <p className="text-[12px] font-semibold text-ink-3">
+                                    Hai già attestato l&apos;esito.
+                                  </p>
+                                ) : (
+                                  <Button
+                                    variant="danger"
+                                    size="sm"
+                                    icon={AlertTriangleIcon}
+                                    className="w-full"
+                                    onClick={() => {
+                                      setOpenCancelMenuId(null);
+                                      setSelectedCancelMarket(m);
+                                    }}
+                                  >
+                                    Vota annullamento
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <h3 className="font-display text-[17px] font-bold leading-[1.32] tracking-tight text-ink line-clamp-2">
@@ -212,62 +307,32 @@ export function OraclePage() {
                       </div>
 
                       <div className="mt-auto space-y-2.5">
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
-                            <div className="flex items-center justify-between gap-2 text-[12px]">
-                              <span className="font-semibold text-ink-2">Firme raccolte</span>
-                              <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
-                                {votes}/{REQUIRED_SIGNATURES}
-                              </span>
-                            </div>
-                            <div className="mt-2">
-                              <QuorumSegments votes={votes} />
-                            </div>
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[12px]">
+                            <span className="font-semibold text-ink-2">Firme raccolte</span>
+                            <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
+                              {votes}/{REQUIRED_SIGNATURES}
+                            </span>
                           </div>
-                          <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
-                            <div className="flex items-center justify-between gap-2 text-[12px]">
-                              <span className="font-semibold text-ink-2">Voti annullamento</span>
-                              <span className={`font-mono font-bold ${cancelVotes >= CANCEL_QUORUM ? 'text-against' : 'text-ink-3'}`}>
-                                {cancelVotes}/{CANCEL_QUORUM}
-                              </span>
-                            </div>
-                            <div className="mt-2">
-                              <QuorumSegments
-                                votes={cancelVotes}
-                                required={CANCEL_QUORUM}
-                                partialClass="bg-against"
-                                reachedClass="bg-against"
-                              />
-                            </div>
+                          <div className="mt-2">
+                            <QuorumSegments votes={votes} />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            icon={ShieldIcon}
-                            disabled={m.hasAttested || m.hasVotedCancel}
-                            onClick={() => setSelectedMarket(m)}
-                            className="w-full"
-                          >
-                            {m.hasAttested
-                              ? 'Attestato'
-                              : m.hasVotedCancel
-                              ? 'Voto annullamento'
-                              : 'Valuta esito'}
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            icon={AlertTriangleIcon}
-                            disabled={!canCancel}
-                            onClick={() => setSelectedCancelMarket(m)}
-                            className="w-full"
-                          >
-                            {m.hasVotedCancel ? 'Voto registrato' : 'Annulla mercato'}
-                          </Button>
-                        </div>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={ShieldIcon}
+                          disabled={!canCancel}
+                          onClick={() => setSelectedMarket(m)}
+                          className="w-full"
+                        >
+                          {m.hasAttested
+                            ? 'Attestato'
+                            : m.hasVotedCancel
+                            ? 'Voto annullamento'
+                            : 'Valuta esito'}
+                        </Button>
                       </div>
                     </div>
                   </Card>
