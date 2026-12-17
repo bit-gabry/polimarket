@@ -28,7 +28,8 @@
  *   MarketCreated events of the MarketFactory in [fromBlock, toBlock].
  * @property {(addresses: string[] | null, fromBlock: number, toBlock: number) => Promise<ChainEvent[]>} getMarketEvents
  *   CampusMarket events (StakePlaced, MarketClosed, AttestSubmitted,
- *   MarketResolved, MarketCancelled, PayoutClaimed) in [fromBlock, toBlock],
+ *   CancelVoteSubmitted, MarketResolved, MarketCancelled, PayoutClaimed) in
+ *   [fromBlock, toBlock],
  *   emitted by the given market contracts, or by any contract when addresses
  *   is null (the repositories then ignore contracts that are not indexed).
  */
@@ -38,6 +39,7 @@ export const MARKET_EVENTS = Object.freeze([
   'StakePlaced',
   'MarketClosed',
   'AttestSubmitted',
+  'CancelVoteSubmitted',
   'MarketResolved',
   'MarketCancelled',
   'PayoutClaimed',

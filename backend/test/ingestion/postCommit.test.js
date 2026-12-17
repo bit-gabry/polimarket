@@ -165,6 +165,15 @@ test('cancellation carries the reason', async () => {
   assert.deepEqual(redis.messages[0].data, { state: 'CANCELLED', cancelReason: 'timeout' });
 });
 
+test('a cancel vote carries the oracle and the updated vote count', async () => {
+  const redis = new FakeRedis();
+  await createPubSubListener({ repo: fakeRepo({}), redis })([
+    ev('CancelVoteSubmitted', { oracle: U, voteCount: 1 }),
+  ]);
+  assert.equal(redis.messages[0].type, 'oracle:cancelVoted');
+  assert.deepEqual(redis.messages[0].data, { oracleAddress: U.toLowerCase(), cancelVoteCount: 1 });
+});
+
 // ---------------------------------------------------------------- keeper, rebuild, observer
 
 test('keeper listener schedules jobs for new markets', async () => {

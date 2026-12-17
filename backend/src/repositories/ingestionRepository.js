@@ -1,6 +1,6 @@
 import { withTransaction } from '../db/pool.js';
 import { cancelMarket, closeMarket, createMarketFromEvent, resolveMarket } from './marketRepository.js';
-import { insertAttestation, insertClaim, insertStake } from './eventRepository.js';
+import { insertAttestation, insertCancelVote, insertClaim, insertStake } from './eventRepository.js';
 import { saveCheckpoint } from './syncRepository.js';
 
 /**
@@ -8,7 +8,7 @@ import { saveCheckpoint } from './syncRepository.js';
  * `args` is a plain object with the event arguments by name: with Ethers.js v6
  * use `parsedLog.args.toObject()` (spreading the Result object loses the names).
  * @typedef {object} ChainEvent
- * @property {'MarketCreated'|'StakePlaced'|'MarketClosed'|'AttestSubmitted'|'MarketResolved'|'MarketCancelled'|'PayoutClaimed'} name
+ * @property {'MarketCreated'|'StakePlaced'|'MarketClosed'|'AttestSubmitted'|'CancelVoteSubmitted'|'MarketResolved'|'MarketCancelled'|'PayoutClaimed'} name
  * @property {string} contractAddress   emitting contract (factory or market)
  * @property {string} txHash
  * @property {number} logIndex
@@ -41,6 +41,10 @@ const HANDLERS = {
   },
   async AttestSubmitted(e, db) {
     const marketId = await insertAttestation({ ...e, ...e.args }, db);
+    return { marketId, applied: marketId !== null };
+  },
+  async CancelVoteSubmitted(e, db) {
+    const marketId = await insertCancelVote({ ...e, ...e.args }, db);
     return { marketId, applied: marketId !== null };
   },
   async MarketResolved(e, db) {

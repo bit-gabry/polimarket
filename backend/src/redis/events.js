@@ -9,7 +9,7 @@ import { normalizeOdds } from './odds.js';
 import { MARKET_STATES } from '../domain/market.js';
 
 /**
- * @typedef {'stake:confirmed' | 'odds:updated' | 'oracle:attested' | 'market:stateChanged'} MarketEventType
+ * @typedef {'stake:confirmed' | 'odds:updated' | 'oracle:attested' | 'oracle:cancelVoted' | 'market:stateChanged'} MarketEventType
  *
  * @typedef {object} MarketEvent         JSON envelope of every message
  * @property {MarketEventType} type      also the Socket.io event name
@@ -50,6 +50,14 @@ const DATA = {
       throw new RangeError(`Invalid attestationCount: ${d.attestationCount}`);
     }
     return { oracleAddress: toAddress(d.oracleAddress), isAboveThreshold: d.isAboveThreshold, attestationCount: count };
+  },
+
+  'oracle:cancelVoted': (d) => {
+    const count = Number(d.cancelVoteCount);
+    if (!Number.isInteger(count) || count < 1 || count > 3) {
+      throw new RangeError(`Invalid cancelVoteCount: ${d.cancelVoteCount}`);
+    }
+    return { oracleAddress: toAddress(d.oracleAddress), cancelVoteCount: count };
   },
 
   'market:stateChanged': (d) => {
