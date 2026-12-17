@@ -4,7 +4,6 @@ import { useWeb3 } from '../contexts/Web3Context';
 import { useMarketDetail } from '../hooks/useMarketDetail';
 import { StakeWidget } from '../components/markets/StakeWidget';
 import { MarketDetailHeader } from '../components/markets/detail/MarketDetailHeader';
-import { MarketResolvedBanner } from '../components/markets/detail/MarketResolvedBanner';
 import { MarketUserPositionCard } from '../components/markets/detail/MarketUserPositionCard';
 import { MarketProbabilityCard } from '../components/markets/detail/MarketProbabilityCard';
 import { MarketStakesTable } from '../components/markets/detail/MarketStakesTable';
@@ -14,7 +13,6 @@ import { Card } from '../components/common/Card';
 import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
 import { formatWeiToEth } from '../utils/formatters';
-import { MARKET_STATES } from '../config/constants';
 import { ArrowLeftIcon } from '../components/common/Icons';
 import { computeMarketOdds } from '../domain/market';
 
@@ -76,8 +74,6 @@ export function MarketDetailPage() {
   return (
     <div>
       <MarketDetailHeader market={market} totalEth={totalEth} stakesCount={stakes.length} />
-
-      {market.state === MARKET_STATES.RESOLVED && <MarketResolvedBanner market={market} />}
 
       <MarketUserPositionCard market={market} stakes={stakes} />
 

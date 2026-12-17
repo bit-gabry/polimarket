@@ -21,40 +21,52 @@ export function StakeClosedCard({ market }) {
       const pillClass = isYes
         ? 'bg-surface text-favor border-favor-border'
         : 'bg-surface text-against border-against-border';
+      const solidClass = isYes ? 'bg-favor text-surface' : 'bg-against text-surface';
 
       return (
         <Card className="sticky top-[136px] overflow-hidden">
           <div className={`border-b px-[18px] py-4 ${headerClass}`}>
-            <div className={`flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider ${eyebrowClass}`}>
-              <CheckCircleIcon className="w-4 h-4" />
-              Esito definitivo
-            </div>
-            <div className="mt-2 flex items-end justify-between gap-3">
-              <div>
-                <div className="text-[12.5px] font-semibold text-ink-2">Esito del mercato</div>
-                <div className={`font-display text-[40px] font-bold leading-none tracking-tight ${outcomeClass}`}>
-                  {outcomeLabel}
-                </div>
-              </div>
-              <span
-                className={`inline-flex items-center rounded-pill border px-2.5 py-0.5 text-[11.5px] font-bold ${pillClass}`}
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex h-11 w-11 flex-none items-center justify-center rounded-full shadow-sm ${solidClass}`}
               >
-                {isYes ? 'Sopra soglia' : 'Sotto soglia'}
+                <CheckCircleIcon className="w-5 h-5" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className={`font-mono text-[11px] font-bold uppercase tracking-wider ${eyebrowClass}`}>
+                  Esito definitivo
+                </div>
+                <h3 className="mt-1 font-display text-[22px] font-bold leading-tight tracking-tight text-ink">
+                  Ha vinto <span className={outcomeClass}>{outcomeLabel}</span>
+                </h3>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className={`flex h-12 w-12 flex-none items-center justify-center rounded-card font-display text-[24px] font-bold tracking-tight shadow-sm ${solidClass}`}
+              >
+                {outcomeLabel}
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-pill border px-2.5 py-0.5 font-mono text-[11px] font-bold ${pillClass}`}
+              >
+                Soglia {formatBasisPoints(market.targetThreshold)}
               </span>
             </div>
+
+            <p className="mt-3 text-[13px] leading-relaxed text-ink-2">
+              {isYes
+                ? 'La sperimentazione ha raggiunto la soglia obiettivo: vincono le puntate su Sì.'
+                : 'La sperimentazione non ha raggiunto la soglia obiettivo: vincono le puntate su No.'}
+            </p>
           </div>
 
           <div className="p-[18px]">
-            <p className="text-[13px] leading-relaxed text-ink-2">
-              {isYes
-                ? 'La prova ha raggiunto la soglia obiettivo: vincono le puntate su Sì.'
-                : 'La prova non ha raggiunto la soglia obiettivo: vincono le puntate su No.'}
-            </p>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-control border border-line bg-canvas px-3 py-2 text-xs text-ink-3">
-              <span>Soglia obiettivo</span>
-              <b className="font-mono text-ink">{formatBasisPoints(market.targetThreshold)}</b>
-            </div>
-            <Button variant="primary" disabled className="w-full mt-4">
+            <Button variant="primary" disabled className="w-full">
               Mercato concluso
             </Button>
           </div>
