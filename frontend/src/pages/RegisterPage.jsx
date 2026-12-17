@@ -14,9 +14,9 @@ import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/
 import { formatAppError } from '../utils/errorMessages';
 
 const STEPS = [
-  [1, 'Passaggio 1', 'Identità'],
-  [2, 'Passaggio 2', 'Sicurezza'],
-  [3, 'Passaggio 3', 'Wallet Web3'],
+  [1, null, 'Identità'],
+  [2, null, 'Sicurezza'],
+  [3, null, 'Wallet Web3'],
 ];
 
 const ROLES = [

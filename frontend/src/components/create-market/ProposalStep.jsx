@@ -59,8 +59,7 @@ export function ProposalStep({
         />
       </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-line">
-        <span className="text-xs text-ink-3">Passaggio 1 di 4</span>
+      <div className="flex items-center justify-end pt-4 border-t border-line">
         <Button variant="accent" icon={ArrowRightIcon} onClick={onNext}>
           Continua
         </Button>
