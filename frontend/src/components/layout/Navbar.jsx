@@ -41,7 +41,7 @@ export function Navbar() {
   const handleSearchChange = (e) => {
     const val = e.target.value;
     if (!isMarketsRoute) {
-      navigate(`/markets?q=${encodeURIComponent(val)}`);
+      navigate(val ? `/markets?q=${encodeURIComponent(val)}` : '/markets');
       return;
     }
     const next = new URLSearchParams(searchParams);
@@ -68,7 +68,7 @@ export function Navbar() {
 
   return (
     <header className="bg-surface border-b border-line">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-7 h-16 flex items-center gap-5">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-7 py-2 lg:py-0 lg:h-16 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link to="/markets" className="inline-flex items-center gap-2.5 text-primary flex-none group">
           <svg
             className="w-[30px] h-[30px] transition-transform duration-200 group-hover:scale-105"
@@ -105,26 +105,22 @@ export function Navbar() {
           )}
         </nav>
 
-        <div className="flex-1" />
+        <label
+          className="order-last w-full lg:order-none lg:ml-auto lg:w-[244px] lg:focus-within:w-[288px] flex items-center gap-2 h-[39px] px-3 border border-line rounded-control bg-canvas text-ink-3 focus-within:border-brand-500 focus-within:bg-surface focus-within:text-ink transition-all duration-200 group"
+          title="Cerca mercato"
+        >
+          <SearchIcon className="w-4 h-4 flex-none" />
+          <input
+            ref={searchRef}
+            type="text"
+            placeholder="Cerca mercato…"
+            value={searchVal}
+            onChange={handleSearchChange}
+            className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
+          />
+        </label>
 
-        <div className="flex items-center gap-2.5">
-          {isMarketsRoute && (
-            <label
-              className="hidden lg:flex items-center gap-2 w-[244px] focus-within:w-[288px] h-[39px] px-3 border border-line rounded-control bg-canvas text-ink-3 focus-within:border-brand-500 focus-within:bg-surface focus-within:text-ink transition-all duration-200 group"
-              title="Cerca mercato"
-            >
-              <SearchIcon className="w-4 h-4 flex-none" />
-              <input
-                ref={searchRef}
-                type="text"
-                placeholder="Cerca mercato…"
-                value={searchVal}
-                onChange={handleSearchChange}
-                className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
-              />
-            </label>
-          )}
-
+        <div className="ml-auto lg:ml-0 flex items-center gap-2.5">
           {isAuthenticated ? (
             <>
               <Link
