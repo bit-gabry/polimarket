@@ -1,6 +1,7 @@
 import React from 'react';
 import { CATEGORIES, CAT_LABEL } from '../../config/categories';
 import { Button } from '../common/Button';
+import { SelectDropdown } from '../common/SelectDropdown';
 import { ArrowRightIcon } from '../common/Icons';
 
 export function ProposalStep({
@@ -36,15 +37,13 @@ export function ProposalStep({
 
       <div>
         <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Categoria</label>
-        <select
+        <SelectDropdown
           value={category}
-          onChange={(e) => onChangeCategory(e.target.value)}
-          className="w-full h-[43px] px-3 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
-        >
-          {CATEGORIES.filter((c) => c !== 'tutti').map((c) => (
-            <option key={c} value={c}>{CAT_LABEL[c]}</option>
-          ))}
-        </select>
+          onChange={onChangeCategory}
+          options={CATEGORIES.filter((c) => c !== 'tutti').map((c) => [c, CAT_LABEL[c]])}
+          ariaLabel="Categoria"
+          triggerClassName="w-full h-[43px] px-3 text-[14px] font-semibold bg-canvas border border-line border-b-2 rounded-control text-ink hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:bg-surface"
+        />
       </div>
 
       <div>
