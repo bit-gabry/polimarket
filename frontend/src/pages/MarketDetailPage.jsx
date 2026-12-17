@@ -23,7 +23,7 @@ export function MarketDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { account } = useWeb3();
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const {
     market,
     stakes,
@@ -144,7 +144,11 @@ export function MarketDetailPage() {
             initialSide={initialSide}
             isCreator={isCreator}
             isOracle={isOracle}
-            onStakeSuccess={loadMarket}
+            onStakeSuccess={() => {
+              loadMarket();
+              refreshProfile();
+              window.setTimeout(() => refreshProfile(), 4000);
+            }}
           />
 
           {isClosed && (

@@ -20,6 +20,9 @@ export function MarketsPage() {
     setActiveCat,
     activeStatus,
     setActiveStatus,
+    onlyStaked,
+    setOnlyStaked,
+    stakedCount,
     sortBy,
     setSortBy,
     isLoading,
@@ -57,6 +60,9 @@ export function MarketsPage() {
           onSelectStatus={setActiveStatus}
           sortBy={sortBy}
           onChangeSort={setSortBy}
+          onlyStaked={onlyStaked}
+          onToggleStaked={() => setOnlyStaked((value) => !value)}
+          stakedCount={stakedCount}
         />
 
         {error && (
@@ -83,6 +89,8 @@ export function MarketsPage() {
             <span>
               {markets.length === 0
                 ? 'Non ci sono ancora proposte attive o il backend non è collegato.'
+                : onlyStaked && stakedCount === 0
+                ? 'Non hai ancora effettuato puntate su nessun mercato.'
                 : 'Prova a modificare i filtri o i termini di ricerca.'}
             </span>
           </div>

@@ -16,7 +16,15 @@ const SORT_OPTIONS = [
   ['closing', 'In scadenza'],
 ];
 
-export function MarketsToolbar({ activeStatus, onSelectStatus, sortBy, onChangeSort }) {
+export function MarketsToolbar({
+  activeStatus,
+  onSelectStatus,
+  sortBy,
+  onChangeSort,
+  onlyStaked = false,
+  onToggleStaked,
+  stakedCount = 0,
+}) {
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -34,6 +42,26 @@ export function MarketsToolbar({ activeStatus, onSelectStatus, sortBy, onChangeS
             {label}
           </button>
         ))}
+
+        <button
+          type="button"
+          onClick={onToggleStaked}
+          aria-pressed={onlyStaked}
+          className={`h-9 px-3.5 border border-b-2 rounded-control text-[13.5px] font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 ${
+            onlyStaked
+              ? 'bg-primary border-primary text-surface'
+              : 'bg-surface border-line text-ink-2 hover:border-line-strong hover:text-ink hover:bg-surface-subtle'
+          }`}
+        >
+          Le mie puntate
+          <span
+            className={`font-mono text-[11.5px] font-bold px-1.5 py-0.5 rounded-pill ${
+              onlyStaked ? 'bg-surface/20 text-surface' : 'bg-surface-subtle text-ink-3'
+            }`}
+          >
+            {stakedCount}
+          </span>
+        </button>
       </div>
 
       <SelectDropdown
