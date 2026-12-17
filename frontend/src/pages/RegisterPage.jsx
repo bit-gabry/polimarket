@@ -9,13 +9,14 @@ import { SUPPORTED_WALLETS } from '../utils/walletProviders';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { SelectDropdown } from '../components/common/SelectDropdown';
+import { StepBar } from '../components/common/StepBar';
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/Icons';
 import { formatAppError } from '../utils/errorMessages';
 
 const STEPS = [
-  [1, '1. Identità'],
-  [2, '2. Sicurezza'],
-  [3, '3. Wallet Web3'],
+  [1, 'Passaggio 1', 'Identità'],
+  [2, 'Passaggio 2', 'Sicurezza'],
+  [3, 'Passaggio 3', 'Wallet Web3'],
 ];
 
 const ROLES = [
@@ -122,24 +123,7 @@ export function RegisterPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 mb-5">
-        {STEPS.map(([n, label]) => (
-          <div key={n} className="flex flex-col gap-1.5">
-            <div
-              className={`h-1.5 rounded-pill transition-colors ${
-                step === n ? 'bg-brand-500' : step > n ? 'bg-favor' : 'bg-surface-subtle'
-              }`}
-            />
-            <span
-              className={`font-mono text-[11px] font-bold ${
-                step === n ? 'text-brand-500' : step > n ? 'text-favor' : 'text-ink-3'
-              }`}
-            >
-              {label}
-            </span>
-          </div>
-        ))}
-      </div>
+      <StepBar steps={STEPS} step={step} compact colsClassName="grid-cols-3" className="mb-5" />
 
       {error && (
         <Alert variant="error" title="Verifica dati" className="mb-4">

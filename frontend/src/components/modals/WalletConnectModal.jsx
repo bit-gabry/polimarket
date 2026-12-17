@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Alert } from '../common/Alert';
+import { StepBar } from '../common/StepBar';
 import { useWeb3 } from '../../contexts/Web3Context';
 import { useAuth } from '../../contexts/AuthContext';
 import { NETWORKS } from '../../config/constants';
@@ -71,26 +72,17 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
           : undefined
       }
     >
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {[
-          [1, '1. Provider'],
-          [2, '2. Firma SIWE'],
-          [3, '3. Conferma'],
-        ].map(([n, label]) => (
-          <div
-            key={n}
-            className={`py-2 px-2 rounded-control border text-xs font-semibold text-center ${
-              step === n
-                ? 'border-brand-500 bg-brand-50 text-brand-500'
-                : step > n
-                ? 'border-favor-border bg-favor-light text-favor'
-                : 'border-line bg-canvas text-ink-3'
-            }`}
-          >
-            {label}
-          </div>
-        ))}
-      </div>
+      <StepBar
+        steps={[
+          [1, null, 'Provider'],
+          [2, null, 'Firma SIWE'],
+          [3, null, 'Conferma'],
+        ]}
+        step={step}
+        compact
+        colsClassName="grid-cols-3"
+        className="mb-4"
+      />
 
       {error && (
         <Alert variant="error" className="mb-4">
