@@ -3,15 +3,70 @@ import { Link } from 'react-router-dom';
 import { marketService } from '../services/marketService';
 import { useMarketEvents } from '../contexts/SocketContext';
 import { MARKET_STATES, MARKET_OUTCOMES } from '../config/constants';
+import { CAT_LABEL } from '../config/categories';
 import { MarketStateBadge } from '../components/markets/MarketStateBadge';
 import { OracleAttestModal } from '../components/modals/OracleAttestModal';
 import { Card } from '../components/common/Card';
+import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
 import { Spinner } from '../components/common/Spinner';
-import { formatBasisPoints } from '../utils/formatters';
+import { formatBasisPoints, formatWeiToEth } from '../utils/formatters';
+import { computeMarketOdds } from '../domain/market';
 import { formatDate } from '../utils/dateUtils';
-import { ShieldIcon } from '../components/common/Icons';
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  ShieldIcon,
+  TrendingUpIcon,
+} from '../components/common/Icons';
+
+const REQUIRED_SIGNATURES = 3;
+
+function StatTile({ label, value, hint, icon: Icon, tone = 'neutral' }) {
+  const toneClasses = {
+    neutral: 'bg-surface-subtle text-ink-2',
+    warn: 'bg-warn-light text-warn',
+    favor: 'bg-favor-light text-favor',
+    brand: 'bg-brand-50 text-brand-500',
+  }[tone] || 'bg-surface-subtle text-ink-2';
+
+  return (
+    <div className="flex items-center gap-3 rounded-card border border-line border-b-2 bg-surface px-4 py-3.5">
+      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-control ${toneClasses}`}>
+        <Icon className="w-5 h-5" />
+      </span>
+      <div className="min-w-0">
+        <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
+          {label}
+        </div>
+        <div className="font-display text-[20px] font-bold leading-tight tracking-tight text-primary">
+          {value}
+        </div>
+        {hint && <div className="truncate text-[11.5px] text-ink-3">{hint}</div>}
+      </div>
+    </div>
+  );
+}
+
+function QuorumSegments({ votes }) {
+  const filled = Math.min(votes, REQUIRED_SIGNATURES);
+  const reached = votes >= 2;
+
+  return (
+    <div className="flex items-center gap-1">
+      {Array.from({ length: REQUIRED_SIGNATURES }, (_, idx) => (
+        <span
+          key={idx}
+          className={`h-1.5 flex-1 rounded-pill transition-all ${
+            idx < filled ? (reached ? 'bg-favor' : 'bg-brand-500') : 'bg-surface-subtle'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function OraclePage() {
   const [markets, setMarkets] = useState([]);
@@ -48,10 +103,18 @@ export function OraclePage() {
   const done = markets.filter(
     (m) => m.state === MARKET_STATES.RESOLVED || m.state === MARKET_STATES.CANCELLED
   );
+  const resolvedCount = done.filter((m) => m.state === MARKET_STATES.RESOLVED).length;
+  const totalPoolWei = markets.reduce((sum, m) => {
+    try {
+      return sum + BigInt(m.totalPool || 0);
+    } catch {
+      return sum;
+    }
+  }, 0n);
 
   return (
-    <div className="max-w-[1020px] mx-auto">
-      <div className="mb-5">
+    <div className="max-w-[1120px] mx-auto">
+      <div className="mb-6">
         <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
           Comitato di Verifica PoliBa
         </div>
@@ -59,8 +122,32 @@ export function OraclePage() {
           Oracle
         </h1>
         <p className="text-ink-2 text-[14.5px] mt-1">
-          Prove concluse in attesa di attestazione. Quorum richiesto 2 su 3
+          Panoramica dei mercati assegnati al comitato. Ogni esito richiede 2 attestazioni su 3.
         </p>
+      </div>
+
+      <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatTile
+          label="Da valutare"
+          value={pending.length}
+          hint="Mercati chiusi in attesa di firme"
+          icon={ClockIcon}
+          tone="warn"
+        />
+        <StatTile
+          label="Esiti registrati"
+          value={resolvedCount}
+          hint={done.length > 0 ? `${done.length} mercati conclusi` : 'Nessun mercato concluso'}
+          icon={CheckCircleIcon}
+          tone="favor"
+        />
+        <StatTile
+          label="Volume complessivo"
+          value={`${formatWeiToEth(totalPoolWei.toString(), 2)} ETH`}
+          hint={`${markets.length} mercati assegnati`}
+          icon={TrendingUpIcon}
+          tone="brand"
+        />
       </div>
 
       {error && (
@@ -75,116 +162,217 @@ export function OraclePage() {
         </div>
       ) : (
         <>
-          <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3 mb-3">
-            Da valutare
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3">
+              Da valutare
+            </div>
+            <span className="font-mono text-[11.5px] font-bold text-ink-3">
+              {pending.length} {pending.length === 1 ? 'mercato' : 'mercati'}
+            </span>
           </div>
 
           {pending.length > 0 ? (
-            <div className="flex flex-col gap-3 mb-7">
+            <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
               {pending.map((m) => {
                 const votes = m.attestationCount || 0;
+                const quorumReached = votes >= 2;
                 return (
-                  <Card
-                    key={m.id}
-                    className="flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-4"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="font-display font-bold text-[16.5px] text-ink truncate">
-                        {m.title}
+                  <Card key={m.id} className="flex flex-col border-l-4 border-l-warn">
+                    <div className="flex flex-1 flex-col gap-3.5 p-5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
+                        <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
+                        {m.hasAttested && <Badge variant="success">Firma registrata</Badge>}
                       </div>
-                      <div className="text-[13px] text-ink-2 mt-1">
-                        Soglia ≥ {formatBasisPoints(m.targetThreshold)}, scadenza{' '}
-                        {formatDate(m.resolutionDeadline)}
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-3 flex-none">
-                      <span className="font-mono text-xs font-bold px-3 py-1 rounded-pill bg-brand-50 text-brand-500 border border-brand-100">
-                        {votes}/3 firme
-                      </span>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        icon={ShieldIcon}
-                        disabled={m.hasAttested}
-                        onClick={() => setSelectedMarket(m)}
-                      >
-                        {m.hasAttested ? 'Attestato' : 'Valuta'}
-                      </Button>
+                      <h3 className="font-display text-[17px] font-bold leading-[1.32] tracking-tight text-ink line-clamp-2">
+                        {m.title}
+                      </h3>
+
+                      {m.description && (
+                        <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-2">
+                          {m.description}
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2 text-[12px]">
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                            Soglia obiettivo
+                          </div>
+                          <div className="mt-0.5 font-bold text-ink">
+                            ≥ {formatBasisPoints(m.targetThreshold)}
+                          </div>
+                        </div>
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                            Scadenza verifica
+                          </div>
+                          <div className="mt-0.5 font-bold text-ink">
+                            {formatDate(m.resolutionDeadline)}
+                          </div>
+                        </div>
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                            Pool
+                          </div>
+                          <div className="mt-0.5 font-mono font-bold text-ink">
+                            {formatWeiToEth(m.totalPool || '0', 4)} ETH
+                          </div>
+                        </div>
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                            Partecipanti
+                          </div>
+                          <div className="mt-0.5 font-mono font-bold text-ink">
+                            {m.participants || 0}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto space-y-2.5">
+                        <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[12px]">
+                            <span className="font-semibold text-ink-2">Firme raccolte</span>
+                            <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
+                              {votes}/{REQUIRED_SIGNATURES}
+                            </span>
+                          </div>
+                          <div className="mt-2">
+                            <QuorumSegments votes={votes} />
+                          </div>
+                        </div>
+
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={ShieldIcon}
+                          disabled={m.hasAttested}
+                          onClick={() => setSelectedMarket(m)}
+                          className="w-full"
+                        >
+                          {m.hasAttested ? 'Attestato' : 'Valuta esito'}
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 );
               })}
             </div>
           ) : (
-            <div className="py-12 px-5 text-center text-ink-3 bg-surface border border-line border-b-2 rounded-card mb-7">
+            <div className="mb-8 py-12 px-5 text-center bg-surface border border-line border-b-2 rounded-card">
+              <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-favor-light text-favor border border-favor-border">
+                <CheckCircleIcon className="w-5 h-5" />
+              </span>
               <b className="block font-display text-[17px] text-primary mb-1">
                 Nessuna prova in attesa
               </b>
-              <span>Tutte le prove concluse sono già state valutate.</span>
+              <span className="text-[13.5px] text-ink-3">
+                Tutte le prove concluse sono già state valutate.
+              </span>
             </div>
           )}
 
-          <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3 mb-3">
-            Storico esiti
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3">
+              Storico esiti
+            </div>
+            <span className="font-mono text-[11.5px] font-bold text-ink-3">
+              {done.length} {done.length === 1 ? 'esito' : 'esiti'}
+            </span>
           </div>
 
           {done.length > 0 ? (
-            <Card className="divide-y divide-line">
-              {done.map((m) => (
-                <Link
-                  key={m.id}
-                  to={`/markets/${m.id}`}
-                  className={`flex items-center gap-3.5 border-l-4 px-[18px] py-3.5 text-sm hover:bg-canvas transition-colors ${
-                    m.state === MARKET_STATES.RESOLVED
-                      ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
-                        ? 'border-l-favor'
-                        : 'border-l-against'
-                      : 'border-l-transparent'
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-control border font-display text-[15px] font-bold ${
-                      m.state === MARKET_STATES.RESOLVED
-                        ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
-                          ? 'border-favor-border bg-favor-light text-favor'
-                          : 'border-against-border bg-against-light text-against'
-                        : 'border-line bg-surface-subtle text-ink-3'
-                    }`}
-                  >
-                    {m.state === MARKET_STATES.RESOLVED
-                      ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
-                        ? 'Sì'
-                        : 'No'
-                      : '-'}
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block font-semibold text-ink truncate">{m.title}</span>
-                    <span
-                      className={`mt-0.5 block text-[11.5px] font-bold ${
-                        m.state === MARKET_STATES.RESOLVED
-                          ? m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR
-                            ? 'text-favor'
-                            : 'text-against'
-                          : 'text-ink-3'
-                      }`}
-                    >
-                      {m.state === MARKET_STATES.RESOLVED
-                        ? `Esito definitivo: ${m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}`
-                        : 'Mercato annullato'}
-                    </span>
-                  </span>
-                  <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
-                  <span className="hidden sm:inline font-mono text-xs text-ink-3">
-                    {formatDate(m.resolutionDeadline)}
-                  </span>
-                </Link>
-              ))}
-            </Card>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {done.map((m) => {
+                const isResolved = m.state === MARKET_STATES.RESOLVED;
+                const outcomeInFavor = m.winningOutcome === MARKET_OUTCOMES.IN_FAVOR;
+                const { pctYes } = computeMarketOdds(m);
+                const accentClass = isResolved
+                  ? outcomeInFavor
+                    ? 'border-l-favor'
+                    : 'border-l-against'
+                  : 'border-l-line-strong';
+                const outcomeColorClass = isResolved
+                  ? outcomeInFavor
+                    ? 'border-favor-border bg-favor-light text-favor'
+                    : 'border-against-border bg-against-light text-against'
+                  : 'border-line bg-surface-subtle text-ink-3';
+                const outcomeTextClass = isResolved
+                  ? outcomeInFavor
+                    ? 'text-favor'
+                    : 'text-against'
+                  : 'text-ink-3';
+
+                return (
+                  <Card key={m.id} hover className={`border-l-4 ${accentClass}`}>
+                    <div className="flex h-full flex-col gap-3.5 p-5">
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`flex h-11 w-11 flex-none items-center justify-center rounded-control border font-display text-[16px] font-bold ${outcomeColorClass}`}
+                        >
+                          {isResolved ? (outcomeInFavor ? 'Sì' : 'No') : '-'}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
+                            <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
+                          </div>
+                          <Link
+                            to={`/markets/${m.id}`}
+                            className="mt-1 block font-display text-[16px] font-bold leading-[1.3] tracking-tight text-ink hover:text-primary transition-colors line-clamp-2"
+                          >
+                            {m.title}
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className={`text-[12px] font-bold ${outcomeTextClass}`}>
+                        {isResolved
+                          ? `Esito definitivo: ${outcomeInFavor ? 'Sì' : 'No'}`
+                          : 'Mercato annullato'}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between items-baseline font-mono text-[12px] font-bold">
+                          <span className="text-favor">{pctYes}% Sì</span>
+                          <span className="text-against">{100 - pctYes}% No</span>
+                        </div>
+                        <div className="w-full h-2 rounded-pill bg-against-light border border-against-border overflow-hidden">
+                          <div
+                            className="h-full bg-favor rounded-pill transition-all duration-500"
+                            style={{ width: `${pctYes}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px]">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-3">
+                          <span className="font-mono font-bold text-ink">
+                            {formatWeiToEth(m.totalPool || '0', 4)} ETH
+                          </span>
+                          <span className="font-mono">{m.participants || 0} partecipanti</span>
+                          <span className="font-mono">{formatDate(m.resolutionDeadline)}</span>
+                        </div>
+                        <Link
+                          to={`/markets/${m.id}`}
+                          className="inline-flex flex-none items-center gap-1 font-bold text-brand-500 hover:text-brand-700 transition-colors"
+                        >
+                          Apri
+                          <ArrowRightIcon className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
           ) : (
-            <div className="py-12 px-5 text-center text-ink-3 bg-surface border border-line border-b-2 rounded-card">
+            <div className="py-12 px-5 text-center bg-surface border border-line border-b-2 rounded-card">
               <b className="block font-display text-[17px] text-primary mb-1">Nessuno storico</b>
-              <span>Le attestazioni completate compariranno qui.</span>
+              <span className="text-[13.5px] text-ink-3">
+                Le attestazioni completate compariranno qui.
+              </span>
             </div>
           )}
         </>
