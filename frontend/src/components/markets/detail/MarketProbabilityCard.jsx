@@ -3,7 +3,7 @@ import { buildProbabilityHistory } from '../../../utils/marketHistory';
 import { MarketProbabilityChart } from '../../charts/MarketProbabilityChart';
 import { Card } from '../../common/Card';
 
-const TIMEFRAMES = ['6H', '1G', '1S', 'MAX'];
+const TIMEFRAMES = ['6H', '1D', '1W', 'MAX'];
 
 export function MarketProbabilityCard({ stakes, timeframe, onChangeTimeframe, pctYes }) {
   return (
@@ -27,7 +27,7 @@ export function MarketProbabilityCard({ stakes, timeframe, onChangeTimeframe, pc
         <div className="flex items-center gap-4 text-[13.5px] text-ink-2 font-semibold">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-favor" />
-            Sì <b className="font-mono text-ink">{pctYes}%</b>
+            Yes <b className="font-mono text-ink">{pctYes}%</b>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-against" />

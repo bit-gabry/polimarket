@@ -135,12 +135,12 @@ export function MarketProbabilityChart({ history = [], currentPctYes = 50 }) {
         >
           {hoverDate && !isNaN(hoverDate.getTime()) && (
             <div className="text-ink-3 text-[11.5px] font-semibold mb-1">
-              {hoverDate.toLocaleString('it-IT', { day: '2-digit', month: 'short' })},{' '}
-              {hoverDate.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
+              {hoverDate.toLocaleString('en-US', { day: '2-digit', month: 'short' })},{' '}
+              {hoverDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
             </div>
           )}
           <div className="flex justify-between gap-4 font-semibold text-favor">
-            <span>Sì</span>
+            <span>Yes</span>
             <span className="font-mono font-bold">{vals[hoverIdx].toFixed(1)}%</span>
           </div>
           <div className="flex justify-between gap-4 font-semibold text-against">

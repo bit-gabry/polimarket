@@ -25,7 +25,7 @@ export function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message || 'Accesso non riuscito. Verifica le credenziali istituzionali.');
+      setError(err.message || 'Sign-in failed. Check your institutional credentials.');
     } finally {
       setIsLoading(false);
     }
@@ -38,18 +38,18 @@ export function LoginPage() {
           to="/login"
           className="text-center py-2 rounded-sub text-sm font-semibold bg-primary text-surface"
         >
-          Accedi
+          Sign in
         </Link>
         <Link
           to="/register"
           className="text-center py-2 rounded-sub text-sm font-semibold text-ink-2 hover:text-ink transition-colors"
         >
-          Registrati
+          Sign up
         </Link>
       </div>
 
       {error && (
-        <Alert variant="error" title="Errore di autenticazione" className="mb-4">
+        <Alert variant="error" title="Authentication error" className="mb-4">
           {error}
         </Alert>
       )}
@@ -57,12 +57,12 @@ export function LoginPage() {
       <form onSubmit={handleEmailLogin} className="space-y-4">
         <div>
           <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
-            Email istituzionale
+            Institutional email
           </label>
           <input
             type="email"
             required
-            placeholder="nome.cognome@email.it"
+            placeholder="first.last@email.it"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface transition-colors"
@@ -90,7 +90,7 @@ export function LoginPage() {
           icon={ArrowRightIcon}
           isLoading={isLoading}
         >
-          Accedi
+          Sign in
         </Button>
       </form>
     </div>

@@ -8,7 +8,7 @@ export function CreateMarketSidebar({ previewMarket, distribution }) {
     <div className="sticky top-[136px] space-y-4">
       <div>
         <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-500 mb-2">
-          Anteprima Card
+          Card Preview
         </div>
         <MarketCard market={previewMarket} isPreview />
       </div>
@@ -18,24 +18,24 @@ export function CreateMarketSidebar({ previewMarket, distribution }) {
           <span className="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-primary border border-primary-border flex-none">
             <ShieldIcon className="w-4 h-4" />
           </span>
-          <h3 className="font-display text-[16.5px] font-bold text-primary">Parametri rete</h3>
+          <h3 className="font-display text-[16.5px] font-bold text-primary">Network parameters</h3>
         </div>
         <div className="divide-y divide-line text-[13px]">
           <div className="flex justify-between py-2 text-ink-2">
-            <span>Verifica esito</span>
-            <b className="text-ink">Comitato PoliBa</b>
+            <span>Outcome verification</span>
+            <b className="text-ink">PoliBa Committee</b>
           </div>
           <div className="flex justify-between py-2 text-ink-2">
             <span>Quorum</span>
-            <b className="text-ink">2 su 3</b>
+            <b className="text-ink">2 of 3</b>
           </div>
           <div className="flex justify-between py-2 text-ink-2">
-            <span>Strategia</span>
+            <span>Strategy</span>
             <b className="text-ink">{distribution}</b>
           </div>
         </div>
         <p className="text-xs text-ink-3 mt-2 pt-2.5 border-t border-line">
-          I parametri vengono salvati nei metadati del mercato alla pubblicazione.
+          Parameters are saved in the market metadata upon publication.
         </p>
       </Card>
     </div>

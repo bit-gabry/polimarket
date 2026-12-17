@@ -6,26 +6,26 @@ import { formatWeiToEth, formatOddsMultiplier } from '../utils/formatters.js';
 
 /**
  * Label and badge variant for a market state. A resolved market shows the
- * winning outcome and uses the corresponding colour: green for Sì, red for No.
+ * winning outcome and uses the corresponding colour: green for Yes, red for No.
  * @param {string} [state]
  * @param {'IN_FAVOR' | 'AGAINST' | null} [winningOutcome]
  * @returns {{ label: string, variant: string }}
  */
 export function resolveMarketStateBadge(state = MARKET_STATES.OPEN, winningOutcome = null) {
   const base = {
-    [MARKET_STATES.OPEN]: { label: 'Aperto', variant: 'open' },
-    [MARKET_STATES.PENDING]: { label: 'In attesa', variant: 'pending' },
-    [MARKET_STATES.CANCELLED]: { label: 'Annullato', variant: 'cancelled' },
-    [MARKET_STATES.DRAFT]: { label: 'Bozza', variant: 'draft' },
+    [MARKET_STATES.OPEN]: { label: 'Open', variant: 'open' },
+    [MARKET_STATES.PENDING]: { label: 'Pending', variant: 'pending' },
+    [MARKET_STATES.CANCELLED]: { label: 'Cancelled', variant: 'cancelled' },
+    [MARKET_STATES.DRAFT]: { label: 'Draft', variant: 'draft' },
   };
   if (state === MARKET_STATES.RESOLVED) {
     if (winningOutcome === MARKET_OUTCOMES.IN_FAVOR) {
-      return { label: 'Risolto (Sì)', variant: 'resolved' };
+      return { label: 'Resolved (Yes)', variant: 'resolved' };
     }
     if (winningOutcome === MARKET_OUTCOMES.AGAINST) {
-      return { label: 'Risolto (No)', variant: 'resolved-no' };
+      return { label: 'Resolved (No)', variant: 'resolved-no' };
     }
-    return { label: 'Risolto', variant: 'resolved' };
+    return { label: 'Resolved', variant: 'resolved' };
   }
   return base[state] || { label: state, variant: 'neutral' };
 }

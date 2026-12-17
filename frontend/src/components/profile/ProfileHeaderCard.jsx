@@ -27,7 +27,7 @@ export function ProfileHeaderCard({
               className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-surface ${
                 displayAddress ? 'bg-favor' : 'bg-brand-500'
               }`}
-              title={displayAddress ? 'Wallet collegato' : 'Wallet non collegato'}
+              title={displayAddress ? 'Wallet connected' : 'Wallet not connected'}
             />
           </div>
           <div className="min-w-0">
@@ -44,10 +44,10 @@ export function ProfileHeaderCard({
         <div className="flex items-center gap-3 self-start md:self-auto rounded-control border border-line bg-canvas px-3.5 py-2.5">
           <div className="min-w-0">
             <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-              Wallet associato
+              Linked wallet
             </div>
             <div className="font-mono text-[13px] font-bold text-ink mt-0.5">
-              {displayAddress ? formatEthAddress(displayAddress, 6, 4) : 'Nessun wallet associato'}
+              {displayAddress ? formatEthAddress(displayAddress, 6, 4) : 'No linked wallet'}
             </div>
           </div>
           {displayAddress && (
@@ -61,7 +61,7 @@ export function ProfileHeaderCard({
               }`}
             >
               {copied ? <CheckIcon className="w-3.5 h-3.5" /> : <CopyIcon className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copiato' : 'Copia'}</span>
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           )}
         </div>

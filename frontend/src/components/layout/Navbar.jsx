@@ -62,7 +62,7 @@ export function Navbar() {
         : 'text-ink-2 hover:bg-surface-subtle hover:text-ink'
     }`;
 
-  const displayName = formatUserDisplayName(user, 'Profilo');
+  const displayName = formatUserDisplayName(user, 'Profile');
   const initials = getUserInitials(user);
   const roleLabel = formatRoleLabel(role);
 
@@ -86,11 +86,11 @@ export function Navbar() {
 
         <nav className="hidden md:flex items-center gap-1.5">
           <NavLink to="/markets" className={navLinkClass}>
-            Mercati
+            Markets
           </NavLink>
           {role === USER_ROLES.REPRESENTATIVE && (
             <NavLink to="/create" className={navLinkClass}>
-              Crea proposta
+              Create proposal
             </NavLink>
           )}
           {role === USER_ROLES.ORACLE_ADMIN && (
@@ -100,20 +100,20 @@ export function Navbar() {
           )}
           {role === USER_ROLES.ORACLE_ADMIN && (
             <NavLink to="/oracle/representatives" className={navLinkClass}>
-              Rappresentanti
+              Representatives
             </NavLink>
           )}
         </nav>
 
         <label
           className="order-last w-full lg:order-none lg:ml-auto lg:w-[244px] lg:focus-within:w-[288px] flex items-center gap-2 h-[39px] px-3 border border-line rounded-control bg-canvas text-ink-3 focus-within:border-brand-500 focus-within:bg-surface focus-within:text-ink transition-all duration-200 group"
-          title="Cerca mercato"
+          title="Search market"
         >
           <SearchIcon className="w-4 h-4 flex-none" />
           <input
             ref={searchRef}
             type="text"
-            placeholder="Cerca mercato…"
+            placeholder="Search market…"
             value={searchVal}
             onChange={handleSearchChange}
             className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
@@ -141,8 +141,8 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Esci"
-                aria-label="Esci"
+                title="Log out"
+                aria-label="Log out"
                 className="inline-flex items-center justify-center w-[39px] h-[39px] rounded-control border border-line border-b-2 bg-surface text-against hover:bg-against-light hover:border-against-border transition-colors"
               >
                 <LogOutIcon className="w-4 h-4" />
@@ -151,7 +151,7 @@ export function Navbar() {
           ) : (
             <Link to="/login">
               <Button variant="primary" size="sm" className="h-[39px]">
-                Accedi
+                Sign in
               </Button>
             </Link>
           )}

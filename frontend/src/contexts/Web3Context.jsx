@@ -99,7 +99,7 @@ export function Web3Provider({ children }) {
     const injected = getInjectedProvider(walletCode);
     if (!injected) {
       const label = WALLET_LABELS[walletCode] || 'Wallet';
-      const message = `${label} non è stato rilevato in questo browser. Installa l'estensione o scegli un altro wallet.`;
+      const message = `${label} was not detected in this browser. Install the extension or choose another wallet.`;
       setError(message);
       throw new Error(message);
     }
@@ -111,7 +111,7 @@ export function Web3Provider({ children }) {
       const browserProvider = new BrowserProvider(injected);
       const accounts = await browserProvider.send('eth_requestAccounts', []);
       if (!accounts?.length) {
-        throw new Error('Nessun account autorizzato dal wallet.');
+        throw new Error('No account authorized by the wallet.');
       }
       const activeSigner = await browserProvider.getSigner();
       const network = await browserProvider.getNetwork();
@@ -151,8 +151,8 @@ export function Web3Provider({ children }) {
     } catch (err) {
       const message =
         err?.code === 4001 || err?.code === 'ACTION_REJECTED'
-          ? 'Richiesta annullata nel wallet.'
-          : err?.shortMessage || err?.message || 'Connessione al wallet non riuscita.';
+          ? 'Request cancelled in the wallet.'
+          : err?.shortMessage || err?.message || 'Wallet connection failed.';
       console.error('Wallet connection failed:', err);
       setError(message);
       throw new Error(message);

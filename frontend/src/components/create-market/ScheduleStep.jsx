@@ -18,16 +18,16 @@ export function ScheduleStep({
     <div className="space-y-4">
       <div>
         <h2 className="font-display text-[19px] font-bold text-primary">
-          3. Calendario della sperimentazione
+          3. Trial schedule
         </h2>
         <p className="text-[13.5px] text-ink-2 mt-1">
-          Imposta la chiusura delle puntate e la finestra di osservazione.
+          Set the betting deadline and the observation window.
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Chiusura puntate</label>
+          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Betting deadline</label>
           <input
             type="datetime-local"
             value={deadline}
@@ -36,7 +36,7 @@ export function ScheduleStep({
           />
         </div>
         <div>
-          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Scadenza verifica Oracle</label>
+          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Oracle verification deadline</label>
           <input
             type="datetime-local"
             value={resolutionDeadline}
@@ -48,7 +48,7 @@ export function ScheduleStep({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Inizio prova</label>
+          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Trial start</label>
           <input
             type="datetime-local"
             value={trialStart}
@@ -57,7 +57,7 @@ export function ScheduleStep({
           />
         </div>
         <div>
-          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Fine prova</label>
+          <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Trial end</label>
           <input
             type="datetime-local"
             value={trialEnd}
@@ -69,10 +69,10 @@ export function ScheduleStep({
 
       <div className="flex items-center justify-between pt-4 border-t border-line">
         <Button variant="secondary" icon={ArrowLeftIcon} onClick={onBack}>
-          Indietro
+          Back
         </Button>
         <Button variant="accent" icon={ArrowRightIcon} onClick={onNext}>
-          Rivedi proposta
+          Review proposal
         </Button>
       </div>
     </div>

@@ -38,23 +38,23 @@ export function AppLayout() {
         isOpen={mismatch}
         size="sm"
         dismissible={false}
-        title="Wallet non associato"
-        subtitle={`Accesso effettuato come ${user?.email || 'utente'}`}
+        title="Wallet not linked"
+        subtitle={`Signed in as ${user?.email || 'user'}`}
       >
         <Alert variant="warning" className="mb-4">
-          <p>Il wallet attualmente selezionato non è quello associato al tuo account.</p>
+          <p>The currently selected wallet is not the one linked to your account.</p>
           <div className="mt-2 space-y-1 font-mono text-xs">
             <div>
-              Wallet attivo: <span className="font-bold text-ink">{formatEthAddress(account, 6, 4)}</span>
+              Active wallet: <span className="font-bold text-ink">{formatEthAddress(account, 6, 4)}</span>
             </div>
             <div>
-              Wallet associato:{' '}
+              Linked wallet:{' '}
               <span className="font-bold text-ink">{formatEthAddress(pairedWallet, 6, 4)}</span>
             </div>
           </div>
           <p className="mt-2">
-            Seleziona nel wallet del browser l&apos;indirizzo associato all&apos;account oppure associa
-            il wallet attivo dal profilo. L&apos;avviso scompare quando i due indirizzi coincidono.
+            Select the address linked to the account in the browser wallet or link
+            the active wallet from the profile. The notice disappears when the two addresses match.
           </p>
         </Alert>
       </Modal>

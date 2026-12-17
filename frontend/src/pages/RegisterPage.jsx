@@ -14,14 +14,14 @@ import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from '../components/common/
 import { formatAppError } from '../utils/errorMessages';
 
 const STEPS = [
-  [1, null, 'Identità'],
-  [2, null, 'Sicurezza'],
-  [3, null, 'Wallet Web3'],
+  [1, null, 'Identity'],
+  [2, null, 'Security'],
+  [3, null, 'Web3 Wallet'],
 ];
 
 const ROLES = [
-  ['STUDENT', 'Studente'],
-  ['REPRESENTATIVE', 'Rappresentante'],
+  ['STUDENT', 'Student'],
+  ['REPRESENTATIVE', 'Representative'],
   ['ORACLE_ADMIN', 'Oracle'],
 ];
 
@@ -48,7 +48,7 @@ export function RegisterPage() {
   const handleNextStep1 = () => {
     setError(null);
     if (!firstName.trim() || !lastName.trim() || !studentId.trim() || !email.includes('@')) {
-      setError('Compila nome, cognome, matricola e email istituzionale valida.');
+      setError('Fill in first name, last name, student ID and a valid institutional email.');
       return;
     }
     setStep(2);
@@ -57,15 +57,15 @@ export function RegisterPage() {
   const handleNextStep2 = () => {
     setError(null);
     if (password.length < 8) {
-      setError('La password deve contenere almeno 8 caratteri.');
+      setError('Password must be at least 8 characters long.');
       return;
     }
     if (password !== confirmPassword) {
-      setError('Le password non coincidono.');
+      setError('The passwords do not match.');
       return;
     }
     if (!acceptedTerms) {
-      setError('Accetta il regolamento e la privacy policy per proseguire.');
+      setError('Accept the terms and privacy policy to continue.');
       return;
     }
     setStep(3);
@@ -82,7 +82,7 @@ export function RegisterPage() {
       // wallet by default (e.g. MetaMask when the user picks Rabby).
       const connected = await connectWallet(walletChoice);
       if (!connected?.account || !connected?.signer) {
-        throw new Error('Wallet non connesso. Autorizza la connessione per firmare la verifica.');
+        throw new Error('Wallet not connected. Authorize the connection to sign the verification.');
       }
       const proof = await signSiwe(connected.account, connected.signer, { anonymous: true });
       await register({
@@ -97,10 +97,10 @@ export function RegisterPage() {
         siweMessage: proof.message,
         siweSignature: proof.signature,
       });
-      showToast('Account creato e wallet collegato');
+      showToast('Account created and wallet linked');
       navigate('/markets');
     } catch (err) {
-      setError(formatAppError(err, 'Registrazione non riuscita.'));
+      setError(formatAppError(err, 'Registration failed.'));
     } finally {
       setIsLoading(false);
     }
@@ -113,20 +113,20 @@ export function RegisterPage() {
           to="/login"
           className="text-center py-2 rounded-sub text-sm font-semibold text-ink-2 hover:text-ink transition-colors"
         >
-          Accedi
+          Sign in
         </Link>
         <Link
           to="/register"
           className="text-center py-2 rounded-sub text-sm font-semibold bg-primary text-surface"
         >
-          Registrati
+          Sign up
         </Link>
       </div>
 
       <StepBar steps={STEPS} step={step} compact colsClassName="grid-cols-3" className="mb-5" />
 
       {error && (
-        <Alert variant="error" title="Verifica dati" className="mb-4">
+        <Alert variant="error" title="Check data" className="mb-4">
           {error}
         </Alert>
       )}
@@ -135,29 +135,29 @@ export function RegisterPage() {
         <div className="space-y-4 animate-[stepSlide_0.24s_var(--ease-out)]">
           <div>
             <h2 className="font-display text-[23px] font-bold tracking-tight text-primary">
-              Identità universitaria
+              University identity
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 1 di 3: Dati anagrafici e affiliazione
+              Step 1 of 3: Personal details and affiliation
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Nome</label>
+              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">First name</label>
               <input
                 type="text"
-                placeholder="Giulia"
+                placeholder="Julia"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
               />
             </div>
             <div>
-              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Cognome</label>
+              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Last name</label>
               <input
                 type="text"
-                placeholder="Lorusso"
+                placeholder="Brown"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -167,22 +167,22 @@ export function RegisterPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Matricola</label>
+              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Student ID</label>
               <input
                 type="text"
-                placeholder="es. 765432"
+                placeholder="e.g. 765432"
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
                 className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface font-mono"
               />
             </div>
             <div>
-              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Dipartimento</label>
+              <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Department</label>
               <SelectDropdown
                 value={department}
                 onChange={setDepartment}
                 options={DEPARTMENTS}
-                ariaLabel="Dipartimento"
+                ariaLabel="Department"
                 triggerClassName="w-full h-[43px] px-3 text-[14px] font-semibold bg-canvas border border-line border-b-2 rounded-control text-ink hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:bg-surface"
               />
             </div>
@@ -190,31 +190,31 @@ export function RegisterPage() {
 
           <div>
             <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">
-              Email istituzionale
+              Institutional email
             </label>
             <input
               type="email"
-              placeholder="nome.cognome@email.it"
+              placeholder="first.last@email.it"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
             />
-            <p className="text-xs text-ink-3 mt-1.5">Inserisci un indirizzo email valido.</p>
+            <p className="text-xs text-ink-3 mt-1.5">Enter a valid email address.</p>
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Ruolo</label>
+            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Role</label>
             <SelectDropdown
               value={role}
               onChange={setRole}
               options={ROLES}
-              ariaLabel="Ruolo"
+              ariaLabel="Role"
               triggerClassName="w-full h-[43px] px-3 text-[14px] font-semibold bg-canvas border border-line border-b-2 rounded-control text-ink hover:border-line-strong hover:bg-surface-subtle focus:outline-none focus:border-brand-500 focus:bg-surface"
             />
           </div>
 
           <Button variant="accent" className="w-full" icon={ArrowRightIcon} onClick={handleNextStep1}>
-            Continua
+            Continue
           </Button>
         </div>
       )}
@@ -223,10 +223,10 @@ export function RegisterPage() {
         <div className="space-y-4 animate-[stepSlide_0.24s_var(--ease-out)]">
           <div>
             <h2 className="font-display text-[23px] font-bold tracking-tight text-primary">
-              Sicurezza account
+              Account security
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 2 di 3: Proteggi il tuo profilo <b className="text-ink">{email}</b>
+              Step 2 of 3: Protect your profile <b className="text-ink">{email}</b>
             </p>
           </div>
 
@@ -234,7 +234,7 @@ export function RegisterPage() {
             <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Password</label>
             <input
               type="password"
-              placeholder="Minimo 8 caratteri"
+              placeholder="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -242,10 +242,10 @@ export function RegisterPage() {
           </div>
 
           <div>
-            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Conferma password</label>
+            <label className="text-[13px] font-semibold text-ink-2 block mb-1.5">Confirm password</label>
             <input
               type="password"
-              placeholder="Ripeti la password"
+              placeholder="Repeat password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full h-[43px] px-3.5 text-[14.5px] bg-canvas border border-line border-b-2 rounded-control text-ink focus:border-brand-500 focus:bg-surface"
@@ -259,15 +259,15 @@ export function RegisterPage() {
               onChange={(e) => setAcceptedTerms(e.target.checked)}
               className="mt-1 accent-brand-500"
             />
-            <span>Accetto il regolamento e la privacy policy.</span>
+            <span>I accept the terms and privacy policy.</span>
           </label>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5 pt-1">
             <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(1)}>
-              Indietro
+              Back
             </Button>
             <Button variant="accent" icon={ArrowRightIcon} onClick={handleNextStep2}>
-              Continua
+              Continue
             </Button>
           </div>
         </div>
@@ -277,10 +277,10 @@ export function RegisterPage() {
         <div className="space-y-4 animate-[stepSlide_0.24s_var(--ease-out)]">
           <div>
             <h2 className="font-display text-[23px] font-bold tracking-tight text-primary">
-              Collega il wallet Web3
+              Connect your Web3 wallet
             </h2>
             <p className="text-[13.5px] text-ink-2 mt-1">
-              Passaggio 3 di 3: obbligatorio, il wallet viene associato al profilo con una firma
+              Step 3 of 3: mandatory, the wallet is linked to the profile with a signature
             </p>
           </div>
 
@@ -307,19 +307,19 @@ export function RegisterPage() {
                   {name}
                 </span>
                 <span className={`text-xs font-bold ${walletChoice === code ? 'text-brand-500' : 'text-ink-3'}`}>
-                  {walletChoice === code ? 'Selezionato' : 'Scegli'}
+                  {walletChoice === code ? 'Selected' : 'Choose'}
                 </span>
               </button>
             ))}
           </div>
 
           <p className="text-xs text-ink-3">
-            Se il wallet è già registrato su un altro account, la creazione viene bloccata.
+            If the wallet is already registered to another account, creation is blocked.
           </p>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5">
             <Button variant="secondary" icon={ArrowLeftIcon} onClick={() => setStep(2)}>
-              Indietro
+              Back
             </Button>
             <Button
               variant="accent"
@@ -327,7 +327,7 @@ export function RegisterPage() {
               isLoading={isLoading}
               onClick={handleRegister}
             >
-              Firma e registrati
+              Sign and register
             </Button>
           </div>
         </div>

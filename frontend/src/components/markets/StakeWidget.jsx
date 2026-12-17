@@ -44,7 +44,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
     try {
       const signerAddress = (await signer.getAddress()).toLowerCase();
       if (!pairedWallet || signerAddress !== pairedWallet) {
-        setError('Il wallet selezionato non è quello associato al tuo account.');
+        setError('The selected wallet is not the one linked to your account.');
         return;
       }
       const positionCode = side === 'yes' ? 0 : 1;
@@ -52,7 +52,7 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
       setConfirmedTx(receipt?.hash || '0x');
       if (onStakeSuccess) onStakeSuccess();
     } catch (err) {
-      setError(formatAppError(err, 'Transazione di puntata non riuscita.'));
+      setError(formatAppError(err, 'Bet transaction failed.'));
     } finally {
       setIsPending(false);
     }
@@ -76,8 +76,8 @@ export function StakeWidget({ market, initialSide = 'yes', isCreator, isOracle, 
         {(isCreator || isOracle) && (
           <Alert variant="warning" className="mb-3.5">
             {isCreator
-              ? 'Il creatore del mercato non può effettuare puntate.'
-              : 'I membri del comitato Oracle non possono partecipare alle puntate.'}
+              ? 'The market creator cannot place bets.'
+              : 'Oracle committee members cannot participate in betting.'}
           </Alert>
         )}
 

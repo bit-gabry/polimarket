@@ -1,9 +1,9 @@
 import React from 'react';
 
 const STATS = [
-  ['Saldo wallet associato', 'ETH', "Wallet collegato all'account"],
-  ['Posizioni attive', null, 'Mercati aperti o in verifica'],
-  ['Posizioni chiuse', null, 'Mercati risolti o annullati'],
+  ['Linked wallet balance', 'ETH', 'Wallet linked to the account'],
+  ['Active positions', null, 'Open or pending markets'],
+  ['Closed positions', null, 'Resolved or cancelled markets'],
 ];
 
 export function ProfileStatsGrid({ walletBalance, activeCount, closedCount }) {

@@ -24,7 +24,7 @@ export function CategorySidebar({ activeCat, onSelectCategory, categoryCounts })
   return (
     <aside className="hidden lg:block sticky top-[136px] bg-surface border border-line border-b-2 rounded-card p-3.5">
       <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3 mb-2.5 px-2.5">
-        Ambiti Campus Orabona
+        Campus Orabona Areas
       </div>
       <div className="flex flex-col gap-1">
         {CATEGORIES.map((c) => {

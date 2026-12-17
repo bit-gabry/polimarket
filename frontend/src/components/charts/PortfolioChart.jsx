@@ -44,7 +44,7 @@ export function PortfolioChart({ history = [], currentTotal = 0 }) {
   if (!hasHistory) {
     return (
       <div className="h-[60px] flex items-center text-xs text-ink-3">
-        Storico non ancora disponibile: il valore mostrato è il saldo attuale del wallet.
+        History not yet available: the value shown is the current wallet balance.
       </div>
     );
   }
@@ -105,7 +105,7 @@ export function PortfolioChart({ history = [], currentTotal = 0 }) {
           style={{ left: `${tipLeft}px` }}
         >
           <span className="text-ink-3 font-semibold">
-            {lastIdx - hoverIdx === 0 ? 'Oggi' : `${lastIdx - hoverIdx}g fa`}
+            {lastIdx - hoverIdx === 0 ? 'Today' : `${lastIdx - hoverIdx}d ago`}
           </span>{' '}
           : <b className="font-mono">{Number(series[hoverIdx]).toFixed(2)} ETH</b>
         </div>

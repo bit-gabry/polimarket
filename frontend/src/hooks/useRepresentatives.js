@@ -32,7 +32,7 @@ export function useRepresentatives() {
         configService.get(),
       ]);
       setRepresentatives(reps);
-      if (!marketFactory) throw new Error('Indirizzo della MarketFactory non disponibile dal backend.');
+      if (!marketFactory) throw new Error('MarketFactory address not available from the backend.');
 
       // the on-chain whitelist is the source of truth, not the database
       const reader = provider ?? new JsonRpcProvider(NETWORKS.HARDHAT.rpcUrl);
@@ -54,7 +54,7 @@ export function useRepresentatives() {
         setIsOracleWallet(null);
       }
     } catch (err) {
-      setError(formatAppError(err, 'Impossibile caricare i rappresentanti.'));
+      setError(formatAppError(err, 'Unable to load representatives.'));
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +66,7 @@ export function useRepresentatives() {
 
   const handleToggle = async (rep, enable) => {
     if (!signer || !account) {
-      showToast('Collega il wallet dell’oracle per firmare la transazione.');
+      showToast('Connect the oracle wallet to sign the transaction.');
       return;
     }
     setPendingId(rep.id);
@@ -76,11 +76,11 @@ export function useRepresentatives() {
       setWhitelisted((prev) => ({ ...prev, [rep.walletAddress.toLowerCase()]: enable }));
       showToast(
         enable
-          ? `${rep.firstName} ${rep.lastName} è ora abilitato a creare proposte`
-          : `${rep.firstName} ${rep.lastName} non può più creare proposte`
+          ? `${rep.firstName} ${rep.lastName} is now enabled to create proposals`
+          : `${rep.firstName} ${rep.lastName} can no longer create proposals`
       );
     } catch (err) {
-      showToast(formatAppError(err, 'Transazione non riuscita.'));
+      showToast(formatAppError(err, 'Transaction failed.'));
     } finally {
       setPendingId(null);
     }

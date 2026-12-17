@@ -45,17 +45,17 @@ export function CreateMarketPage() {
     <div className="max-w-[1020px] mx-auto">
       <div className="mb-5">
         <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-          Iniziativa Studenti &amp; Organi PoliBa
+          Student &amp; PoliBa Bodies Initiative
         </div>
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
-          Nuova proposta
+          New proposal
         </h1>
       </div>
 
       <WizardStepsBar step={step} onSelectStep={goToStep} />
 
       {error && (
-        <Alert variant="error" title="Verifica proposta" className="mb-5">
+        <Alert variant="error" title="Check proposal" className="mb-5">
           {error}
         </Alert>
       )}

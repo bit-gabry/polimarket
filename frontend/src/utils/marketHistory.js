@@ -1,11 +1,11 @@
 // Probability history of a market rebuilt from its confirmed stakes: after each
 // stake the IN_FAVOR share of the pool, in percent (50% while the pool is empty).
 
-const WINDOW_MS = { '6H': 6 * 3600e3, '1G': 24 * 3600e3, '1S': 7 * 24 * 3600e3, MAX: Infinity };
+const WINDOW_MS = { '6H': 6 * 3600e3, '1D': 24 * 3600e3, '1W': 7 * 24 * 3600e3, MAX: Infinity };
 
 /**
  * @param {{ outcome: string, amount: string, blockTime: string }[]} stakes in any order
- * @param {'6H'|'1G'|'1S'|'MAX'} timeframe
+ * @param {'6H'|'1D'|'1W'|'MAX'} timeframe
  * @param {number} [now]
  * @returns {{ t: number, v: number }[]} points sorted by time, last point = now
  */

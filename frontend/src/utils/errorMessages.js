@@ -1,42 +1,42 @@
 // Normalizes API, JSON, wallet, and smart-contract errors into clean messages.
 
 const CONTRACT_REASON_MAP = {
-  'creator cannot stake': 'Il creatore del mercato non può effettuare puntate.',
-  'oracle cannot stake': 'I membri del comitato Oracle non possono effettuare puntate.',
-  'betting closed': 'Le puntate per questo mercato sono già chiuse.',
-  'betting period ended': 'Il periodo per effettuare puntate è scaduto.',
-  'market not open': 'Il mercato non è aperto alle puntate.',
-  'market not pending': 'Il mercato non è ancora in fase di verifica Oracle.',
-  'market already resolved': 'Questo mercato è già stato risolto.',
-  'market cancelled': 'Questo mercato è stato annullato.',
-  'already attested': 'Hai già inviato la tua attestazione per questo mercato.',
-  'not an oracle': 'Questo wallet non è autorizzato come membro del comitato Oracle.',
-  'not oracle': 'Questo wallet non è autorizzato come membro del comitato Oracle.',
-  'not whitelisted': 'Questo wallet non è abilitato come rappresentante on-chain.',
-  'not a whitelisted representative': 'Questo wallet non è abilitato come rappresentante on-chain.',
-  'only representative': 'Operazione consentita solo a un rappresentante abilitato.',
-  'only admin': 'Operazione consentita solo all’amministratore del contratto.',
-  'nothing to claim': 'Non hai alcun importo da riscuotere su questo mercato.',
-  'already claimed': 'Hai già riscosso l’importo spettante per questo mercato.',
-  'zero amount': 'L’importo deve essere maggiore di zero.',
-  'invalid amount': 'L’importo inserito non è valido.',
-  'invalid deadline': 'Le date impostate per il mercato non sono valide.',
-  'deadline passed': 'La scadenza impostata è già trascorsa.',
-  'resolution deadline not passed': 'La scadenza per la verifica Oracle non è ancora trascorsa.',
-  'trial not ended': 'Il periodo di sperimentazione non è ancora terminato.',
+  'creator cannot stake': 'The market creator cannot place bets.',
+  'oracle cannot stake': 'Oracle committee members cannot place bets.',
+  'betting closed': 'Betting for this market is already closed.',
+  'betting period ended': 'The betting period has ended.',
+  'market not open': 'The market is not open for betting.',
+  'market not pending': 'The market is not yet in the Oracle verification phase.',
+  'market already resolved': 'This market has already been resolved.',
+  'market cancelled': 'This market has been cancelled.',
+  'already attested': 'You have already submitted your attestation for this market.',
+  'not an oracle': 'This wallet is not authorized as an Oracle committee member.',
+  'not oracle': 'This wallet is not authorized as an Oracle committee member.',
+  'not whitelisted': 'This wallet is not enabled as an on-chain representative.',
+  'not a whitelisted representative': 'This wallet is not enabled as an on-chain representative.',
+  'only representative': 'This operation is restricted to an enabled representative.',
+  'only admin': 'This operation is restricted to the contract administrator.',
+  'nothing to claim': 'You have no amount to claim on this market.',
+  'already claimed': 'You have already claimed the amount due for this market.',
+  'zero amount': 'The amount must be greater than zero.',
+  'invalid amount': 'The amount entered is not valid.',
+  'invalid deadline': 'The dates set for the market are not valid.',
+  'deadline passed': 'The set deadline has already passed.',
+  'resolution deadline not passed': 'The Oracle verification deadline has not passed yet.',
+  'trial not ended': 'The trial period has not ended yet.',
 };
 
 const HTTP_STATUS_MAP = {
-  400: 'Richiesta non valida. Controlla i dati inseriti.',
-  401: 'Credenziali non valide o sessione scaduta.',
-  403: 'Non hai i permessi per eseguire questa operazione.',
-  404: 'Risorsa non trovata.',
-  409: 'Operazione non consentita: conflitto con lo stato attuale.',
-  422: 'I dati inviati non sono validi.',
-  429: 'Troppi tentativi. Riprova tra qualche istante.',
-  500: 'Errore interno del server. Riprova più tardi.',
-  502: 'Servizio temporaneamente non disponibile.',
-  503: 'Servizio temporaneamente non disponibile.',
+  400: 'Invalid request. Check the data entered.',
+  401: 'Invalid credentials or expired session.',
+  403: 'You do not have permission to perform this operation.',
+  404: 'Resource not found.',
+  409: 'Operation not allowed: conflict with the current state.',
+  422: 'The submitted data is not valid.',
+  429: 'Too many attempts. Try again in a moment.',
+  500: 'Internal server error. Try again later.',
+  502: 'Service temporarily unavailable.',
+  503: 'Service temporarily unavailable.',
 };
 
 function extractFromObject(obj) {
@@ -97,12 +97,12 @@ function mapContractReason(raw) {
 
 /**
  * Normalizes API, JSON, wallet (EIP-1193), and smart-contract revert errors into
- * user-friendly Italian messages.
+ * user-friendly English messages.
  * @param {unknown} err
- * @param {string} [fallback='Operazione non riuscita. Riprova.']
+ * @param {string} [fallback='Operation failed. Please try again.']
  * @returns {string}
  */
-export function formatAppError(err, fallback = 'Operazione non riuscita. Riprova.') {
+export function formatAppError(err, fallback = 'Operation failed. Please try again.') {
   if (!err) return fallback;
 
   if (typeof err === 'string') {
@@ -117,24 +117,24 @@ export function formatAppError(err, fallback = 'Operazione non riuscita. Riprova
     err?.info?.error?.code === 4001 ||
     /user rejected|user denied|rejected the request/i.test(err.message || '')
   ) {
-    return 'Operazione annullata dal wallet.';
+    return 'Operation cancelled from the wallet.';
   }
 
   // Common ethers / RPC errors
   if (err.code === 'INSUFFICIENT_FUNDS' || /insufficient funds/i.test(err.message || '')) {
-    return 'Saldo ETH insufficiente nel wallet per completare l’operazione.';
+    return 'Insufficient ETH balance in the wallet to complete the operation.';
   }
 
   if (/nonce too high/i.test(err.message || '')) {
-    return 'Nonce del wallet non allineato alla chain locale. Reimposta l’account nel wallet (Rabby: Clear Pending Locally) e riprova.';
+    return 'Wallet nonce out of sync with the local chain. Reset the wallet account (Rabby: Clear Pending Locally) and try again.';
   }
 
   if (err.code === 'NONCE_EXPIRED' || /nonce too low/i.test(err.message || '')) {
-    return 'Transazione non sincronizzata con il wallet. Riprova.';
+    return 'Transaction out of sync with the wallet. Try again.';
   }
 
   if (err.code === 'NETWORK_ERROR' || /failed to fetch|networkerror|network request failed/i.test(err.message || '')) {
-    return 'Impossibile comunicare con il server o con il nodo blockchain.';
+    return 'Unable to communicate with the server or the blockchain node.';
   }
 
   // Smart contract revert reason (ethers v6)

@@ -68,7 +68,7 @@ export function OraclePage() {
       const data = await marketService.getOracleMarkets();
       setMarkets(Array.isArray(data) ? data : data?.markets || []);
     } catch (err) {
-      if (!silent) setError(err.message || 'Impossibile caricare le prove da valutare.');
+      if (!silent) setError(err.message || 'Unable to load the trials to evaluate.');
     } finally {
       if (!silent) setIsLoading(false);
     }
@@ -113,7 +113,7 @@ export function OraclePage() {
     <div className="max-w-[1120px] mx-auto">
       <div className="mb-6">
         <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-          Comitato di Verifica PoliBa
+          PoliBa Verification Committee
         </div>
         <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">
           Oracle
@@ -121,7 +121,7 @@ export function OraclePage() {
       </div>
 
       {error && (
-        <Alert variant="warning" title="Connessione backend non attiva" className="mb-5">
+        <Alert variant="warning" title="Backend connection inactive" className="mb-5">
           {error}
         </Alert>
       )}
@@ -134,22 +134,22 @@ export function OraclePage() {
         <>
           <label
             className="mb-6 flex items-center gap-2 h-[44px] px-3.5 border border-line border-b-2 rounded-control bg-surface text-ink-3 focus-within:border-brand-500 focus-within:text-ink transition-all duration-200"
-            title="Cerca mercati"
+            title="Search markets"
           >
             <SearchIcon className="w-4 h-4 flex-none" />
             <input
               type="text"
-              placeholder="Cerca mercati…"
+              placeholder="Search markets…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Cerca mercati"
+              aria-label="Search markets"
               className="flex-1 border-none bg-transparent text-ink text-sm min-w-0 placeholder:text-ink-3 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Cancella ricerca"
+                aria-label="Clear search"
                 className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-3 hover:bg-surface-subtle hover:text-ink transition-colors text-[13px] font-bold"
               >
                 ×
@@ -159,10 +159,10 @@ export function OraclePage() {
 
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3">
-              Da valutare
+              To evaluate
             </div>
             <span className="font-mono text-[11.5px] font-bold text-ink-3">
-              {pending.length} {pending.length === 1 ? 'mercato' : 'mercati'}
+              {pending.length} {pending.length === 1 ? 'market' : 'markets'}
             </span>
           </div>
 
@@ -181,9 +181,9 @@ export function OraclePage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
-                          <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
-                          {m.hasAttested && <Badge variant="success">Firma registrata</Badge>}
-                          {m.hasVotedCancel && <Badge variant="danger">Voto annullamento</Badge>}
+                          <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'General'}</Badge>
+                          {m.hasAttested && <Badge variant="success">Signature recorded</Badge>}
+                          {m.hasVotedCancel && <Badge variant="danger">Cancel vote</Badge>}
                         </div>
 
                         <div className="relative flex-none" data-cancel-menu>
@@ -191,8 +191,8 @@ export function OraclePage() {
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded={isCancelMenuOpen}
-                            aria-label={`Voti annullamento: ${cancelVotes} su ${CANCEL_QUORUM}`}
-                            title="Voti annullamento"
+                            aria-label={`Cancel votes: ${cancelVotes} of ${CANCEL_QUORUM}`}
+                            title="Cancel votes"
                             onClick={() => setOpenCancelMenuId(isCancelMenuOpen ? null : m.id)}
                             className={`inline-flex h-8 w-8 items-center justify-center rounded-control border transition-colors ${
                               cancelMenuActive
@@ -206,12 +206,12 @@ export function OraclePage() {
                           {isCancelMenuOpen && (
                             <div
                               role="menu"
-                              aria-label="Voti annullamento"
+                              aria-label="Cancel votes"
                               className="absolute right-0 top-full z-20 mt-2 w-[260px] rounded-card border border-line border-b-2 bg-surface p-3.5 text-left shadow-lg"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
-                                  Voti annullamento
+                                  Cancel votes
                                 </span>
                                 <span
                                   className={`font-mono text-[12px] font-bold ${
@@ -230,16 +230,16 @@ export function OraclePage() {
                                 />
                               </div>
                               <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink-3">
-                                Il mercato viene annullato con {CANCEL_QUORUM} voti su 3.
+                                The market is cancelled with {CANCEL_QUORUM} votes out of 3.
                               </p>
                               <div className="mt-3 border-t border-line pt-3">
                                 {m.hasVotedCancel ? (
                                   <p className="text-[12px] font-semibold text-against">
-                                    Hai già votato per l&apos;annullamento.
+                                    You have already voted to cancel.
                                   </p>
                                 ) : m.hasAttested ? (
                                   <p className="text-[12px] font-semibold text-ink-3">
-                                    Hai già attestato l&apos;esito.
+                                    You have already attested the outcome.
                                   </p>
                                 ) : (
                                   <Button
@@ -252,7 +252,7 @@ export function OraclePage() {
                                       setSelectedCancelMarket(m);
                                     }}
                                   >
-                                    Vota annullamento
+                                    Vote to cancel
                                   </Button>
                                 )}
                               </div>
@@ -274,7 +274,7 @@ export function OraclePage() {
                       <div className="grid grid-cols-2 gap-2 text-[12px]">
                         <div className="rounded-control border border-line bg-canvas px-3 py-2">
                           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
-                            Soglia obiettivo
+                            Target threshold
                           </div>
                           <div className="mt-0.5 font-bold text-ink">
                             ≥ {formatBasisPoints(m.targetThreshold)}
@@ -282,7 +282,7 @@ export function OraclePage() {
                         </div>
                         <div className="rounded-control border border-line bg-canvas px-3 py-2">
                           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
-                            Scadenza verifica
+                            Verification deadline
                           </div>
                           <div className="mt-0.5 font-bold text-ink">
                             {formatDate(m.resolutionDeadline)}
@@ -298,7 +298,7 @@ export function OraclePage() {
                         </div>
                         <div className="rounded-control border border-line bg-canvas px-3 py-2">
                           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3">
-                            Partecipanti
+                            Participants
                           </div>
                           <div className="mt-0.5 font-mono font-bold text-ink">
                             {m.participants || 0}
@@ -309,7 +309,7 @@ export function OraclePage() {
                       <div className="mt-auto space-y-2.5">
                         <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
                           <div className="flex items-center justify-between gap-2 text-[12px]">
-                            <span className="font-semibold text-ink-2">Firme raccolte</span>
+                            <span className="font-semibold text-ink-2">Signatures collected</span>
                             <span className={`font-mono font-bold ${quorumReached ? 'text-favor' : 'text-brand-500'}`}>
                               {votes}/{REQUIRED_SIGNATURES}
                             </span>
@@ -328,10 +328,10 @@ export function OraclePage() {
                           className="w-full"
                         >
                           {m.hasAttested
-                            ? 'Attestato'
+                            ? 'Attested'
                             : m.hasVotedCancel
-                            ? 'Voto annullamento'
-                            : 'Valuta esito'}
+                            ? 'Cancel vote'
+                            : 'Evaluate outcome'}
                         </Button>
                       </div>
                     </div>
@@ -345,22 +345,22 @@ export function OraclePage() {
                 <CheckCircleIcon className="w-5 h-5" />
               </span>
               <b className="block font-display text-[17px] text-primary mb-1">
-                {allPending.length === 0 ? 'Nessuna prova in attesa' : 'Nessun mercato trovato'}
+                {allPending.length === 0 ? 'No trials pending' : 'No markets found'}
               </b>
               <span className="text-[13.5px] text-ink-3">
                 {allPending.length === 0
-                  ? 'Tutte le prove concluse sono già state valutate.'
-                  : 'Nessun mercato in attesa corrisponde alla ricerca.'}
+                  ? 'All completed trials have already been evaluated.'
+                  : 'No pending markets match your search.'}
               </span>
             </div>
           )}
 
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-3">
-              Storico esiti
+              Outcome history
             </div>
             <span className="font-mono text-[11.5px] font-bold text-ink-3">
-              {done.length} {done.length === 1 ? 'esito' : 'esiti'}
+              {done.length} {done.length === 1 ? 'outcome' : 'outcomes'}
             </span>
           </div>
 
@@ -393,12 +393,12 @@ export function OraclePage() {
                         <span
                           className={`flex h-11 w-11 flex-none items-center justify-center rounded-control border font-display text-[16px] font-bold ${outcomeColorClass}`}
                         >
-                          {isResolved ? (outcomeInFavor ? 'Sì' : 'No') : '-'}
+                          {isResolved ? (outcomeInFavor ? 'Yes' : 'No') : '-'}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <MarketStateBadge state={m.state} winningOutcome={m.winningOutcome} />
-                            <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'Generale'}</Badge>
+                            <Badge variant="cat">{CAT_LABEL[m.category] || m.category || 'General'}</Badge>
                           </div>
                           <Link
                             to={`/markets/${m.id}`}
@@ -411,13 +411,13 @@ export function OraclePage() {
 
                       <div className={`text-[12px] font-bold ${outcomeTextClass}`}>
                         {isResolved
-                          ? `Esito definitivo: ${outcomeInFavor ? 'Sì' : 'No'}`
-                          : 'Mercato annullato'}
+                          ? `Final outcome: ${outcomeInFavor ? 'Yes' : 'No'}`
+                          : 'Market cancelled'}
                       </div>
 
                       <div className="space-y-1.5">
                         <div className="flex justify-between items-baseline font-mono text-[12px] font-bold">
-                          <span className="text-favor">{pctYes}% Sì</span>
+                          <span className="text-favor">{pctYes}% Yes</span>
                           <span className="text-against">{100 - pctYes}% No</span>
                         </div>
                         <div className="flex w-full h-2 rounded-pill border border-line overflow-hidden">
@@ -437,14 +437,14 @@ export function OraclePage() {
                           <span className="font-mono font-bold text-ink">
                             {formatWeiToEth(m.totalPool || '0', 4)} ETH
                           </span>
-                          <span className="font-mono">{m.participants || 0} partecipanti</span>
+                          <span className="font-mono">{m.participants || 0} participants</span>
                           <span className="font-mono">{formatDate(m.resolutionDeadline)}</span>
                         </div>
                         <Link
                           to={`/markets/${m.id}`}
                           className="inline-flex flex-none items-center gap-1 font-bold text-brand-500 hover:text-brand-700 transition-colors"
                         >
-                          Apri
+                          Open
                           <ArrowRightIcon className="w-3.5 h-3.5" />
                         </Link>
                       </div>
@@ -456,12 +456,12 @@ export function OraclePage() {
           ) : (
             <div className="py-12 px-5 text-center bg-surface border border-line border-b-2 rounded-card">
               <b className="block font-display text-[17px] text-primary mb-1">
-                {allDone.length === 0 ? 'Nessuno storico' : 'Nessun esito trovato'}
+                {allDone.length === 0 ? 'No history' : 'No outcomes found'}
               </b>
               <span className="text-[13.5px] text-ink-3">
                 {allDone.length === 0
-                  ? 'Le attestazioni completate compariranno qui.'
-                  : 'Nessun esito corrisponde alla ricerca.'}
+                  ? 'Completed attestations will appear here.'
+                  : 'No outcomes match your search.'}
               </span>
             </div>
           )}

@@ -11,13 +11,13 @@ export function UnauthorizedPage() {
         <div className="inline-flex p-4 rounded-full bg-warn-light text-warn border border-warn-border mb-4">
           <ShieldIcon className="w-10 h-10" />
         </div>
-        <h2 className="font-display text-xl font-bold text-primary mb-2">Accesso limitato</h2>
+        <h2 className="font-display text-xl font-bold text-primary mb-2">Restricted access</h2>
         <p className="text-sm text-ink-2 mb-6 leading-relaxed">
-          Non possiedi i permessi istituzionali richiesti (Rappresentante degli Studenti o membro del Comitato Oracle) per accedere a questa sezione.
+          You do not have the required institutional permissions (Student Representative or Oracle Committee member) to access this section.
         </p>
         <Link to="/markets">
           <Button variant="primary" className="w-full">
-            Torna ai Mercati
+            Back to Markets
           </Button>
         </Link>
       </Card>

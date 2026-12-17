@@ -13,7 +13,7 @@ export function Spinner({ size = 'md', className = '' }) {
       className={`inline-block animate-spin rounded-full border-solid border-current border-r-transparent align-[-0.125em] ${sizeClasses} ${className}`}
       role="status"
     >
-      <span className="sr-only">Caricamento...</span>
+      <span className="sr-only">Loading...</span>
     </div>
   );
 }

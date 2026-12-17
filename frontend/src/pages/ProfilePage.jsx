@@ -72,21 +72,21 @@ export function ProfilePage() {
 
   // GET /users/me returns the on-chain positions of the paired wallet.
   const positions = portfolio;
-  const fullName = formatUserDisplayName(user, 'Utente');
+  const fullName = formatUserDisplayName(user, 'User');
   const initials = getUserInitials(user);
   const roleLabel = formatRoleLabel(role);
   const { activePositions, closedPositions } = splitPositionsByStatus(positions);
 
   const handleCopyAddress = () => {
     copy(pairedWallet, {
-      successMessage: 'Indirizzo copiato negli appunti',
-      errorMessage: 'Impossibile copiare l’indirizzo',
+      successMessage: 'Address copied to clipboard',
+      errorMessage: 'Unable to copy the address',
     });
   };
 
   const handleClaim = async (position) => {
     if (!signer) {
-      showToast('Collega il wallet per riscuotere la vincita');
+      showToast('Connect the wallet to claim your winnings');
       return;
     }
     setClaimingId(position.marketId);
@@ -98,15 +98,15 @@ export function ProfilePage() {
         [position.marketId]: { amount: paid, txHash: receipt.hash },
       }));
       const isRefund = position.state === MARKET_STATES.CANCELLED;
-      const what = paid === null ? '' : ` di ${formatWeiToEth(paid, 4)} ETH`;
+      const what = paid === null ? '' : ` of ${formatWeiToEth(paid, 4)} ETH`;
       showToast(
-        `${isRefund ? `Rimborso${what} riscosso` : `Vincita${what} riscossa`}, tx ${formatEthAddress(receipt.hash, 8, 6)}`
+        `${isRefund ? `Refund${what} claimed` : `Winnings${what} claimed`}, tx ${formatEthAddress(receipt.hash, 8, 6)}`
       );
       loadBalance();
       // the claim reaches the read model after a few blocks
       setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
-      showToast(formatAppError(err, 'Errore durante la riscossione.'));
+      showToast(formatAppError(err, 'Error while claiming.'));
     } finally {
       setClaimingId(null);
     }
@@ -115,7 +115,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-[1020px] mx-auto space-y-[18px]">
       <div>
-        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profilo</h1>
+        <h1 className="font-display text-[30px] font-bold tracking-tight text-primary">Profile</h1>
       </div>
 
       <ProfileHeaderCard
@@ -138,9 +138,9 @@ export function ProfilePage() {
       <Card>
         <div className="flex gap-1 px-4 border-b border-line overflow-x-auto">
           {[
-            ['active', 'Posizioni attive', activePositions.length],
-            ['history', 'Storico & Riscossioni', closedPositions.length],
-            ['movements', 'Movimenti', movements.length],
+            ['active', 'Active positions', activePositions.length],
+            ['history', 'History & Claims', closedPositions.length],
+            ['movements', 'Movements', movements.length],
           ].map(([key, label, count]) => {
             const isActive = activeTab === key;
             return (

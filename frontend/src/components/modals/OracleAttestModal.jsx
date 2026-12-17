@@ -48,7 +48,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
   const handleSignAttestation = async () => {
     if (chosenVote === null) return;
     if (!isConnected || !signer) {
-      setError('Collega il wallet del membro Oracle per firmare l’attestazione.');
+      setError('Connect the Oracle member wallet to sign the attestation.');
       return;
     }
 
@@ -59,14 +59,14 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
       setTxHash(receipt?.hash || '0x');
       if (onAttested) onAttested();
     } catch (err) {
-      setError(formatAppError(err, 'Errore durante la firma dell’attestazione.'));
+      setError(formatAppError(err, 'Error while signing the attestation.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" title="Valutazione esito" subtitle={market.title}>
+    <Modal isOpen={isOpen} onClose={onClose} size="md" title="Outcome evaluation" subtitle={market.title}>
       {error && (
         <Alert variant="error" className="mb-4">
           {error}
@@ -79,34 +79,34 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
             <CheckIcon className="w-5 h-5" />
           </div>
           <p className="text-[13.5px] text-ink-2">
-            Attestazione <b>{chosenVote ? 'Sì' : 'No'}</b> registrata on-chain.
+            Attestation <b>{chosenVote ? 'Yes' : 'No'}</b> recorded on-chain.
             <br />
             <span className="font-mono text-xs text-ink-3">{txHash.slice(0, 22)}…</span>
           </p>
           <Button variant="primary" className="w-full" onClick={onClose}>
-            Chiudi
+            Close
           </Button>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
             <span>
-              Soglia obiettivo <b className="font-mono text-ink-2">≥ {formatBasisPoints(market.targetThreshold)}</b>
+              Target threshold <b className="font-mono text-ink-2">≥ {formatBasisPoints(market.targetThreshold)}</b>
             </span>
             <span>
-              Scadenza <b className="text-ink-2">{formatDate(market.resolutionDeadline)}</b>
+              Deadline <b className="text-ink-2">{formatDate(market.resolutionDeadline)}</b>
             </span>
           </div>
 
           <div>
             <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Valore misurato
+              Measured value
             </label>
             <input
               type="text"
               value={measuredValue}
               onChange={(e) => setMeasuredValue(e.target.value)}
-              placeholder="es. 76%"
+              placeholder="e.g. 76%"
               className="w-full h-[42px] px-3.5 font-mono text-[14.5px] bg-canvas border border-line rounded-control text-ink focus:border-brand-500 focus:bg-surface focus:outline-none transition-colors"
             />
           </div>
@@ -120,7 +120,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
                     : 'border-line bg-canvas text-ink-3 opacity-55'
                 }`}
               >
-                Sopra soglia · Sì
+                Above threshold · Yes
               </div>
               <div
                 className={`flex h-[42px] items-center justify-center rounded-control border text-[13px] font-bold transition-all duration-200 ${
@@ -129,27 +129,27 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
                     : 'border-line bg-canvas text-ink-3 opacity-55'
                 }`}
               >
-                Sotto soglia · No
+                Below threshold · No
               </div>
             </div>
             <p className="text-[11.5px] text-ink-3">
               {!hasMeasured
-                ? 'Inserisci il valore misurato per determinare il giudizio.'
+                ? 'Enter the measured value to determine the verdict.'
                 : isAboveThreshold
-                ? 'Il valore è sopra la soglia obiettivo.'
-                : 'Il valore è sotto la soglia obiettivo.'}
+                ? 'The value is above the target threshold.'
+                : 'The value is below the target threshold.'}
             </p>
           </div>
 
           <div>
             <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Annotazioni
+              Notes
             </label>
             <textarea
               value={oracleNote}
               onChange={(e) => setOracleNote(e.target.value)}
               rows={5}
-              placeholder="Scrivi le tue annotazioni…"
+              placeholder="Write your notes…"
               className="w-full min-h-[124px] resize-y px-3.5 py-3 text-[13.5px] leading-relaxed bg-canvas border border-line rounded-control text-ink placeholder:text-ink-3 focus:border-brand-500 focus:bg-surface focus:outline-none transition-colors"
             />
           </div>
@@ -161,7 +161,7 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
             isLoading={isSubmitting}
             onClick={handleSignAttestation}
           >
-            Firma attestazione
+            Sign attestation
           </Button>
         </div>
       )}

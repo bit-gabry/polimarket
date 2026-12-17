@@ -38,7 +38,7 @@ export function useMarketDetail(marketId) {
           setAttestations(data.attestations);
         }
       } catch (err) {
-        if (!silent) setError(err.message || 'Impossibile recuperare i dettagli del mercato.');
+        if (!silent) setError(err.message || 'Unable to retrieve market details.');
       } finally {
         if (!silent) setIsLoading(false);
       }
@@ -74,7 +74,7 @@ export function useMarketDetail(marketId) {
     const handleStateChanged = (payload) => {
       setMarket((prev) => (prev ? { ...prev, ...payload } : prev));
     };
-    // new rows for "Puntate recenti" and the quorum bar, without reloading
+    // new rows for "Recent bets" and the quorum bar, without reloading
     const handleStakeConfirmed = (payload) => {
       const stake = { ...payload, blockTime: new Date().toISOString() };
       setStakes((prev) =>

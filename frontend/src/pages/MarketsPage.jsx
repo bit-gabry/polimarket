@@ -40,10 +40,10 @@ export function MarketsPage() {
       <section>
         <div className="mb-5">
           <div className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-brand-500 mb-1">
-            Osservatorio Policy
+            Policy Observatory
           </div>
           <h1 className="font-display text-[30px] font-bold tracking-tight leading-tight text-primary">
-            Mercati di Ateneo
+            University Markets
           </h1>
         </div>
 
@@ -66,8 +66,8 @@ export function MarketsPage() {
         />
 
         {error && (
-          <Alert variant="warning" title="Connessione backend non attiva" className="mb-5">
-            {error} I mercati verranno caricati automaticamente appena le API saranno disponibili.
+          <Alert variant="warning" title="Backend connection inactive" className="mb-5">
+            {error} Markets will load automatically as soon as the APIs are available.
           </Alert>
         )}
 
@@ -84,14 +84,14 @@ export function MarketsPage() {
         ) : (
           <div className="py-14 px-5 text-center text-ink-3 bg-surface border border-line border-b-2 rounded-card">
             <b className="block font-display text-[17px] text-primary mb-1">
-              Nessun mercato disponibile
+              No markets available
             </b>
             <span>
               {markets.length === 0
-                ? 'Non ci sono ancora proposte attive o il backend non è collegato.'
+                ? 'There are no active proposals yet or the backend is not connected.'
                 : onlyStaked && stakedCount === 0
-                ? 'Non hai ancora effettuato puntate su nessun mercato.'
-                : 'Prova a modificare i filtri o i termini di ricerca.'}
+                ? 'You have not placed any bets on any market yet.'
+                : 'Try changing the filters or search terms.'}
             </span>
           </div>
         )}

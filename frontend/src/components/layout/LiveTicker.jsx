@@ -51,7 +51,7 @@ export function LiveTicker() {
                 isYes ? 'bg-favor' : 'bg-against'
               }`}
             >
-              {isYes ? 'SÌ' : 'NO'}
+              {isYes ? 'YES' : 'NO'}
             </span>
             <span className="font-mono font-bold text-surface">{amt} ETH</span>
             <span className="font-mono text-line-strong text-[12.5px]">{actor}</span>
@@ -84,7 +84,7 @@ export function LiveTicker() {
           </div>
         ) : (
           <div className="px-5 text-xs text-surface-subtle/80 font-mono truncate">
-            Non ci sono mercati attivi
+            No active markets
           </div>
         )}
       </div>

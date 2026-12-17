@@ -26,10 +26,10 @@ export function MarketAttestationsCard({ market, attestations }) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-              Comitato Oracle
+              Oracle Committee
             </div>
             <h3 className="mt-1 font-display text-[20px] font-bold leading-tight tracking-tight text-primary">
-              Verifica esito
+              Outcome verification
             </h3>
           </div>
         </div>
@@ -38,7 +38,7 @@ export function MarketAttestationsCard({ market, attestations }) {
       <div className="space-y-4 p-[18px]">
         <div className="rounded-control border border-line bg-canvas px-3 py-2.5">
           <div className="flex items-center justify-between gap-2 text-[12px]">
-            <span className="font-semibold text-ink-2">Attestazioni raccolte</span>
+            <span className="font-semibold text-ink-2">Attestations collected</span>
             <span className="font-mono font-bold text-ink">
               {votesCount}/{committeeSize}
             </span>
@@ -50,19 +50,19 @@ export function MarketAttestationsCard({ market, attestations }) {
             />
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-ink-3">
-            <span>Quorum richiesto: {REQUIRED_VOTES} su {committeeSize}</span>
-            <span>Scadenza {formatDate(market.resolutionDeadline)}</span>
+            <span>Required quorum: {REQUIRED_VOTES} of {committeeSize}</span>
+            <span>Deadline {formatDate(market.resolutionDeadline)}</span>
           </div>
         </div>
 
         {attestations.length === 0 ? (
           <p className="rounded-control border border-dashed border-line bg-canvas px-3 py-4 text-center text-[12.5px] text-ink-3">
-            Nessuna attestazione registrata finora.
+            No attestations recorded so far.
           </p>
         ) : (
           <div>
             <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-              Attestazioni individuali
+              Individual attestations
             </div>
             <div className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-canvas">
               {attestations.map((att, idx) => {
@@ -72,7 +72,7 @@ export function MarketAttestationsCard({ market, attestations }) {
                         String(oracle).toLowerCase() === String(att.oracleAddress || '').toLowerCase()
                     )
                   : -1;
-                const oracleLabel = oracleIndex >= 0 ? `Oracolo ${oracleIndex + 1}` : 'Oracolo';
+                const oracleLabel = oracleIndex >= 0 ? `Oracle ${oracleIndex + 1}` : 'Oracle';
 
                 return (
                   <div key={att.txHash || idx} className="px-3 py-2.5">
@@ -89,7 +89,7 @@ export function MarketAttestationsCard({ market, attestations }) {
                         </div>
                       </div>
                       <Badge variant={att.isAboveThreshold ? 'resolved' : 'resolved-no'}>
-                        {att.isAboveThreshold ? 'Sopra soglia' : 'Sotto soglia'}
+                        {att.isAboveThreshold ? 'Above threshold' : 'Below threshold'}
                       </Badge>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2">

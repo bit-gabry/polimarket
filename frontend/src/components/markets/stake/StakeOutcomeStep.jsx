@@ -15,7 +15,7 @@ export function StakeOutcomeStep({
   return (
     <div>
       <div className="text-[13px] font-semibold text-ink-2 mb-2.5">
-        Seleziona l&apos;esito previsto
+        Select the expected outcome
       </div>
       <div className="grid grid-cols-2 gap-2.5 mb-4">
         <button
@@ -28,13 +28,13 @@ export function StakeOutcomeStep({
           }`}
         >
           <div className="flex items-center justify-between font-bold text-[14.5px] text-favor">
-            <span>Sì</span>
+            <span>Yes</span>
             <CheckCircleIcon className="w-4 h-4" />
           </div>
           <div className="font-display text-2xl font-bold tracking-tight text-ink leading-none">
             {pctYes}%
           </div>
-          <div className="font-mono text-xs font-semibold text-ink-2">Quota {multYes}</div>
+          <div className="font-mono text-xs font-semibold text-ink-2">Odds {multYes}</div>
         </button>
 
         <button
@@ -53,17 +53,17 @@ export function StakeOutcomeStep({
           <div className="font-display text-2xl font-bold tracking-tight text-ink leading-none">
             {100 - pctYes}%
           </div>
-          <div className="font-mono text-xs font-semibold text-ink-2">Quota {multNo}</div>
+          <div className="font-mono text-xs font-semibold text-ink-2">Odds {multNo}</div>
         </button>
       </div>
 
       <div className="border-t border-line pt-2.5 space-y-1 text-[13.5px] text-ink-2 mb-4">
         <div className="flex justify-between">
-          <span>Pool scelto ({side === 'yes' ? 'Sì' : 'No'})</span>
+          <span>Selected pool ({side === 'yes' ? 'Yes' : 'No'})</span>
           <b className="font-mono text-ink">{winPool.toFixed(2)} ETH</b>
         </div>
         <div className="flex justify-between">
-          <span>Moltiplicatore implicito</span>
+          <span>Implied multiplier</span>
           <b className="font-mono text-ink">{side === 'yes' ? multYes : multNo}</b>
         </div>
       </div>
@@ -75,7 +75,7 @@ export function StakeOutcomeStep({
         disabled={disabled}
         onClick={onNext}
       >
-        Continua
+        Continue
       </Button>
     </div>
   );

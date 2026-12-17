@@ -19,14 +19,14 @@ export function RepresentativeRow({ representative, action }) {
             {representative.email}
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[11.5px] text-ink-3">
-            <span>Matricola {representative.studentId}</span>
+            <span>Student ID {representative.studentId}</span>
             <span aria-hidden="true">·</span>
             <span>{representative.department}</span>
           </div>
         </div>
       </div>
       <span className="font-mono text-xs text-ink-2 bg-canvas border border-line rounded-control px-2.5 py-1 flex-none max-w-[220px] truncate">
-        {representative.walletAddress ? formatEthAddress(representative.walletAddress) : 'nessun wallet'}
+        {representative.walletAddress ? formatEthAddress(representative.walletAddress) : 'no wallet'}
       </span>
       <div className="flex-none">{action}</div>
     </div>

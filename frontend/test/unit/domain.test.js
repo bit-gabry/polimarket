@@ -30,7 +30,7 @@ describe('portfolio domain helpers', () => {
   it('summarizes single-sided and mixed positions', () => {
     assert.deepEqual(
       positionSummary({ stakedInFavor: '100', stakedAgainst: '0' }),
-      { side: 'yes', amount: '100', label: 'Sì', variant: 'open' }
+      { side: 'yes', amount: '100', label: 'Yes', variant: 'open' }
     );
     assert.deepEqual(
       positionSummary({ stakedInFavor: '0', stakedAgainst: '250' }),
@@ -38,7 +38,7 @@ describe('portfolio domain helpers', () => {
     );
     assert.deepEqual(
       positionSummary({ stakedInFavor: '100', stakedAgainst: '250' }),
-      { side: 'both', amount: '350', label: 'Misto', variant: 'cat' }
+      { side: 'both', amount: '350', label: 'Mixed', variant: 'cat' }
     );
   });
 
@@ -116,19 +116,19 @@ describe('portfolio domain helpers', () => {
 describe('market domain helpers', () => {
   it('shows the winning outcome in resolved badges', () => {
     assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.OPEN), {
-      label: 'Aperto',
+      label: 'Open',
       variant: 'open',
     });
     assert.deepEqual(
       resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.IN_FAVOR),
-      { label: 'Risolto (Sì)', variant: 'resolved' }
+      { label: 'Resolved (Yes)', variant: 'resolved' }
     );
     assert.deepEqual(
       resolveMarketStateBadge(MARKET_STATES.RESOLVED, MARKET_OUTCOMES.AGAINST),
-      { label: 'Risolto (No)', variant: 'resolved-no' }
+      { label: 'Resolved (No)', variant: 'resolved-no' }
     );
     assert.deepEqual(resolveMarketStateBadge(MARKET_STATES.RESOLVED), {
-      label: 'Risolto',
+      label: 'Resolved',
       variant: 'resolved',
     });
   });

@@ -30,7 +30,7 @@ export function OracleCancelModal({ market, isOpen, onClose, onVoted }) {
 
   const handleVoteCancel = async () => {
     if (!isConnected || !signer) {
-      setError('Collega il wallet del membro Oracle per firmare il voto di annullamento.');
+      setError('Connect the Oracle member wallet to sign the cancel vote.');
       return;
     }
 
@@ -41,14 +41,14 @@ export function OracleCancelModal({ market, isOpen, onClose, onVoted }) {
       setTxHash(receipt?.hash || '0x');
       if (onVoted) onVoted();
     } catch (err) {
-      setError(formatAppError(err, 'Errore durante la firma del voto di annullamento.'));
+      setError(formatAppError(err, 'Error while signing the cancel vote.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm" title="Annulla mercato" subtitle={market.title}>
+    <Modal isOpen={isOpen} onClose={onClose} size="sm" title="Cancel market" subtitle={market.title}>
       {error && (
         <Alert variant="error" className="mb-4">
           {error}
@@ -62,13 +62,13 @@ export function OracleCancelModal({ market, isOpen, onClose, onVoted }) {
           </div>
           <p className="text-[13.5px] text-ink-2">
             {quorumReached
-              ? 'Quorum raggiunto: il mercato è stato annullato e le puntate saranno rimborsate.'
-              : 'Voto registrato. Serve un’altra firma per raggiungere il quorum 2 su 3.'}
+              ? 'Quorum reached: the market has been cancelled and bets will be refunded.'
+              : 'Vote recorded. One more signature is needed to reach the 2-of-3 quorum.'}
             <br />
             <span className="font-mono text-xs text-ink-3">{txHash.slice(0, 22)}…</span>
           </p>
           <Button variant="primary" className="w-full" onClick={onClose}>
-            Chiudi
+            Close
           </Button>
         </div>
       ) : (
@@ -76,15 +76,15 @@ export function OracleCancelModal({ market, isOpen, onClose, onVoted }) {
           <div className="rounded-control border border-warn-border bg-warn-light px-3.5 py-3 text-[12.5px] leading-relaxed text-warn">
             <div className="mb-1 flex items-center gap-2 font-mono text-[10.5px] font-bold uppercase tracking-wider">
               <AlertTriangleIcon className="w-4 h-4" />
-              Quorum 2 su 3
+              Quorum 2 of 3
             </div>
-            Il mercato viene annullato quando almeno 2 dei 3 oracoli votano per
-            l’annullamento. Tutte le puntate vengono rimborsate.
+            The market is cancelled when at least 2 of the 3 oracles vote to
+            cancel. All bets are refunded.
           </div>
 
           <div className="rounded-control border border-line bg-canvas px-3.5 py-3">
             <div className="flex items-center justify-between gap-2 text-[12px]">
-              <span className="font-semibold text-ink-2">Voti per l’annullamento</span>
+              <span className="font-semibold text-ink-2">Votes to cancel</span>
               <span className="font-mono font-bold text-ink">
                 {currentVotes}/{CANCEL_QUORUM}
               </span>
@@ -107,7 +107,7 @@ export function OracleCancelModal({ market, isOpen, onClose, onVoted }) {
             isLoading={isSubmitting}
             onClick={handleVoteCancel}
           >
-            Firma voto annullamento
+            Sign cancel vote
           </Button>
         </div>
       )}

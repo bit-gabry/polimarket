@@ -60,7 +60,7 @@ class ApiClient {
 
       if (!response.ok) {
         const error = new Error(
-          formatAppError({ status: response.status, data }, `Richiesta non riuscita (${response.status}).`)
+          formatAppError({ status: response.status, data }, `Request failed (${response.status}).`)
         );
         error.status = response.status;
         error.data = data;

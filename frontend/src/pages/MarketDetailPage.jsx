@@ -35,7 +35,7 @@ export function MarketDetailPage() {
 
   const initialSide = searchParams.get('side') === 'no' ? 'no' : 'yes';
 
-  const [timeframe, setTimeframe] = useState('1G');
+  const [timeframe, setTimeframe] = useState('1D');
   const [activeTab, setActiveTab] = useState('stakes');
 
   if (isLoading) {
@@ -54,10 +54,10 @@ export function MarketDetailPage() {
           className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 px-3 py-1.5 rounded-control bg-surface border border-line border-b-2 hover:text-primary"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          Torna ai mercati
+          Back to markets
         </Link>
-        <Alert variant="warning" title="Mercato non disponibile">
-          {error || 'Proposta non trovata o backend non ancora collegato.'}
+        <Alert variant="warning" title="Market unavailable">
+          {error || 'Proposal not found or backend not yet connected.'}
         </Alert>
       </div>
     );
@@ -82,10 +82,10 @@ export function MarketDetailPage() {
     ? stakes.filter((s) => String(s.userAddress || '').toLowerCase() === pairedWallet.toLowerCase())
     : [];
   const myStakesEmptyMessage = pairedWallet
-    ? 'Non hai ancora effettuato puntate su questo mercato.'
+    ? 'You have not placed any bets on this market yet.'
     : user
-    ? 'Collega il wallet al tuo account per vedere le tue puntate.'
-    : 'Accedi e collega il wallet per vedere le tue puntate.';
+    ? 'Connect the wallet to your account to see your bets.'
+    : 'Sign in and connect your wallet to see your bets.';
 
   return (
     <div>
@@ -105,9 +105,9 @@ export function MarketDetailPage() {
           <Card>
             <div className="flex gap-1.5 px-4 border-b border-line overflow-x-auto">
               {[
-                ['stakes', 'Puntate recenti'],
-                ['my-stakes', 'Le mie puntate'],
-                ['details', 'Dettagli'],
+                ['stakes', 'Recent bets'],
+                ['my-stakes', 'My bets'],
+                ['details', 'Details'],
               ].map(([key, label]) => (
                 <button
                   key={key}

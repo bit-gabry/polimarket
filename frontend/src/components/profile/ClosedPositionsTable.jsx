@@ -20,8 +20,8 @@ export function ClosedPositionsTable({
     return (
       <ProfileEmptyState
         icon={ClockIcon}
-        title="Nessuno storico disponibile"
-        description="I mercati risolti o annullati a cui partecipi compariranno qui."
+        title="No history available"
+        description="Resolved or cancelled markets you participated in will appear here."
       />
     );
   }
@@ -31,12 +31,12 @@ export function ClosedPositionsTable({
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-surface-subtle border-b border-line font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-            <th className="text-left py-2.5 px-[18px]">Mercato</th>
-            <th className="text-left py-2.5 px-[18px]">Stato</th>
-            <th className="text-left py-2.5 px-[18px]">Data</th>
-            <th className="text-right py-2.5 px-[18px]">Importo</th>
+            <th className="text-left py-2.5 px-[18px]">Market</th>
+            <th className="text-left py-2.5 px-[18px]">Status</th>
+            <th className="text-left py-2.5 px-[18px]">Date</th>
+            <th className="text-right py-2.5 px-[18px]">Amount</th>
             <th className="text-left py-2.5 px-[18px]">Tx</th>
-            <th className="text-right py-2.5 px-[18px]">Azione</th>
+            <th className="text-right py-2.5 px-[18px]">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line text-[13.5px]">
@@ -61,9 +61,9 @@ export function ClosedPositionsTable({
                 </td>
                 <td className="py-3 px-[18px] text-right">
                   {claim ? (
-                    <Badge variant="cat">Riscossa</Badge>
+                    <Badge variant="cat">Claimed</Badge>
                   ) : !hasEntitlement(position) ? (
-                    <Badge variant="resolved-no">Persa</Badge>
+                    <Badge variant="resolved-no">Lost</Badge>
                   ) : (
                     <Button
                       size="sm"
@@ -71,7 +71,7 @@ export function ClosedPositionsTable({
                       isLoading={claimingId === position.marketId}
                       onClick={() => onClaim(position)}
                     >
-                      Riscuoti
+                      Claim
                     </Button>
                   )}
                 </td>

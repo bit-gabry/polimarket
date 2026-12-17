@@ -47,17 +47,17 @@ export function MarketUserPositionCard({ market, stakes }) {
   const historyId = `market-user-stakes-${market.id}`;
 
   const handleClaim = async () => {
-    const action = isCancelled ? 'rimborso' : 'vincita';
+    const action = isCancelled ? 'refund' : 'winnings';
     if (!signer || !isConnected) {
-      showToast(`Collega il wallet per riscuotere la ${action}`);
+      showToast(`Connect the wallet to claim the ${action}`);
       return;
     }
     if (!isCorrectNetwork) {
-      showToast('Seleziona la rete Hardhat locale per riscuotere.');
+      showToast('Select the local Hardhat network to claim.');
       return;
     }
     if (account && account.toLowerCase() !== pairedWallet.toLowerCase()) {
-      showToast('Collega il wallet associato al tuo account per riscuotere.');
+      showToast('Connect the wallet linked to your account to claim.');
       return;
     }
 
@@ -67,14 +67,14 @@ export function MarketUserPositionCard({ market, stakes }) {
       const paid = amount === null ? detail.claimableAmount : amount.toString();
       setLocalClaim({ amount: paid, txHash: receipt.hash });
       showToast(
-        `${isCancelled ? 'Rimborso' : 'Vincita'} di ${formatWeiToEth(paid, 4)} ETH ${
-          isCancelled ? 'riscosso' : 'riscossa'
+        `${isCancelled ? 'Refund' : 'Winnings'} of ${formatWeiToEth(paid, 4)} ETH ${
+          isCancelled ? 'claimed' : 'claimed'
         }`
       );
       refreshProfile();
       window.setTimeout(() => refreshProfile(), 4000);
     } catch (err) {
-      showToast(formatAppError(err, 'Errore durante la riscossione.'));
+      showToast(formatAppError(err, 'Error while claiming.'));
     } finally {
       setIsClaiming(false);
     }
@@ -82,23 +82,23 @@ export function MarketUserPositionCard({ market, stakes }) {
 
   const status = isResolved
     ? detail.hasWinningStake
-      ? { label: 'Hai vinto', variant: 'success' }
-      : { label: 'Hai perso', variant: 'resolved-no' }
+      ? { label: 'You won', variant: 'success' }
+      : { label: 'You lost', variant: 'resolved-no' }
     : isCancelled
-    ? { label: 'Rimborso', variant: 'cat' }
+    ? { label: 'Refund', variant: 'cat' }
     : isPending
-    ? { label: 'In attesa esito', variant: 'pending' }
-    : { label: 'Puntate aperte', variant: 'open' };
+    ? { label: 'Awaiting outcome', variant: 'pending' }
+    : { label: 'Betting open', variant: 'open' };
 
   return (
     <Card className="mb-5 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-[18px] py-3.5">
         <div>
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-3">
-            La tua posizione
+            Your position
           </div>
           <div className="mt-0.5 font-display text-[17px] font-bold tracking-tight text-primary">
-            Puntate e risultato
+            Bets and result
           </div>
         </div>
         <Badge variant={status.variant}>{status.label}</Badge>
@@ -107,7 +107,7 @@ export function MarketUserPositionCard({ market, stakes }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line">
         <div className="px-[18px] py-4">
           <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-            Totale puntate
+            Total bets
           </div>
           <div className="mt-1 font-mono text-[20px] font-bold text-ink">
             {formatWeiToEth(detail.total, 4)} ETH
@@ -122,7 +122,7 @@ export function MarketUserPositionCard({ market, stakes }) {
                 onClick={() => setIsHistoryOpen((open) => !open)}
                 className="mt-2 inline-flex items-center gap-1.5 rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:border-line-strong hover:text-ink transition-colors"
               >
-                Storico puntate ({detail.userStakes.length})
+                Bet history ({detail.userStakes.length})
                 <ChevronDownIcon
                   className={`w-3.5 h-3.5 transition-transform ${isHistoryOpen ? 'rotate-180' : ''}`}
                 />
@@ -138,7 +138,7 @@ export function MarketUserPositionCard({ market, stakes }) {
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant={stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'open' : 'resolved-no'}>
-                            {stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Sì' : 'No'}
+                            {stake.outcome === MARKET_OUTCOMES.IN_FAVOR ? 'Yes' : 'No'}
                           </Badge>
                           {stake.blockTime && (
                             <span className="text-[11px] text-ink-3">{formatDate(stake.blockTime)}</span>
@@ -164,7 +164,7 @@ export function MarketUserPositionCard({ market, stakes }) {
         {isResolved && (
           <div className="px-[18px] py-4">
             <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-              Vincita
+              Winnings
             </div>
             {detail.hasWinningStake ? (
               <>
@@ -173,13 +173,13 @@ export function MarketUserPositionCard({ market, stakes }) {
                 </div>
                 {claim ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
-                    <Badge variant="success">Riscossa</Badge>
+                    <Badge variant="success">Claimed</Badge>
                     {claim.txHash && <TxHash hash={claim.txHash} />}
                   </div>
                 ) : (
                   <>
                     <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                      Importo disponibile on-chain
+                      Amount available on-chain
                     </p>
                     <Button
                       variant="favor"
@@ -190,16 +190,16 @@ export function MarketUserPositionCard({ market, stakes }) {
                       onClick={handleClaim}
                       className="mt-2.5 w-full"
                     >
-                      Riscuoti vincita
+                      Claim winnings
                     </Button>
                   </>
                 )}
               </>
             ) : (
               <>
-                <div className="mt-1 font-mono text-[20px] font-bold text-ink-3">Nessuna</div>
+                <div className="mt-1 font-mono text-[20px] font-bold text-ink-3">None</div>
                 <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                  Nessuna puntata vincente
+                  No winning bet
                 </p>
               </>
             )}
@@ -209,20 +209,20 @@ export function MarketUserPositionCard({ market, stakes }) {
         {isCancelled && (
           <div className="px-[18px] py-4">
             <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-              Rimborso
+              Refund
             </div>
             <div className="mt-1 font-mono text-[20px] font-bold text-primary">
               {formatWeiToEth(paidAmount, 4)} ETH
             </div>
             {claim ? (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
-                <Badge variant="success">Riscosso</Badge>
+                <Badge variant="success">Claimed</Badge>
                 {claim.txHash && <TxHash hash={claim.txHash} />}
               </div>
             ) : (
               <>
                 <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
-                  Rimborso integrale delle puntate
+                  Full refund of bets
                 </p>
                 <Button
                   variant="favor"
@@ -233,7 +233,7 @@ export function MarketUserPositionCard({ market, stakes }) {
                   onClick={handleClaim}
                   className="mt-2.5 w-full"
                 >
-                  Riscuoti rimborso
+                  Claim refund
                 </Button>
               </>
             )}
@@ -243,15 +243,15 @@ export function MarketUserPositionCard({ market, stakes }) {
         {!isResolved && !isCancelled && (
           <div className="px-[18px] py-4">
             <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-3">
-              Stato
+              Status
             </div>
             <div className="mt-1 font-display text-[17px] font-bold text-primary">
-              {isPending ? 'In attesa dell’esito' : 'Puntate aperte'}
+              {isPending ? 'Awaiting outcome' : 'Betting open'}
             </div>
             <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
               {isPending
-                ? 'La prova è in corso: vincita o perdita saranno calcolate alla risoluzione.'
-                : 'Il risultato sarà calcolato alla chiusura del mercato.'}
+                ? 'The trial is in progress: winnings or losses will be calculated at resolution.'
+                : 'The result will be calculated when the market closes.'}
             </p>
           </div>
         )}

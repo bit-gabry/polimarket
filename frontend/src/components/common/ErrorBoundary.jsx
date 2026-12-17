@@ -29,9 +29,9 @@ export class ErrorBoundary extends React.Component {
             <div className="inline-flex p-3.5 rounded-full bg-against-light text-against border border-against-border mb-4">
               <AlertTriangleIcon className="w-8 h-8" />
             </div>
-            <h2 className="font-display text-xl font-bold text-primary mb-2">Qualcosa è andato storto</h2>
+            <h2 className="font-display text-xl font-bold text-primary mb-2">Something went wrong</h2>
             <p className="text-[13.5px] text-ink-2 mb-5">
-              Si è verificato un errore imprevisto nell'interfaccia. Prova a ricaricare o torna ai mercati.
+              An unexpected error occurred in the interface. Try reloading or go back to markets.
             </p>
             {this.state.error && (
               <pre className="font-mono text-xs text-against bg-canvas p-3 rounded-control overflow-x-auto text-left mb-5 border border-line max-h-32">
@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component {
               </pre>
             )}
             <Button variant="primary" onClick={this.handleReset} className="w-full">
-              Torna alla Home
+              Back to Home
             </Button>
           </div>
         </div>

@@ -81,12 +81,12 @@ export function toLocalDateTimeInput(daysFromNow, now = Date.now()) {
 }
 
 /**
- * Formats a date input string into a short Italian locale string (`'-'` if empty).
+ * Formats a date input string into a short US English locale string (`'-'` if empty).
  * @param {string|null|undefined} value
  * @returns {string}
  */
 export function formatLocalDateTime(value) {
   return value
-    ? new Date(value).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })
+    ? new Date(value).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })
     : '-';
 }

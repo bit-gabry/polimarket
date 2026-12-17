@@ -48,7 +48,7 @@ export function useMarketsCatalog(searchQuery = '') {
       // category comes from the draft (default 'studio' in the database)
       setMarkets(list.map((m) => ({ ...m, category: (m.category || 'studio').toLowerCase() })));
     } catch (err) {
-      if (!silent) setError(err.message || 'Impossibile caricare i mercati dal server.');
+      if (!silent) setError(err.message || 'Unable to load markets from the server.');
     } finally {
       if (!silent) setIsLoading(false);
     }

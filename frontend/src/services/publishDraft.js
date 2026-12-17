@@ -17,19 +17,19 @@ const toSeconds = (value) => Math.floor(new Date(value).getTime() / 1000);
  */
 export async function assertCanPublish(proposal, { signer, account }) {
   if (!signer || !account) {
-    throw new Error('Collega il wallet del rappresentante per firmare la pubblicazione.');
+    throw new Error('Connect the representative wallet to sign the publication.');
   }
   const { marketFactory } = await configService.get();
-  if (!marketFactory) throw new Error('Indirizzo della MarketFactory non disponibile dal backend.');
+  if (!marketFactory) throw new Error('MarketFactory address not available from the backend.');
 
   const factory = web3Service.getFactoryContract(marketFactory, signer);
   if (!(await factory.isWhitelistedRepresentative(account))) {
     throw new Error(
-      'Questo wallet non è ancora abilitato come rappresentante on-chain: chiedi a un oracle di approvarlo.'
+      'This wallet is not yet enabled as an on-chain representative: ask an oracle to approve it.'
     );
   }
   if (toSeconds(proposal.deadline) <= Math.floor(Date.now() / 1000)) {
-    throw new Error('La chiusura delle puntate è già passata: scegli date future.');
+    throw new Error('The betting deadline has already passed: choose future dates.');
   }
   return marketFactory;
 }

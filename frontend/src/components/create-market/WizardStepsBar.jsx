@@ -2,10 +2,10 @@ import React from 'react';
 import { StepBar } from '../common/StepBar';
 
 const WIZARD_STEPS = [
-  [1, 'Fase 1', 'Proposta'],
-  [2, 'Fase 2', 'Metrica & Soglia'],
-  [3, 'Fase 3', 'Calendario'],
-  [4, 'Fase 4', 'Revisione & Firma'],
+  [1, 'Step 1', 'Proposal'],
+  [2, 'Step 2', 'Metric & Threshold'],
+  [3, 'Step 3', 'Schedule'],
+  [4, 'Step 4', 'Review & Sign'],
 ];
 
 export function WizardStepsBar({ step, onSelectStep }) {

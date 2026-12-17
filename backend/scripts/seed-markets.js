@@ -1,30 +1,30 @@
-// Seed di mercati demo per la piattaforma locale (NON in tempo reale).
+// Seed of demo markets for the local platform (NOT in real time).
 //
-// Crea 12 mercati in un colpo solo:
-//   - 8 OPEN      (puntate aperte, deadline futura)
-//   - 3 PENDING   (puntate chiuse, in attesa dell'esito)
-//   - 1 CANCELLED (annullato per timeout)
+// Creates 12 markets in one go:
+//   - 8 OPEN      (bets open, deadline in the future)
+//   - 3 PENDING   (bets closed, awaiting the outcome)
+//   - 1 CANCELLED (cancelled due to timeout)
 //
-// Le proposte vengono salvate in PostgreSQL e i mercati vengono deployati
-// davvero su Hardhat tramite MarketFactory.createMarket(). L'ingestion engine
-// proietta poi eventi, stati e puntate nel database e in Redis.
+// Proposals are saved in PostgreSQL and markets are actually deployed
+// on Hardhat through MarketFactory.createMarket(). The ingestion engine
+// then projects events, states, and stakes into the database and Redis.
 //
-// Uso (stack Docker attivo):
+// Usage (Docker stack running):
 //   docker compose cp backend/scripts/seed-markets.js backend:/app/scripts/seed-markets.js
 //   docker compose exec backend node scripts/seed-markets.js
 //
-// Opzioni:
-//   --force    ignora il controllo sui mercati demo già creati e aggiunge un
-//              nuovo blocco di 12 mercati
+// Options:
+//   --force    ignore the check on already created demo markets and add a
+//              new batch of 12 markets
 //
-// Variabili opzionali:
+// Optional variables:
 //   RPC_URL=http://blockchain:8545
 //   DEPLOYMENT_FILE=/deployments/localhost.json
-//   MARKET_REFRESH_MS=1000       polling di ingestion/DB
-//   SHORT_DEADLINE_SECONDS=25    attesa prima di chiudere i mercati demo chiusi
-//   CANCEL_DELAY_SECONDS=10      attesa, dopo la fine della sperimentazione, prima di annullare
+//   MARKET_REFRESH_MS=1000       ingestion/DB polling
+//   SHORT_DEADLINE_SECONDS=25    wait before closing the short demo markets
+//   CANCEL_DELAY_SECONDS=10      wait, after the trial ends, before cancelling
 //
-// Funziona solo su Hardhat (chainId 31337): usa gli account di test #0-#9.
+// Works only on Hardhat (chainId 31337): uses test accounts #0-#9.
 
 import 'dotenv/config';
 import { Contract, JsonRpcProvider, Wallet, getAddress, parseEther } from 'ethers';
@@ -39,7 +39,7 @@ import { shortAddress, truncate, waitFor as poll, waitForChainTime as waitForCha
 const SEED_TAG = '[seed-markets]';
 const MARKETS_PER_BATCH = 12;
 const REPRESENTATIVE_EMAIL = 'rappresentante@poliba.it';
-// La sperimentazione termina un minuto dopo la chiusura del mercato.
+// The trial ends one minute after the market closes.
 const TRIAL_DURATION_SECONDS = 60;
 
 const config = {
@@ -50,10 +50,10 @@ const config = {
   force: process.argv.slice(2).includes('--force'),
 };
 
-/** Deployment JSON: DEPLOYMENT_FILE, poi blockchain/, poi shared/. */
+/** Deployment JSON: DEPLOYMENT_FILE, then blockchain/, then shared/. */
 function loadDeployment() {
   const deployment = findDeployment({ fallbacks: LOCAL_DEPLOYMENT_FILES });
-  if (!deployment) throw new Error('Deployment non trovato: imposta DEPLOYMENT_FILE');
+  if (!deployment) throw new Error('Deployment not found: set DEPLOYMENT_FILE');
   return deployment;
 }
 
@@ -75,78 +75,78 @@ const waitForChainTime = (timestamp) => waitForChainClock(provider, timestamp);
 
 /** Polls fn() until it returns a truthy value; throws after timeoutMs. */
 const waitFor = (label, fn, timeoutMs = 120_000) =>
-  poll(label, fn, { timeoutMs, intervalMs: config.refreshMs, timeoutMessage: (l) => `Timeout in attesa di: ${l}` });
+  poll(label, fn, { timeoutMs, intervalMs: config.refreshMs, timeoutMessage: (l) => `Timeout waiting for: ${l}` });
 
-// pollingInterval basso: su Hardhat i blocchi sono immediati e tx.wait() non deve
-// aspettare i 4 secondi di default tra due interrogazioni.
+// low pollingInterval: on Hardhat blocks are immediate and tx.wait() must not
+// wait the default 4 seconds between two queries.
 const provider = new JsonRpcProvider(config.rpcUrl, undefined, { cacheTimeout: -1, pollingInterval: 100 });
 
-// 8 mercati attivi. Le deadline sono volutamente lontane.
+// 8 active markets. Deadlines are deliberately far away.
 const OPEN_MARKETS = [
   {
-    title: 'Aumentare le postazioni studio nella biblioteca centrale',
+    title: 'Increase study stations in the central library',
     category: 'biblioteca',
     threshold: 7000,
   },
   {
-    title: "Estendere l'orario della mensa fino alle 21:00",
+    title: 'Extend canteen opening hours until 9:00 PM',
     category: 'mensa',
     threshold: 6500,
   },
   {
-    title: 'Navetta gratuita tra Campus Orabona e stazione centrale',
+    title: 'Free shuttle between Campus Orabona and the central station',
     category: 'trasporti',
     threshold: 6000,
   },
   {
-    title: 'Installare colonnine di ricarica per e-bike in ogni dipartimento',
+    title: 'Install e-bike charging stations in every department',
     category: 'trasporti',
     threshold: 5500,
   },
   {
-    title: 'Aprire una sala studio notturna nel plesso DEI',
+    title: 'Open a night study room in the DEI building',
     category: 'studio',
     threshold: 7000,
   },
   {
-    title: 'Ridurre del 20% il prezzo dei pasti nella mensa di Ingegneria',
+    title: 'Reduce meal prices by 20% in the Engineering canteen',
     category: 'mensa',
     threshold: 7500,
   },
   {
-    title: 'Nuovi posti letto convenzionati per gli studenti fuori sede',
+    title: 'New subsidized beds for out-of-town students',
     category: 'residenze',
     threshold: 6500,
   },
   {
-    title: 'Settimana di eventi sportivi inter-dipartimentali',
+    title: 'Week of inter-departmental sports events',
     category: 'eventi',
     threshold: 5000,
   },
 ];
 
-// 3 mercati con puntate chiuse: dopo la deadline passano a PENDING.
+// 3 markets with closed betting: after the deadline they become PENDING.
 const CLOSED_MARKETS = [
   {
-    title: 'Wi-Fi ad alta densità nelle aule del DMMM',
+    title: 'High-density Wi-Fi in DMMM classrooms',
     category: 'studio',
     threshold: 6000,
   },
   {
-    title: "Distributori d'acqua gratuiti in tutti i corridoi",
+    title: 'Free water dispensers in all corridors',
     category: 'eventi',
     threshold: 5500,
   },
   {
-    title: 'Ampliare gli spazi verdi del campus',
+    title: 'Expand the campus green spaces',
     category: 'residenze',
     threshold: 6500,
   },
 ];
 
-// 1 mercato che verrà chiuso e poi annullato per timeout.
+// 1 market that will be closed and then cancelled due to timeout.
 const CANCELLED_MARKET = {
-  title: "Prolungare la validità dell'abbonamento mensa anche in estate",
+  title: 'Extend the meal plan validity through the summer',
   category: 'mensa',
   threshold: 7000,
 };
@@ -166,8 +166,8 @@ const CANCELLED_MARKET = {
  * equal texts would give equal hashes, which must be unique.
  */
 function proposal(market, batch) {
-  const suffix = batch > 1 ? ` (blocco ${batch})` : '';
-  const description = `${market.title}: mercato demo generato da scripts/seed-markets.js ${SEED_TAG}${suffix}`;
+  const suffix = batch > 1 ? ` (batch ${batch})` : '';
+  const description = `${market.title}: demo market generated by scripts/seed-markets.js ${SEED_TAG}${suffix}`;
   const metadataHash = proposalMetadataHash({ title: market.title, description, targetThreshold: market.threshold });
   return { ...market, description, metadataHash };
 }
@@ -219,27 +219,27 @@ function findMarketCreated(receipt, factory) {
       const parsed = factory.interface.parseLog(log);
       if (parsed?.name === 'MarketCreated') return parsed.args.marketAddress;
     } catch {
-      // log di un altro contratto
+      // log from another contract
     }
   }
-  throw new Error('Evento MarketCreated non trovato nella ricevuta');
+  throw new Error('MarketCreated event not found in the receipt');
 }
 
 async function ensureRepresentativeWhitelisted(factory, representativeAddress, adminSigner) {
   if (await factory.isWhitelistedRepresentative(representativeAddress)) return;
   const adminFactory = factory.connect(adminSigner);
-  console.log(`[seed] whitelist del rappresentante ${representativeAddress}…`);
+  console.log(`[seed] whitelisting representative ${representativeAddress}…`);
   await (await adminFactory.setRepresentativeStatus(representativeAddress, true)).wait();
 }
 
-/** Puntate iniziali: una per lato, poi una terza più grande. */
+/** Initial stakes: one per side, then a larger third one. */
 async function seedStakes(markets, students, representativeAddress, oracles) {
   const forbidden = new Set([
     representativeAddress.toLowerCase(),
     ...oracles.map((a) => a.toLowerCase()),
   ]);
   const stakers = students.filter((w) => !forbidden.has(w.address.toLowerCase()));
-  if (stakers.length === 0) throw new Error('Nessun wallet studente disponibile per le puntate demo');
+  if (stakers.length === 0) throw new Error('No student wallet available for demo stakes');
 
   let betIndex = 0;
   for (const [i, market] of markets.entries()) {
@@ -261,24 +261,24 @@ async function seedStakes(markets, students, representativeAddress, oracles) {
       await tx.wait();
     }
   }
-  console.log(`[seed] ${betIndex} puntate iniziali inviate (${stakers.length} wallet studente)`);
+  console.log(`[seed] ${betIndex} initial stakes sent (${stakers.length} student wallets)`);
 }
 
 async function closeShortMarkets(markets) {
   const short = markets.filter((m) => m.kind !== 'open');
   if (short.length === 0) return;
 
-  console.log(`[seed] attendo la deadline dei ${short.length} mercati brevi…`);
+  console.log(`[seed] waiting for the deadline of the ${short.length} short markets…`);
   await waitForChainTime(short[0].deadline);
 
   for (const market of short) {
     try {
       await (await market.contract.closeMarket()).wait();
-      console.log(`[seed] chiuso #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
+      console.log(`[seed] closed #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
     } catch (err) {
       const message = err.shortMessage ?? err.message;
       if (/not open|invalid state/i.test(message)) {
-        console.log(`[seed] già chiuso #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
+        console.log(`[seed] already closed #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
       } else {
         throw err;
       }
@@ -288,16 +288,16 @@ async function closeShortMarkets(markets) {
 }
 
 async function cancelTimedOutMarket(market) {
-  console.log(`[seed] attendo la resolution deadline del mercato annullato…`);
+  console.log(`[seed] waiting for the resolution deadline of the cancelled market…`);
   await waitForChainTime(market.resolutionDeadline + 1);
 
   try {
     await (await market.contract.cancelMarketDueToTimeout()).wait();
-    console.log(`[seed] annullato #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
+    console.log(`[seed] cancelled #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
   } catch (err) {
     const message = err.shortMessage ?? err.message;
     if (/invalid state|not pending/i.test(message)) {
-      console.log(`[seed] già annullato #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
+      console.log(`[seed] already cancelled #${market.marketId ?? '?'} ${shortAddress(market.address)}`);
     } else {
       throw err;
     }
@@ -306,7 +306,7 @@ async function cancelTimedOutMarket(market) {
 }
 
 async function waitForState(markets) {
-  console.log('[seed] attendo che ingestion proietti mercati e stati nel database…');
+  console.log('[seed] waiting for ingestion to project markets and states into the database…');
   for (const market of markets) {
     const row = await waitFor(
       `market ${shortAddress(market.address)} in PostgreSQL`,
@@ -316,7 +316,7 @@ async function waitForState(markets) {
 
     const expected = market.kind === 'open' ? 'OPEN' : market.kind === 'closed' ? 'PENDING' : 'CANCELLED';
     market.state = await waitFor(
-      `stato ${expected} per #${row.id}`,
+      `state ${expected} for #${row.id}`,
       async () => {
         const current = await repo.findMarketById(row.id);
         return current.state === expected ? current.state : null;
@@ -336,7 +336,7 @@ async function poolPercentages(market) {
 
 async function printTable(markets) {
   console.log('');
-  console.log('  ID   STATO      SÌ %    NO %   DEADLINE            TITOLO');
+  console.log('  ID   STATE      YES %   NO %    DEADLINE            TITLE');
   console.log('  ───  ─────────  ──────  ─────  ──────────────────  ─────────────────────────────────────────');
   for (const market of markets.sort((a, b) => a.marketId - b.marketId)) {
     const pool = await poolPercentages(market);
@@ -350,8 +350,8 @@ async function printTable(markets) {
   const counts = markets.reduce((acc, m) => ({ ...acc, [m.state]: (acc[m.state] ?? 0) + 1 }), {});
   console.log('');
   console.log(
-    `  Totale: ${counts.OPEN ?? 0} aperti, ${counts.PENDING ?? 0} chiusi, ` +
-      `${counts.RESOLVED ?? 0} risolti, ${counts.CANCELLED ?? 0} annullati`,
+    `  Total: ${counts.OPEN ?? 0} open, ${counts.PENDING ?? 0} closed, ` +
+      `${counts.RESOLVED ?? 0} resolved, ${counts.CANCELLED ?? 0} cancelled`,
   );
 }
 
@@ -366,13 +366,13 @@ async function alreadySeeded() {
 async function main() {
   const chainId = await assertHardhat(
     provider,
-    (id) => `Questo seed usa le chiavi Hardhat: serve chainId 31337 (trovato ${id})`,
+    (id) => `This seed uses Hardhat keys: chainId 31337 required (found ${id})`,
   );
 
   const existing = await alreadySeeded();
   if (existing > 0 && !config.force) {
-    console.log(`[seed] trovati ${existing} mercati demo già creati.`);
-    console.log(`[seed] nessuna modifica. Usa --force per aggiungere un altro blocco di ${MARKETS_PER_BATCH} mercati.`);
+    console.log(`[seed] found ${existing} demo markets already created.`);
+    console.log(`[seed] no changes. Use --force to add another batch of ${MARKETS_PER_BATCH} markets.`);
     return;
   }
 
@@ -383,7 +383,7 @@ async function main() {
 
   const representativeUser = await repo.findUserByEmail(REPRESENTATIVE_EMAIL);
   if (!representativeUser) {
-    throw new Error(`Utente ${REPRESENTATIVE_EMAIL} non trovato: esegui prima il seed degli account`);
+    throw new Error(`User ${REPRESENTATIVE_EMAIL} not found: run the account seed first`);
   }
 
   const oracles = (await factory.getOracleRegistry()).map((address) => getAddress(address));
@@ -396,11 +396,11 @@ async function main() {
   const batch = Math.floor(existing / MARKETS_PER_BATCH) + 1;
   const markets = buildMarkets(now, batch);
   console.log(
-    `[seed] creo ${markets.length} mercati: 8 aperti, 3 chiusi, 1 annullato ` +
+    `[seed] creating ${markets.length} markets: 8 open, 3 closed, 1 cancelled ` +
       `(chainId ${chainId}, factory ${deployment.marketFactory})`,
   );
 
-  // 1. Bozza off-chain: l'ingestion la collega all'evento tramite metadata hash.
+  // 1. Off-chain draft: ingestion links it to the event through the metadata hash.
   for (const market of markets) {
     await repo.createDraft({
       creatorId: representativeUser.id,
@@ -416,9 +416,9 @@ async function main() {
       resolutionDeadline: new Date(market.resolutionDeadline * 1000),
     });
   }
-  console.log(`[seed] ${markets.length} bozze salvate in PostgreSQL`);
+  console.log(`[seed] ${markets.length} drafts saved in PostgreSQL`);
 
-  // 2. Deploy on-chain con il wallet del rappresentante.
+  // 2. On-chain deploy with the representative's wallet.
   for (const market of markets) {
     const receipt = await (
       await factory.createMarket(
@@ -436,17 +436,17 @@ async function main() {
   }
   await mine(2);
 
-  // 3. Pool iniziali non vuoti (una puntata per lato + una di sbilanciamento).
+  // 3. Non-empty initial pools (one stake per side + one balancing stake).
   await seedStakes(markets, students, representative.address, oracles);
 
-  // 4. Chiudi i 3 mercati "chiusi" e quello che verrà annullato.
+  // 4. Close the 3 "closed" markets and the one that will be cancelled.
   await closeShortMarkets(markets);
 
-  // 5. Annulla il mercato dopo la resolution deadline.
+  // 5. Cancel the market after the resolution deadline.
   const cancelled = markets.find((m) => m.kind === 'cancelled');
   await cancelTimedOutMarket(cancelled);
 
-  // 6. Attendi la proiezione nel database.
+  // 6. Wait for projection into the database.
   await waitForState(markets);
 
   await printTable(markets);
@@ -455,7 +455,7 @@ async function main() {
 try {
   await main();
 } catch (err) {
-  console.error(`[seed] errore: ${err.shortMessage ?? err.message}`);
+  console.error(`[seed] error: ${err.shortMessage ?? err.message}`);
   process.exitCode = 1;
 } finally {
   provider.destroy();

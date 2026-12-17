@@ -2,9 +2,9 @@ import React from 'react';
 import { StepBar } from '../../common/StepBar';
 
 const STEPS = [
-  [1, null, 'Scegli esito'],
-  [2, null, 'Importo'],
-  [3, null, 'Conferma'],
+  [1, null, 'Choose outcome'],
+  [2, null, 'Amount'],
+  [3, null, 'Confirm'],
 ];
 
 export function StakeStepper({ step, confirmedTx }) {

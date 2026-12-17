@@ -34,7 +34,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await connectWallet(code);
       setStep(2);
     } catch (err) {
-      setError(formatAppError(err, 'Impossibile connettere il wallet.'));
+      setError(formatAppError(err, 'Unable to connect the wallet.'));
     } finally {
       setIsProcessing(false);
     }
@@ -47,7 +47,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       await signInWithEthereum(account, signer);
       setStep(3);
     } catch (err) {
-      setError(formatAppError(err, 'Verifica SIWE non riuscita.'));
+      setError(formatAppError(err, 'SIWE verification failed.'));
     } finally {
       setIsProcessing(false);
     }
@@ -63,20 +63,20 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       isOpen={isOpen}
       onClose={onClose}
       size="sm"
-      title={step === 1 ? 'Associa un wallet' : step === 2 ? 'Firma la verifica SIWE' : 'Wallet associato'}
+      title={step === 1 ? 'Link a wallet' : step === 2 ? 'Sign the SIWE verification' : 'Wallet linked'}
       subtitle={
         step === 1
-          ? `Collega un indirizzo Ethereum a ${user?.email || 'PoliMarket'}`
+          ? `Link an Ethereum address to ${user?.email || 'PoliMarket'}`
           : step === 2
-          ? 'Conferma di controllare questo indirizzo senza costi di gas'
+          ? 'Confirm you control this address at no gas cost'
           : undefined
       }
     >
       <StepBar
         steps={[
           [1, null, 'Provider'],
-          [2, null, 'Firma SIWE'],
-          [3, null, 'Conferma'],
+          [2, null, 'SIWE Signature'],
+          [3, null, 'Confirmation'],
         ]}
         step={step}
         compact
@@ -121,7 +121,7 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
       {step === 2 && (
         <div className="space-y-4">
           <div className="bg-canvas border border-line rounded-control p-3 font-mono text-xs text-ink-2 whitespace-pre-wrap break-all leading-relaxed">
-            {`${window.location.host} richiede la firma:\n\naccount: ${user?.email || 'Utente'}\nwallet: ${account || 'Non connesso'}\nchainId: ${chainId || NETWORKS.HARDHAT.chainId}`}
+            {`${window.location.host} requests the signature:\n\naccount: ${user?.email || 'User'}\nwallet: ${account || 'Not connected'}\nchainId: ${chainId || NETWORKS.HARDHAT.chainId}`}
           </div>
           <Button
             variant="accent"
@@ -130,10 +130,10 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
             isLoading={isProcessing}
             onClick={handleSignSiwe}
           >
-            Firma nel wallet
+            Sign in wallet
           </Button>
           <Button variant="secondary" className="w-full" onClick={() => setStep(1)}>
-            Cambia provider
+            Change provider
           </Button>
         </div>
       )}
@@ -144,10 +144,10 @@ export function WalletConnectModal({ isOpen, onClose, onSuccess }) {
             <CheckIcon className="w-6 h-6" />
           </div>
           <p className="text-sm text-ink-2">
-            <span className="font-mono font-bold text-ink">{formatEthAddress(account)}</span> è collegato al tuo profilo.
+            <span className="font-mono font-bold text-ink">{formatEthAddress(account)}</span> is linked to your profile.
           </p>
           <Button variant="primary" className="w-full" onClick={handleDone}>
-            Continua
+            Continue
           </Button>
         </div>
       )}
