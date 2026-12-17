@@ -143,13 +143,13 @@ export function OracleAttestModal({ market, isOpen, onClose, onAttested }) {
 
           <div>
             <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Verbale / fonte
+              Annotazioni
             </label>
             <textarea
               value={oracleNote}
               onChange={(e) => setOracleNote(e.target.value)}
               rows={5}
-              placeholder="Descrivi la rilevazione, il verbale o la fonte del dato…"
+              placeholder="Scrivi le tue annotazioni…"
               className="w-full min-h-[124px] resize-y px-3.5 py-3 text-[13.5px] leading-relaxed bg-canvas border border-line rounded-control text-ink placeholder:text-ink-3 focus:border-brand-500 focus:bg-surface focus:outline-none transition-colors"
             />
           </div>
